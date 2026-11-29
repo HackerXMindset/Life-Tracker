@@ -55,6 +55,7 @@ fun StatsScreen(
     onOpenTrips: () -> Unit,
     onOpenCalls: () -> Unit,
     onOpenCharging: () -> Unit,
+    onOpenRecap: () -> Unit,
     vm: TimelineViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -85,6 +86,7 @@ fun StatsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item { ScreenHeader(label = "Stats", badge = "Saved on this phone", title = "Stats") }
+        item(key = "recap") { RecapCard(onClick = onOpenRecap) }
         item {
             MonoLabel("For " + date.format(DateTimeFormatter.ofPattern("EEEE d MMMM")) + " (change the day on the Timeline)")
         }
@@ -97,6 +99,19 @@ fun StatsScreen(
         if (featureOn(Feature.PLACES)) item(key = "trips") { TripsSummaryCard(trips, onClick = onOpenTrips) }
         if (featureOn(Feature.CALLS)) item(key = "calls") { CallsSummary(calls, onClick = onOpenCalls) }
         if (featureOn(Feature.CHARGING)) item(key = "charging") { ChargingSummary(charges, onClick = onOpenCharging) }
+    }
+}
+
+/** The way into the Recap: a day or a week against your usual. */
+@Composable
+private fun RecapCard(onClick: () -> Unit) {
+    val p = com.lifetracker.app.ui.theme.LocalPaper.current
+    com.lifetracker.app.ui.theme.PaperCard(modifier = Modifier.fillMaxWidth(), padding = 14.dp, shadow = false, onClick = onClick) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            MonoLabel("Recap")
+            Text("Your day or week against your usual", fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = p.ink)
+            Text("Studied, phone, sleep, steps, spending, food and calls, with what changed.", fontSize = 12.sp, color = p.ink2)
+        }
     }
 }
 
