@@ -16,8 +16,9 @@ class RecapMathTest {
     fun usualIsTheAverageOfTheSevenDaysBeforeAndSkipsDaysWithNoData() {
         val days = listOf(day(0, Metric.STUDIED to 60.0), day(1), day(2, Metric.STUDIED to 120.0), day(8, Metric.STUDIED to 999.0))
         assertEquals(90.0, RecapMath.usual(days, Metric.STUDIED, d0.plusDays(7))!!, 0.001)
-        // The day itself and later days are not part of "usual".
-        assertEquals(90.0, RecapMath.usual(days, Metric.STUDIED, d0.plusDays(8))!!, 0.001)
+        // The window moves with the day: a day 8 days on no longer sees the first one, and the day itself is never part of "usual".
+        assertEquals(120.0, RecapMath.usual(days, Metric.STUDIED, d0.plusDays(8))!!, 0.001)
+        assertNull(RecapMath.usual(days, Metric.STUDIED, d0))
         assertNull(RecapMath.usual(days, Metric.PHONE, d0.plusDays(7)))
     }
 
