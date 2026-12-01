@@ -475,3 +475,26 @@ fun CurrencyDialog(current: String, onSave: (String) -> Unit, onDismiss: () -> U
         Text("This only changes how amounts are written. It does not convert anything.", fontSize = 12.sp, color = LocalPaper.current.ink2)
     }
 }
+
+/** Money you already had before you began logging. It is added to the total balance once; empty or 0 takes it away. */
+@Composable
+fun StartingBalanceDialog(current: Double, currency: String, onSave: (Double) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf(if (current == 0.0) "" else MoneyStats.amountText(current)) }
+    var error by remember { mutableStateOf<String?>(null) }
+    PaperDialog(
+        title = "Money I started with",
+        onDismiss = onDismiss,
+        confirmText = "Save",
+        onConfirm = {
+            val value = if (text.isBlank()) 0.0 else MoneyStats.parseAmount(text)
+            if (value == null) error = "Enter an amount, or leave it empty." else onSave(value)
+        },
+    ) {
+        PaperField(
+            text, { text = it; error = null }, "Amount you already had ($currency)",
+            singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        )
+        Text("It is added to your total balance once. Everything else comes from your entries.", fontSize = 12.sp, color = LocalPaper.current.ink2)
+        ErrorLine(error)
+    }
+}

@@ -104,7 +104,7 @@ object MoneyViews {
     /** A shop or person money went to (or came from), all its entries added together. */
     class Place(val name: String, val total: Double, val count: Int, val categoryId: String)
 
-    private fun placeKey(name: String): String = name.lowercase().filter { it.isLetterOrDigit() }.ifEmpty { name.trim().lowercase() }
+    fun placeKey(name: String): String = name.lowercase().filter { it.isLetterOrDigit() }.ifEmpty { name.trim().lowercase() }
 
     /** Entries of one kind grouped by name ("Zomato", "zomato " and "ZOMATO" are one), biggest first. */
     fun places(entries: List<MoneyEntryEntity>, kind: Int): List<Place> =

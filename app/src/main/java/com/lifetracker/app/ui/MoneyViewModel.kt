@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -37,9 +36,6 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
 
     private val currencyFlow = MutableStateFlow(settings.currency)
     val currency: StateFlow<String> = currencyFlow
-
-    private val carryFlow = MutableStateFlow(settings.carryOver)
-    val carryOver: StateFlow<Boolean> = carryFlow
 
     private fun <T> share(initial: T, flow: Flow<T>): StateFlow<T> =
         flow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)
@@ -61,15 +57,12 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
         },
     )
 
-    /** What was left over before the period shown (0 when carrying over is off): it is added to what is left in this period. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val carriedIn: StateFlow<Double> = share(
-        0.0,
-        combine(selectedPeriod, selectedAnchor, carryFlow) { p, a, on -> Triple(p, a, on) }.flatMapLatest { (p, a, on) ->
-            if (!on) kotlinx.coroutines.flow.flowOf(0.0)
-            else dao.entriesBefore(MoneyViews.start(p, a).toString()).map { MoneyStats.carriedIn(it) }
-        },
-    )
+    /** Every entry there is, newest first: the Money screen is your whole balance, not one period. */
+    val allEntries: StateFlow<List<MoneyEntryEntity>> = share(emptyList(), dao.observeAllEntries())
+
+    private val startFlow = MutableStateFlow(settings.startingBalance)
+    /** Money you already had before you began logging. */
+    val startingBalance: StateFlow<Double> = startFlow
 
     val categories: StateFlow<List<MoneyCategoryEntity>> = share(emptyList(), dao.observeCategories())
     val items: StateFlow<List<MoneyItemEntity>> = share(emptyList(), dao.observeItems())
@@ -97,9 +90,9 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
         selectedAnchor.value = day
     }
 
-    fun setCarryOver(on: Boolean) {
-        settings.carryOver = on
-        carryFlow.value = on
+    fun setStartingBalance(value: Double) {
+        settings.startingBalance = value
+        startFlow.value = value
     }
 
     fun setCurrency(symbol: String) {
