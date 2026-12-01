@@ -2,6 +2,14 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 🔁 Recap
+
+- **A day or a week in one screen.** Stats → Recap shows what you studied, your phone time, sleep, steps, spending, food and calls, each with "+40% vs usual" or "−20% vs usual".
+- **Usual means the 7 days before.** Only days that had data count. Within 5% is "about usual". Phone time and spending are better when lower, the rest when higher.
+- **Better and worth a look.** The top card names the biggest move in the right direction and the biggest in the wrong one.
+- **Little bars.** Each row has seven bars: the 7 days up to the day, or the days of the week. Use the arrows to go back; it stops at today.
+- **Nothing made up.** A day with nothing logged is not counted as 0, and a row with no data at all is hidden.
+
 ## ✨ Timeline polish
 
 - **One block per phone stretch.** Phone use is no longer chopped into a new row every time the app's category changes: a stretch of use is one row, "Phone · 20m · 1:15-1:35 am · Instagram 16m, Brave 4m". Tap it to see every app with its minutes and how many times it was opened. Each app's time still counts for its own category, so Study and your goals are not affected.

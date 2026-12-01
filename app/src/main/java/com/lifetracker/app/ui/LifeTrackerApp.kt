@@ -195,6 +195,7 @@ fun LifeTrackerApp() {
                         Page.Ai -> AiSettingsScreen(onBack = back)
                         Page.Portions -> PortionsScreen(onBack = back)
                         Page.Lock -> LockSettingsScreen(onBack = back)
+                        Page.Recap -> RecapScreen(onBack = back)
                         Page.Rules -> RulesAndGoalsScreen(onBack = back)
                         Page.Goals -> RulesAndGoalsScreen(onBack = back, startOnGoals = true)
                         Page.Trips -> TripsScreen(onBack = back, onOpenTrip = { openTrip = it }, onOpenReplay = { from, to, title -> replayRange = "$from|$to|$title" })
@@ -234,6 +235,7 @@ fun LifeTrackerApp() {
                             onOpenTrips = { openPage(Page.Trips, Part.Data) },
                             onOpenCalls = { openPage(Page.Calls, Part.Data) },
                             onOpenCharging = { openPage(Page.Charging, Part.Data) },
+                            onOpenRecap = { openPage(Page.Recap, Part.Data) },
                         )
                         Tab.Settings -> SettingsScreen(onOpen = { openPage(it, Part.Settings) })
                     }
