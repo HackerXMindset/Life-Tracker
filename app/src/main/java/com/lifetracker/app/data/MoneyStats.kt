@@ -24,14 +24,16 @@ object MoneyStats {
         toDecide = entries.filter { it.kind == KIND_EXPENSE && it.source == SOURCE_UNSURE }.sumOf { it.amount },
     )
 
-    /**
-     * What is left to spend at the end of a period: whatever was left from before it ([carried], which is negative after
-     * overspending) plus what came in and went out during it. With carrying over off, [carried] is 0.
-     */
-    fun left(carried: Double, totals: Totals): Double = carried + totals.net
+    /** The total balance: money you started with, plus all income, minus all spending from your allowance. */
+    fun balance(start: Double, totals: Totals): Double = start + totals.net
 
-    /** What every entry before a period left over: the total of all income minus all spending from your allowance. */
-    fun carriedIn(before: List<MoneyEntryEntity>): Double = totals(before).net
+    /** Whether an entry matches what was typed in the search box: its name, category, note, who paid or its amount. */
+    fun matches(entry: MoneyEntryEntity, categoryName: String, query: String): Boolean {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return true
+        val text = listOf(entry.name, categoryName, entry.note, entry.paidBy, amountText(entry.amount)).joinToString(" ").lowercase()
+        return text.contains(q.replace(",", ""))
+    }
 
     /** "Paid by Maa", "Someone else paid" or "Not sure yet"; null for your own money. */
     fun sourceNote(source: Int, paidBy: String): String? = when (source) {
@@ -72,11 +74,11 @@ object MoneyStats {
         else -> "My allowance"
     }
 
-    /** A line under the choice that says what it does to "Left". */
+    /** A line under the choice that says what it does to your balance. */
     fun sourceHelp(source: Int): String = when (source) {
-        SOURCE_OTHER -> "It is kept, but it does not take anything from what is left. It adds up on its own line."
-        SOURCE_UNSURE -> "It waits on its own line (To decide) and takes nothing from what is left until you choose."
-        else -> "It comes out of what is left this month."
+        SOURCE_OTHER -> "It is kept, but it does not take anything from your balance. It adds up on its own line."
+        SOURCE_UNSURE -> "It waits on its own line (To decide) and takes nothing from your balance until you choose."
+        else -> "It comes out of your balance."
     }
 
     /** The first day of [month] and of the month after it, as ISO dates, for a "between" lookup. */

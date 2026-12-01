@@ -132,9 +132,9 @@ interface MoneyDao {
     @Query("SELECT * FROM money_entries WHERE date >= :from AND date < :to ORDER BY date DESC, id")
     fun entriesBetween(from: String, to: String): Flow<List<MoneyEntryEntity>>
 
-    /** Every entry dated before [to] (not included), to work out what was left over and carries into the period that starts there. */
-    @Query("SELECT * FROM money_entries WHERE date < :to")
-    fun entriesBefore(to: String): Flow<List<MoneyEntryEntity>>
+    /** Every entry there is, newest first: the Money screen shows your whole balance, not one period. */
+    @Query("SELECT * FROM money_entries ORDER BY date DESC, id")
+    fun observeAllEntries(): Flow<List<MoneyEntryEntity>>
 
     @Query("SELECT * FROM money_entries ORDER BY date, id")
     suspend fun allEntries(): List<MoneyEntryEntity>

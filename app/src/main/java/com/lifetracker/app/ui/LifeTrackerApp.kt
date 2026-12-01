@@ -196,6 +196,7 @@ fun LifeTrackerApp() {
                         Page.Portions -> PortionsScreen(onBack = back)
                         Page.Lock -> LockSettingsScreen(onBack = back)
                         Page.Recap -> RecapScreen(onBack = back)
+                        Page.MoneyStats -> MoneyStatsScreen(onBack = back, onShowEntries = { page = null; tab = Tab.Money })
                         Page.Rules -> RulesAndGoalsScreen(onBack = back)
                         Page.Goals -> RulesAndGoalsScreen(onBack = back, startOnGoals = true)
                         Page.Trips -> TripsScreen(onBack = back, onOpenTrip = { openTrip = it }, onOpenReplay = { from, to, title -> replayRange = "$from|$to|$title" })
@@ -227,7 +228,7 @@ fun LifeTrackerApp() {
                         )
                         Tab.Habits -> HabitsScreen(onOpenGoals = { openPage(Page.Goals, Part.Settings) })
                         Tab.Food -> FoodScreen()
-                        Tab.Money -> MoneyScreen()
+                        Tab.Money -> MoneyScreen(onOpenStats = { openPage(Page.MoneyStats, Part.Data) })
                         Tab.Stats -> StatsScreen(
                             onOpenPhone = { openPage(Page.Phone, Part.Data) },
                             onOpenSteps = { openPage(Page.Steps, Part.Data) },
@@ -236,6 +237,7 @@ fun LifeTrackerApp() {
                             onOpenCalls = { openPage(Page.Calls, Part.Data) },
                             onOpenCharging = { openPage(Page.Charging, Part.Data) },
                             onOpenRecap = { openPage(Page.Recap, Part.Data) },
+                            onOpenMoney = { openPage(Page.MoneyStats, Part.Data) },
                         )
                         Tab.Settings -> SettingsScreen(onOpen = { openPage(it, Part.Settings) })
                     }

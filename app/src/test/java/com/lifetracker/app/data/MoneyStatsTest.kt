@@ -3,6 +3,7 @@ package com.lifetracker.app.data
 import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -21,26 +22,37 @@ class MoneyStatsTest {
     }
 
     @Test
-    fun leftOverMoneyCarriesIntoTheNextPeriod() {
-        val november = listOf(
+    fun totalBalanceIsEverythingYouLoggedPlusWhatYouStartedWith() {
+        val all = listOf(
             entry(KIND_INCOME, "i", 4000.0, "2026-11-01"), entry(KIND_EXPENSE, "a", 1000.0, "2026-11-10"),
-            // Paid by someone else and not-sure entries take nothing from what is left.
+            // Paid by someone else and not-sure entries take nothing from your balance.
             entry(KIND_EXPENSE, "b", 500.0, "2026-11-12").copy(source = SOURCE_OTHER),
             entry(KIND_EXPENSE, "c", 300.0, "2026-11-13").copy(source = SOURCE_UNSURE),
+            entry(KIND_EXPENSE, "d", 55.0, "2026-12-01"),
         )
-        val carried = MoneyStats.carriedIn(november)
-        assertEquals(3000.0, carried, 0.001)
-        val december = MoneyStats.totals(listOf(entry(KIND_EXPENSE, "d", 55.0, "2026-12-01")))
-        assertEquals(2945.0, MoneyStats.left(carried, december), 0.001)
-        // Nothing carried (switched off, or a first month): Left is only the period's own money.
-        assertEquals(-55.0, MoneyStats.left(0.0, december), 0.001)
+        val totals = MoneyStats.totals(all)
+        assertEquals(1055.0, totals.spent, 0.001)
+        assertEquals(2945.0, MoneyStats.balance(0.0, totals), 0.001)
+        assertEquals(4445.0, MoneyStats.balance(1500.0, totals), 0.001)
+        assertEquals(0.0, MoneyStats.balance(0.0, MoneyStats.totals(emptyList())), 0.001)
     }
 
     @Test
-    fun overspendingCarriesAsAMinus() {
-        val before = listOf(entry(KIND_INCOME, "i", 100.0, "2026-10-01"), entry(KIND_EXPENSE, "a", 250.0, "2026-10-02"))
-        assertEquals(-150.0, MoneyStats.carriedIn(before), 0.001)
-        assertEquals(0.0, MoneyStats.carriedIn(emptyList()), 0.001)
+    fun overspendingMakesTheBalanceAMinus() {
+        val all = listOf(entry(KIND_INCOME, "i", 100.0, "2026-10-01"), entry(KIND_EXPENSE, "a", 250.0, "2026-10-02"))
+        assertEquals(-150.0, MoneyStats.balance(0.0, MoneyStats.totals(all)), 0.001)
+    }
+
+    @Test
+    fun searchFindsAnEntryByNameCategoryNoteWhoPaidOrAmount() {
+        val e = entry(KIND_EXPENSE, "x-food", 349.0, "2026-11-26").copy(name = "Zomato", note = "with friends", paidBy = "Maa", source = SOURCE_OTHER)
+        assertTrue(MoneyStats.matches(e, "Food", ""))
+        assertTrue(MoneyStats.matches(e, "Food", "zom"))
+        assertTrue(MoneyStats.matches(e, "Food", "FOOD"))
+        assertTrue(MoneyStats.matches(e, "Food", "friends"))
+        assertTrue(MoneyStats.matches(e, "Food", "maa"))
+        assertTrue(MoneyStats.matches(e, "Food", "349"))
+        assertFalse(MoneyStats.matches(e, "Food", "swiggy"))
     }
 
     @Test

@@ -56,6 +56,7 @@ fun StatsScreen(
     onOpenCalls: () -> Unit,
     onOpenCharging: () -> Unit,
     onOpenRecap: () -> Unit,
+    onOpenMoney: () -> Unit,
     vm: TimelineViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -87,6 +88,7 @@ fun StatsScreen(
     ) {
         item { ScreenHeader(label = "Stats", badge = "Saved on this phone", title = "Stats") }
         item(key = "recap") { RecapCard(onClick = onOpenRecap) }
+        item(key = "money") { MoneyCard(onClick = onOpenMoney) }
         item {
             MonoLabel("For " + date.format(DateTimeFormatter.ofPattern("EEEE d MMMM")) + " (change the day on the Timeline)")
         }
@@ -99,6 +101,19 @@ fun StatsScreen(
         if (featureOn(Feature.PLACES)) item(key = "trips") { TripsSummaryCard(trips, onClick = onOpenTrips) }
         if (featureOn(Feature.CALLS)) item(key = "calls") { CallsSummary(calls, onClick = onOpenCalls) }
         if (featureOn(Feature.CHARGING)) item(key = "charging") { ChargingSummary(charges, onClick = onOpenCharging) }
+    }
+}
+
+/** The way into Stats → Money: spending by day, week, month or year. */
+@Composable
+private fun MoneyCard(onClick: () -> Unit) {
+    val p = com.lifetracker.app.ui.theme.LocalPaper.current
+    com.lifetracker.app.ui.theme.PaperCard(modifier = Modifier.fillMaxWidth(), padding = 14.dp, shadow = false, onClick = onClick) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            MonoLabel("Money")
+            Text("Spending by day, week, month or year", fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = p.ink)
+            Text("What you spent, what came in, where it went and your top places.", fontSize = 12.sp, color = p.ink2)
+        }
     }
 }
 
