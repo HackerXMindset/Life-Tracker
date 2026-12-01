@@ -1,5 +1,6 @@
 package com.lifetracker.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -52,8 +54,8 @@ import com.lifetracker.app.ui.theme.PaperCard
 import com.lifetracker.app.ui.theme.PaperDialog
 import com.lifetracker.app.ui.theme.PaperFab
 import com.lifetracker.app.ui.theme.PaperField
+import com.lifetracker.app.ui.theme.PaperIconButton
 import com.lifetracker.app.ui.theme.PaperPill
-import com.lifetracker.app.ui.theme.PaperSegmented
 import com.lifetracker.app.ui.theme.Wobble
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -104,7 +106,8 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
     val balance = MoneyStats.balance(start, totals)
     fun money(v: Double) = MoneyStats.format(v, currency)
 
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var showSaved by rememberSaveable { mutableStateOf(false) }
+    var showSearch by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     // 0 = every entry, 1 = only the ones still to decide, 2 = only the ones someone else paid.
     var flag by rememberSaveable { mutableIntStateOf(0) }
@@ -114,7 +117,7 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
 
     // Arriving from Stats → Money with a category or place to look at.
     LaunchedEffect(Unit) {
-        MoneyJumps.take()?.let { jump = it; tab = 0; query = ""; flag = 0 }
+        MoneyJumps.take()?.let { jump = it; query = ""; flag = 0; showSearch = false }
     }
     LaunchedEffect(query, flag, jump, sortIndex) { shownCount = PAGE }
 
@@ -133,66 +136,102 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
     val stopped = items.filter { it.archived }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            item {
-                ScreenHeader(
-                    label = "Money", badge = "Saved on this phone", title = "Money",
-                    trailing = { PaperButton("Stats", onOpenStats, style = PaperButtonStyle.Ghost, small = true) },
-                )
-            }
-            item(key = "balance") {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.clickable { showStart = true }) {
-                        MonoLabel("Total balance")
-                        Text(
-                            money(balance), fontSize = 48.sp, fontWeight = FontWeight.Bold,
-                            color = if (balance < 0) paper.bad else paper.ink, modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
-                    Row(modifier = Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        MoneyStat("Total spent", money(totals.spent), Modifier.weight(1f))
-                        MoneyStat("Total in", money(totals.income), Modifier.weight(1f))
-                    }
+        if (showSaved) {
+            BackHandler { showSaved = false }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                item { SettingsTop("Saved", "Things that repeat, quick buttons and categories", { showSaved = false }) }
+                item { MonoLabel("Every month") }
+                items(monthly, key = { "m" + it.id }) { SavedItemRow(it, categories.named(it.categoryId), ::money) { editItem = it } }
+                if (monthly.isEmpty()) item { Text("Nothing set to repeat yet. Tap Add and choose every month.", fontSize = 12.sp, color = paper.ink2) }
+                item { MonoLabel("Quick buttons") }
+                items(often, key = { "o" + it.id }) { SavedItemRow(it, categories.named(it.categoryId), ::money) { editItem = it } }
+                if (often.isEmpty()) item { Text("Save the things you log often, like a lassi or a bus ticket.", fontSize = 12.sp, color = paper.ink2) }
+                if (stopped.isNotEmpty()) {
+                    item { MonoLabel("Stopped or hidden") }
+                    items(stopped, key = { "s" + it.id }) { SavedItemRow(it, categories.named(it.categoryId), ::money) { editItem = it } }
                 }
-            }
-            if (totals.toDecide > 0 || totals.paidByOthers > 0) {
-                item(key = "flags") {
-                    ChipFlow {
-                        if (totals.toDecide > 0) {
-                            PaperPill("To decide " + money(totals.toDecide), flag == 1, { flag = if (flag == 1) 0 else 1; tab = 0 })
-                        }
-                        if (totals.paidByOthers > 0) {
-                            PaperPill("Paid by others " + money(totals.paidByOthers), flag == 2, { flag = if (flag == 2) 0 else 2; tab = 0 })
-                        }
-                    }
-                }
-            }
-
-            if (often.isNotEmpty()) {
-                item { MonoLabel("Quick log · hold to change the amount") }
+                item { MonoLabel("Spending categories") }
+                item { CategoryChips(KIND_EXPENSE, categories, onEdit = { editCategory = it }, onNew = { newCategoryKind = KIND_EXPENSE }) }
+                item { MonoLabel("Income categories") }
+                item { CategoryChips(KIND_INCOME, categories, onEdit = { editCategory = it }, onNew = { newCategoryKind = KIND_INCOME }) }
                 item {
-                    ChipFlow {
-                        often.forEach { item ->
-                            QuickChip(
-                                text = (if (item.kind == KIND_INCOME) "+" else "") + item.name + " " + money(item.amount),
-                                dot = argbColor(categories.named(item.categoryId).color),
-                                onClick = { vm.logItem(item) },
-                                onLongClick = { changeAmountFor = item },
+                    PaperButton("Currency: $currency (change)", { showCurrency = true }, style = PaperButtonStyle.Ghost, small = true)
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                item {
+                    ScreenHeader(
+                        label = "Money", badge = "Saved on this phone", title = "Money",
+                        trailing = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PaperIconButton(R.drawable.ic_p_search, "Search", { showSearch = !showSearch; if (!showSearch) query = "" })
+                                PaperIconButton(R.drawable.ic_p_stats, "Stats by day, week, month or year", onOpenStats)
+                                PaperIconButton(R.drawable.ic_p_list, "Saved items and categories", { showSaved = true })
+                            }
+                        },
+                    )
+                }
+                item(key = "balance") {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.clickable { showStart = true }) {
+                            MonoLabel("Total balance")
+                            Text(
+                                money(balance), fontSize = 48.sp, fontWeight = FontWeight.Bold,
+                                color = if (balance < 0) paper.bad else paper.ink, modifier = Modifier.padding(top = 4.dp),
                             )
                         }
+                        Row(modifier = Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            MoneyStat("Total spent", money(totals.spent), Modifier.weight(1f))
+                            MoneyStat("Total in", money(totals.income), Modifier.weight(1f))
+                        }
                     }
                 }
-            }
+                if (totals.toDecide > 0 || totals.paidByOthers > 0) {
+                    item(key = "flags") {
+                        ChipFlow {
+                            if (totals.toDecide > 0) {
+                                PaperPill("To decide " + money(totals.toDecide), flag == 1, { flag = if (flag == 1) 0 else 1 })
+                            }
+                            if (totals.paidByOthers > 0) {
+                                PaperPill("Paid by others " + money(totals.paidByOthers), flag == 2, { flag = if (flag == 2) 0 else 2 })
+                            }
+                        }
+                    }
+                }
 
-            item { PaperSegmented(listOf("Entries", "Saved"), tab, { tab = it }) }
+                if (often.isNotEmpty()) {
+                    item(key = "quick") {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(often, key = { it.id }) { item ->
+                                QuickChip(
+                                    text = (if (item.kind == KIND_INCOME) "+" else "") + item.name + " " + money(item.amount),
+                                    dot = argbColor(categories.named(item.categoryId).color),
+                                    onClick = { vm.logItem(item) },
+                                    onLongClick = { changeAmountFor = item },
+                                )
+                            }
+                        }
+                    }
+                }
 
-            if (tab == 0) {
-                item(key = "search") {
-                    PaperField(query, { query = it }, "Search", placeholder = "Name, category, note or amount", singleLine = true)
+                if (showSearch) {
+                    item(key = "search") {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            PaperField(query, { query = it }, "Search", placeholder = "Name, category, note or amount", singleLine = true)
+                            ChipFlow {
+                                MoneyStats.Sort.entries.forEachIndexed { i, s -> PaperPill(s.label, sortIndex == i, { sortIndex = i }) }
+                            }
+                        }
+                    }
                 }
                 jump?.let { j ->
                     item(key = "jump") {
@@ -208,17 +247,12 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
                         }
                     }
                 }
-                item { PaperSegmented(MoneyStats.Sort.entries.map { it.label }, sortIndex, { sortIndex = it }) }
                 if (all.isEmpty()) {
                     item {
-                        PaperCard(modifier = Modifier.fillMaxWidth()) {
-                            Text("Nothing logged yet", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = paper.ink)
-                            Text(
-                                "Tap Add to record an expense or income, or connect Gmail and SMS in Settings to fill this in by itself. " +
-                                    "Add asks what kind it is first, so rent, a lassi and a one-off buy each get the right treatment.",
-                                color = paper.ink2, modifier = Modifier.padding(top = 4.dp),
-                            )
-                        }
+                        Text(
+                            "Nothing logged yet. Tap Add to record money out or in.",
+                            fontSize = 14.sp, color = paper.ink2,
+                        )
                     }
                 } else if (filtered.isEmpty()) {
                     item { Text("Nothing matches. Clear the search or a filter.", color = paper.ink2) }
@@ -257,25 +291,6 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
                             PaperButton("Show older (${sorted.size - page.size} more)", { shownCount += PAGE }, style = PaperButtonStyle.Ghost, small = true)
                         }
                     }
-                    item { Text("Tap an entry to change or delete it.", fontSize = 12.sp, color = paper.ink2) }
-                }
-            } else {
-                item { MonoLabel("Every month") }
-                items(monthly, key = { "m" + it.id }) { SavedItemRow(it, categories.named(it.categoryId), ::money) { editItem = it } }
-                if (monthly.isEmpty()) item { Text("Nothing set to repeat yet. Tap Add and choose every month.", fontSize = 12.sp, color = paper.ink2) }
-                item { MonoLabel("Quick buttons") }
-                items(often, key = { "o" + it.id }) { SavedItemRow(it, categories.named(it.categoryId), ::money) { editItem = it } }
-                if (often.isEmpty()) item { Text("Save the things you log often, like a lassi or a bus ticket.", fontSize = 12.sp, color = paper.ink2) }
-                if (stopped.isNotEmpty()) {
-                    item { MonoLabel("Stopped or hidden") }
-                    items(stopped, key = { "s" + it.id }) { SavedItemRow(it, categories.named(it.categoryId), ::money) { editItem = it } }
-                }
-                item { MonoLabel("Spending categories") }
-                item { CategoryChips(KIND_EXPENSE, categories, onEdit = { editCategory = it }, onNew = { newCategoryKind = KIND_EXPENSE }) }
-                item { MonoLabel("Income categories") }
-                item { CategoryChips(KIND_INCOME, categories, onEdit = { editCategory = it }, onNew = { newCategoryKind = KIND_INCOME }) }
-                item {
-                    PaperButton("Currency: $currency (change)", { showCurrency = true }, style = PaperButtonStyle.Ghost, small = true)
                 }
             }
         }
