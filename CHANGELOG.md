@@ -6,9 +6,9 @@ Every release page shows the sections below that were added since the last relea
 
 - **The Money screen is your whole balance.** It shows **Total balance** in big type, with **Total spent** and **Total in** under it, all time. No Day, Week, Month or Year on this screen, and nothing carries over or resets, so December starts with what November left.
 - **Money I started with.** Tap the balance to add money you had before you began logging. It is added once.
-- **Entries and Saved.** Two tabs under the numbers. Entries lists everything, newest first, with search (name, category, note or amount), sort, and "Show older". Saved holds your every-month items, quick buttons, categories and currency.
+- **Just your entries under the numbers.** No tabs. The icons at the top right open search (with sort), Stats, and Saved (every-month items, quick buttons, categories and currency). Entries are newest first with "Show older".
 - **To decide and Paid by others** are small buttons under the balance. Tap one to see just those entries, tap again to clear.
-- **Quick log** is still one tap; press and hold to change the amount.
+- **Quick log** is one row you scroll sideways; tap to log, press and hold to change the amount.
 - **Day, week, month and year moved to Stats.** Stats has a new Money card: spent, change against last time, in, saved, per day, the bars and calendar, where it went and your top places. Tap a category or a place there to see its entries on the Money screen.
 - The carry-over switch from the last update is gone: the balance always includes everything.
 
