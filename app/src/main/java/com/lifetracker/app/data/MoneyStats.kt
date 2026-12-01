@@ -24,6 +24,15 @@ object MoneyStats {
         toDecide = entries.filter { it.kind == KIND_EXPENSE && it.source == SOURCE_UNSURE }.sumOf { it.amount },
     )
 
+    /**
+     * What is left to spend at the end of a period: whatever was left from before it ([carried], which is negative after
+     * overspending) plus what came in and went out during it. With carrying over off, [carried] is 0.
+     */
+    fun left(carried: Double, totals: Totals): Double = carried + totals.net
+
+    /** What every entry before a period left over: the total of all income minus all spending from your allowance. */
+    fun carriedIn(before: List<MoneyEntryEntity>): Double = totals(before).net
+
     /** "Paid by Maa", "Someone else paid" or "Not sure yet"; null for your own money. */
     fun sourceNote(source: Int, paidBy: String): String? = when (source) {
         SOURCE_OTHER -> if (paidBy.isBlank()) "Someone else paid" else "Paid by ${paidBy.trim()}"

@@ -21,6 +21,29 @@ class MoneyStatsTest {
     }
 
     @Test
+    fun leftOverMoneyCarriesIntoTheNextPeriod() {
+        val november = listOf(
+            entry(KIND_INCOME, "i", 4000.0, "2026-11-01"), entry(KIND_EXPENSE, "a", 1000.0, "2026-11-10"),
+            // Paid by someone else and not-sure entries take nothing from what is left.
+            entry(KIND_EXPENSE, "b", 500.0, "2026-11-12").copy(source = SOURCE_OTHER),
+            entry(KIND_EXPENSE, "c", 300.0, "2026-11-13").copy(source = SOURCE_UNSURE),
+        )
+        val carried = MoneyStats.carriedIn(november)
+        assertEquals(3000.0, carried, 0.001)
+        val december = MoneyStats.totals(listOf(entry(KIND_EXPENSE, "d", 55.0, "2026-12-01")))
+        assertEquals(2945.0, MoneyStats.left(carried, december), 0.001)
+        // Nothing carried (switched off, or a first month): Left is only the period's own money.
+        assertEquals(-55.0, MoneyStats.left(0.0, december), 0.001)
+    }
+
+    @Test
+    fun overspendingCarriesAsAMinus() {
+        val before = listOf(entry(KIND_INCOME, "i", 100.0, "2026-10-01"), entry(KIND_EXPENSE, "a", 250.0, "2026-10-02"))
+        assertEquals(-150.0, MoneyStats.carriedIn(before), 0.001)
+        assertEquals(0.0, MoneyStats.carriedIn(emptyList()), 0.001)
+    }
+
+    @Test
     fun categoriesAreBiggestFirst() {
         val rows = MoneyStats.byCategory(
             listOf(entry(KIND_EXPENSE, "food", 40.0), entry(KIND_EXPENSE, "rent", 8000.0), entry(KIND_EXPENSE, "food", 60.0), entry(KIND_INCOME, "pay", 1.0)),

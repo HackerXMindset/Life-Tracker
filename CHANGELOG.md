@@ -2,6 +2,13 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 💰 Money carries over
+
+- **What's left carries on.** If you had ₹3,945 left at the end of November, December starts with it. "Left" is now what you have in total at the end of the day, week, month or year you are looking at, not only what that period made on its own.
+- **You can see it.** Under the numbers a line says "Includes ₹3,945 carried in from before". If you spent more than came in before, it says so and the minus carries on too.
+- **A switch.** "Carry over what is left" on the card turns it off, to see each period alone. It is on by default.
+- **Same rules as before.** Only your own allowance counts: things someone else paid and "not sure" entries take nothing from what is left.
+
 ## 🔁 Recap
 
 - **A day or a week in one screen.** Stats → Recap shows what you studied, your phone time, sleep, steps, spending, food and calls, each with "+40% vs usual" or "−20% vs usual".
