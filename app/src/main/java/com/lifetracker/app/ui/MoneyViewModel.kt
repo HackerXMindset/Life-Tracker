@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -36,6 +37,9 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
 
     private val currencyFlow = MutableStateFlow(settings.currency)
     val currency: StateFlow<String> = currencyFlow
+
+    private val carryFlow = MutableStateFlow(settings.carryOver)
+    val carryOver: StateFlow<Boolean> = carryFlow
 
     private fun <T> share(initial: T, flow: Flow<T>): StateFlow<T> =
         flow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)
@@ -54,6 +58,16 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
         emptyList(),
         combine(selectedPeriod, selectedAnchor) { p, a -> p to MoneyViews.shift(p, a, -1) }.flatMapLatest { (p, a) ->
             dao.entriesBetween(MoneyViews.start(p, a).toString(), MoneyViews.endExclusive(p, a).toString())
+        },
+    )
+
+    /** What was left over before the period shown (0 when carrying over is off): it is added to what is left in this period. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val carriedIn: StateFlow<Double> = share(
+        0.0,
+        combine(selectedPeriod, selectedAnchor, carryFlow) { p, a, on -> Triple(p, a, on) }.flatMapLatest { (p, a, on) ->
+            if (!on) kotlinx.coroutines.flow.flowOf(0.0)
+            else dao.entriesBefore(MoneyViews.start(p, a).toString()).map { MoneyStats.carriedIn(it) }
         },
     )
 
@@ -81,6 +95,11 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
     fun open(period: Period, day: LocalDate) {
         selectedPeriod.value = period
         selectedAnchor.value = day
+    }
+
+    fun setCarryOver(on: Boolean) {
+        settings.carryOver = on
+        carryFlow.value = on
     }
 
     fun setCurrency(symbol: String) {

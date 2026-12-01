@@ -76,6 +76,8 @@ fun MoneyScreen(vm: MoneyViewModel = viewModel()) {
     val categories by vm.categories.collectAsState()
     val items by vm.items.collectAsState()
     val currency by vm.currency.collectAsState()
+    val carryOn by vm.carryOver.collectAsState()
+    val carried by vm.carriedIn.collectAsState()
 
     var chooser by remember { mutableStateOf(false) }
     var form by remember { mutableStateOf<Form?>(null) }
@@ -152,13 +154,20 @@ fun MoneyScreen(vm: MoneyViewModel = viewModel()) {
                     }
                     Row(modifier = Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         MoneyStat("In", money(totals.income), Modifier.weight(1f))
-                        MoneyStat("Left", money(totals.net), Modifier.weight(1f))
+                        MoneyStat("Left", money(MoneyStats.left(carried, totals)), Modifier.weight(1f))
                         if (period == Period.Day) {
                             MoneyStat("Entries", entries.size.toString(), Modifier.weight(1f))
                         } else {
                             val days = MoneyViews.elapsedDays(period, anchor, today)
                             MoneyStat("Per day", money(MoneyViews.dailyAverage(totals.spent, days)), Modifier.weight(1f))
                         }
+                    }
+                    if (carryOn && kotlin.math.abs(carried) >= 0.005) {
+                        Text(
+                            if (carried > 0) "Includes ${money(carried)} carried in from before"
+                            else "Includes ${money(carried)} carried in: you spent more than came in before",
+                            fontSize = 13.sp, color = if (carried > 0) paper.accent else paper.bad, modifier = Modifier.padding(top = 8.dp),
+                        )
                     }
                     if (totals.paidByOthers > 0) {
                         Text(
@@ -171,6 +180,9 @@ fun MoneyScreen(vm: MoneyViewModel = viewModel()) {
                             "To decide: ${money(totals.toDecide)}",
                             fontSize = 13.sp, color = paper.ink2, modifier = Modifier.padding(top = 2.dp),
                         )
+                    }
+                    Row(modifier = Modifier.padding(top = 10.dp)) {
+                        PaperPill("Carry over what is left", carryOn, { vm.setCarryOver(!carryOn) })
                     }
                 }
             }
