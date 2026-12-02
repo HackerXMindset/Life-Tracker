@@ -54,12 +54,12 @@ const val ADD_ONCE = 2
 
 private val DATE_LABEL: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy")
 
-private fun parseDateOrNull(text: String): LocalDate? =
+internal fun parseDateOrNull(text: String): LocalDate? =
     if (text.isBlank()) null else runCatching { LocalDate.parse(text) }.getOrNull()
 
 /** Android's date picker, as a function. */
 @Composable
-private fun rememberDatePicker(): (LocalDate, (LocalDate) -> Unit) -> Unit {
+internal fun rememberDatePicker(): (LocalDate, (LocalDate) -> Unit) -> Unit {
     val context = LocalContext.current
     return { initial, onPicked ->
         DatePickerDialog(
@@ -92,7 +92,7 @@ private fun CategoryPicker(
 
 /** "Deduct it from": whose money an expense came out of. Only expenses ask. */
 @Composable
-private fun DeductPicker(source: Int, paidBy: String, onSource: (Int) -> Unit, onPaidBy: (String) -> Unit) {
+internal fun DeductPicker(source: Int, paidBy: String, onSource: (Int) -> Unit, onPaidBy: (String) -> Unit) {
     val paper = LocalPaper.current
     MonoLabel("Deduct it from")
     ChipFlow {
@@ -409,8 +409,13 @@ fun MoneyCategoryWindow(
     /** Null when it is new; otherwise how many entries and saved items use it (0 allows Delete). */
     uses: Int? = null,
     onDelete: (() -> Unit)? = null,
+    /** Main categories of this kind it could sit under (empty hides the choice, e.g. when it has children of its own). */
+    parents: List<MoneyCategoryEntity> = emptyList(),
+    /** The parent a brand new category starts under ("" = top level). */
+    startParentId: String = "",
 ) {
     val paper = LocalPaper.current
+    var parentId by remember { mutableStateOf(initial?.parentId ?: startParentId) }
     var name by remember { mutableStateOf(initial?.name.orEmpty()) }
     var color by remember { mutableLongStateOf(initial?.color ?: ACTIVITY_PALETTE.first()) }
     var icon by remember { mutableStateOf(initial?.icon.orEmpty()) }
@@ -434,12 +439,20 @@ fun MoneyCategoryWindow(
                         sortOrder = initial?.sortOrder ?: -1,
                         archived = initial?.archived ?: false,
                         icon = icon,
+                        parentId = parentId,
                     ),
                 )
             }
         },
     ) {
         PaperField(name, { name = it; error = null }, "Name", singleLine = true)
+        if (parents.isNotEmpty()) {
+            MonoLabel("Sits under")
+            ChipFlow {
+                PaperPill("Nothing (main)", parentId.isEmpty(), { parentId = "" })
+                parents.filter { it.id != initial?.id }.forEach { c -> PaperPill(c.name, parentId == c.id, { parentId = c.id }) }
+            }
+        }
         MonoLabel("Colour")
         ColorPickerPanel(selected = color, onSelected = { color = it })
         MonoLabel("Icon")

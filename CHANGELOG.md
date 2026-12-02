@@ -2,6 +2,18 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 💰 Money, now like BeeCount
+
+- **A new Add screen, copied from BeeCount.** Tap **Add** on the Money tab: Expense / Income / Transfer at the top, the amount in a card, a grid of categories, a note, account, date and tags row, and a keypad with + − × ÷. Same layout, in the paper colours.
+- **Categories with sub-categories.** Tap a category that has a small arrow to open its sub-categories. **More categories** opens a searchable list. Making a category lets you put it under another one.
+- **Accounts.** Make cash, bank, card and wallet accounts from the Add screen and pick one for each entry.
+- **Transfers.** Move money between two accounts. They are shown in the list but never counted in spent or in.
+- **Tags.** Add tags to an entry; they show as #tag in the list.
+- **Save & add another**, a draft warning when you leave, and "More options" (the ⋯ button: 4 or 5 columns, deduct-from, delete).
+- **People still work.** The row under the note is "Received from" for money in and "Spent from whose money" for what you spend.
+- Tap an entry in the list to change it in the same screen. The old bottom bar is gone.
+- Not done yet: the BeeCount-style Home, Stats and bottom bar (coming next), and attaching a photo.
+
 ## 💰 Money, simpler
 
 - **The Money screen is your whole balance.** It shows **Total balance** in big type, with **Total spent** and **Total in** under it, all time. No Day, Week, Month or Year on this screen, and nothing carries over or resets, so December starts with what November left.

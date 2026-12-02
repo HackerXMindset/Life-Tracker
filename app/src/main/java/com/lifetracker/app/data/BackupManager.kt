@@ -175,6 +175,7 @@ object BackupManager {
         moneyCategories = db.moneyDao().allCategories(),
         moneyItems = db.moneyDao().allItems(),
         moneyEntries = db.moneyDao().allEntries(),
+        moneyAccounts = db.moneyDao().allAccounts(),
         usageSessions = db.usageDao().allSessions(),
         usageApps = db.usageDao().allApps(),
         usageCombos = db.usageDao().allCombos(),
@@ -259,6 +260,10 @@ object BackupManager {
                 db.moneyDao().upsertCategories(data.moneyCategories)
                 db.moneyDao().upsertItems(data.moneyItems)
                 db.moneyDao().upsertEntries(data.moneyEntries)
+            }
+            if (data.version >= 38) {
+                db.moneyDao().deleteAllAccounts()
+                db.moneyDao().upsertAccounts(data.moneyAccounts)
             }
             if (data.version >= 6) {
                 // Phone usage is a history that only grows: restoring adds to it and never removes

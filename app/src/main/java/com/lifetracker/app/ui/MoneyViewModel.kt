@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.lifetracker.app.data.AppDatabase
+import com.lifetracker.app.data.MoneyAccountEntity
 import com.lifetracker.app.data.MoneyCategoryEntity
 import com.lifetracker.app.data.MoneyEntryEntity
 import com.lifetracker.app.data.MoneyItemEntity
@@ -77,6 +78,25 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
         rangeFlow.value = choice
     }
 
+    val accounts: StateFlow<List<MoneyAccountEntity>> = share(emptyList(), dao.observeAccounts())
+
+    private val columnsFlow = MutableStateFlow(settings.categoryColumns)
+    /** Columns of categories on the Add screen (4 or 5). */
+    val columns: StateFlow<Int> = columnsFlow
+
+    fun setColumns(n: Int) {
+        settings.categoryColumns = n
+        columnsFlow.value = settings.categoryColumns
+    }
+
+    /** Saves an account. A new one (sortOrder -1) goes to the end of the list. */
+    fun saveAccount(account: MoneyAccountEntity) {
+        viewModelScope.launch {
+            val placed = if (account.sortOrder < 0) account.copy(sortOrder = dao.maxAccountOrder() + 1) else account
+            dao.upsertAccount(placed)
+        }
+    }
+
     val categories: StateFlow<List<MoneyCategoryEntity>> = share(emptyList(), dao.observeCategories())
     val items: StateFlow<List<MoneyItemEntity>> = share(emptyList(), dao.observeItems())
 
@@ -132,6 +152,7 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
     /** Deletes a category only when no entry or saved item uses it; otherwise hides it. Returns true when it was deleted. */
     fun deleteCategory(category: MoneyCategoryEntity, onDone: (deleted: Boolean) -> Unit = {}) {
         viewModelScope.launch {
+            dao.liftChildren(category.id)
             if (dao.usesOfCategory(category.id) == 0) {
                 dao.deleteCategory(category.id)
                 onDone(true)

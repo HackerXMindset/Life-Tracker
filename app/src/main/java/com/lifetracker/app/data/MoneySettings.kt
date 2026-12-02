@@ -27,6 +27,11 @@ class MoneySettings(context: Context) {
         get() = prefs.getString("rangeTo", null) ?: ""
         set(value) = prefs.edit { putString("rangeTo", value) }
 
+    /** How many columns of categories the Add screen shows: 4 or 5. */
+    var categoryColumns: Int
+        get() = if (prefs.getInt("categoryColumns", 4) == 5) 5 else 4
+        set(value) = prefs.edit { putInt("categoryColumns", if (value == 5) 5 else 4) }
+
     companion object {
         const val DEFAULT_CURRENCY = "₹"
     }

@@ -45,6 +45,8 @@ import com.lifetracker.app.R
 import com.lifetracker.app.data.KIND_EXPENSE
 import com.lifetracker.app.data.KIND_INCOME
 import com.lifetracker.app.data.MoneyCategoryEntity
+import com.lifetracker.app.data.KIND_TRANSFER
+import com.lifetracker.app.data.MoneyAccountEntity
 import com.lifetracker.app.data.MoneyEntryEntity
 import com.lifetracker.app.data.MoneyRange
 import com.lifetracker.app.data.MoneyItemEntity
@@ -76,6 +78,9 @@ private const val PAGE = 60
 
 private data class Form(val kind: Int, val type: Int)
 
+/** The Add screen: a new entry of [kind], or [entry] being changed. */
+private data class Record(val entry: MoneyEntryEntity?, val kind: Int)
+
 @Composable
 fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
     val paper = LocalPaper.current
@@ -84,10 +89,12 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
     val categories by vm.categories.collectAsState()
     val items by vm.items.collectAsState()
     val currency by vm.currency.collectAsState()
+    val accounts by vm.accounts.collectAsState()
+    val columns by vm.columns.collectAsState()
 
     var chooser by remember { mutableStateOf(false) }
     var form by remember { mutableStateOf<Form?>(null) }
-    var editEntry by remember { mutableStateOf<MoneyEntryEntity?>(null) }
+    var record by remember { mutableStateOf<Record?>(null) }
     var editItem by remember { mutableStateOf<MoneyItemEntity?>(null) }
     var editCategory by remember { mutableStateOf<MoneyCategoryEntity?>(null) }
     // Kind of a brand new category being made (from a button or from inside a window), if any.
@@ -117,6 +124,10 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
     val totals = remember(inRange) { MoneyStats.totals(inRange) }
     val balance = MoneyStats.balance(if (range.mode == RangeMode.All) start else 0.0, totals)
     val people = remember(all) { MoneyStats.people(all) }
+    val knownTags = remember(all) {
+        all.flatMap { it.tags.split(',') }.map { it.trim() }.filter { it.isNotEmpty() }
+            .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
+    }
     fun money(v: Double) = MoneyStats.format(v, currency)
 
     // 0 = the list, 1 = the menu, 2 = saved items and categories, 3 = people.
@@ -149,21 +160,6 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
         }
     }
     val filtering = query.isNotBlank() || flag != 0 || jump != null || person.isNotEmpty()
-
-    fun quickAdd(kind: Int, amount: Double, what: String) {
-        val category = categories.firstOrNull { it.id == MoneyStats.lastCategoryFor(all, what, kind) && !it.archived }
-            ?: categories.firstOrNull { it.kind == kind && !it.archived }
-        if (category == null) {
-            form = Form(kind, ADD_ONCE)
-            return
-        }
-        vm.addEntry(
-            MoneyEntryEntity(
-                id = MoneyStats.newId(), date = LocalDate.now().toString(), kind = kind, categoryId = category.id,
-                name = what.ifEmpty { category.name }, amount = amount, note = "", itemId = "", person = person,
-            ),
-        )
-    }
 
     BackHandler(enabled = view != 0) { view = if (view == 1) 0 else 1 }
 
@@ -229,7 +225,7 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
             else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 200.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp),
                 ) {
                     item(key = "head") {
                         Row(
@@ -294,7 +290,7 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
                                         fontSize = 13.sp, color = paper.ink,
                                     )
                                 }
-                                Text("New entries from the bar below are marked " + person + ".", fontSize = 12.sp, color = paper.ink2)
+                                Text("New entries you add here are marked " + person + ".", fontSize = 12.sp, color = paper.ink2)
                             }
                         }
                     }
@@ -325,7 +321,7 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
                         }
                     }
                     if (all.isEmpty()) {
-                        item { Text("Nothing logged yet. Type an amount below and tap Out or In.", fontSize = 14.sp, color = paper.ink2) }
+                        item { Text("Nothing logged yet. Tap Add to log your first one.", fontSize = 14.sp, color = paper.ink2) }
                     } else if (filtered.isEmpty()) {
                         item { Text(if (filtering) "Nothing matches. Clear the search or a filter." else "Nothing in " + MoneyRange.label(range).lowercase() + ".", color = paper.ink2) }
                     } else {
@@ -343,7 +339,7 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
                         val page = sorted.take(shownCount)
                         if (sort == MoneyStats.Sort.Biggest) {
                             items(page, key = { "e" + it.id }) { entry ->
-                                EntryRow(entry, categories.named(entry.categoryId), ::money, showDate = true) { editEntry = entry }
+                                EntryRow(entry, categories.named(entry.categoryId), accounts, ::money, showDate = true) { pickedCategoryId = null; record = Record(entry, entry.kind) }
                             }
                         } else {
                             page.groupBy { it.date }.forEach { (date, dayEntries) ->
@@ -358,7 +354,7 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
                                     }
                                 }
                                 items(dayEntries, key = { "e" + it.id }) { entry ->
-                                    EntryRow(entry, categories.named(entry.categoryId), ::money, showDate = false) { editEntry = entry }
+                                    EntryRow(entry, categories.named(entry.categoryId), accounts, ::money, showDate = false) { pickedCategoryId = null; record = Record(entry, entry.kind) }
                                 }
                             }
                         }
@@ -371,11 +367,11 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
                         }
                     }
                 }
-                QuickAddBar(
-                    currency = currency,
-                    onSave = ::quickAdd,
-                    onMore = { chooser = true },
-                    modifier = Modifier.align(Alignment.BottomCenter),
+                PaperFab(
+                    text = "Add",
+                    icon = R.drawable.ic_p_plus,
+                    onClick = { pickedCategoryId = null; record = Record(null, KIND_EXPENSE) },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp),
                 )
             }
         }
@@ -387,53 +383,45 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
             onChosen = { kind, type ->
                 chooser = false
                 pickedCategoryId = null
-                form = Form(kind, type)
+                if (type == ADD_ONCE) record = Record(null, kind) else form = Form(kind, type)
             },
         )
     }
 
     form?.let { f ->
         val close = { form = null; pickedCategoryId = null }
-        if (f.type == ADD_ONCE) {
-            MoneyEntryWindow(
-                initial = null,
-                kind = f.kind,
-                categories = categories,
-                currency = currency,
-                onNewCategory = { newCategoryKind = f.kind },
-                onSave = { vm.addEntry(it); close() },
-                onDismiss = close,
-                pickedCategoryId = pickedCategoryId,
-                people = people.map { it.name },
-            )
-        } else {
-            MoneyItemWindow(
-                initial = null,
-                kind = f.kind,
-                type = if (f.type == ADD_MONTHLY) MoneyItemEntity.MONTHLY else MoneyItemEntity.OFTEN,
-                categories = categories,
-                currency = currency,
-                onNewCategory = { newCategoryKind = f.kind },
-                onSave = { item, logNow -> vm.saveItem(item, logNow); close() },
-                onDismiss = close,
-                pickedCategoryId = pickedCategoryId,
-            )
-        }
-    }
-
-    editEntry?.let { entry ->
-        val close = { editEntry = null; pickedCategoryId = null }
-        MoneyEntryWindow(
-            initial = entry,
-            kind = entry.kind,
+        MoneyItemWindow(
+            initial = null,
+            kind = f.kind,
+            type = if (f.type == ADD_MONTHLY) MoneyItemEntity.MONTHLY else MoneyItemEntity.OFTEN,
             categories = categories,
             currency = currency,
-            onNewCategory = { newCategoryKind = entry.kind },
-            onSave = { vm.addEntry(it); close() },
+            onNewCategory = { newCategoryKind = f.kind },
+            onSave = { item, logNow -> vm.saveItem(item, logNow); close() },
             onDismiss = close,
-            onDelete = { entryToDelete = entry },
             pickedCategoryId = pickedCategoryId,
+        )
+    }
+
+    record?.let { r ->
+        BcRecordScreen(
+            initial = r.entry,
+            startKind = r.kind,
+            categories = categories,
+            accounts = accounts,
+            currency = currency,
+            columns = columns,
             people = people.map { it.name },
+            knownTags = knownTags,
+            startPerson = person,
+            pickedCategoryId = pickedCategoryId,
+            onSave = { vm.addEntry(it) },
+            onDismiss = { record = null; pickedCategoryId = null },
+            onDelete = r.entry?.let { e -> { entryToDelete = e } },
+            onNewCategory = { newCategoryKind = it },
+            onCreateAccount = vm::saveAccount,
+            onColumns = vm::setColumns,
+            onCurrency = { showCurrency = true },
         )
     }
 
@@ -463,6 +451,7 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
                 newCategoryKind = null
             },
             onDismiss = { newCategoryKind = null },
+            parents = categories.filter { it.kind == kind && it.parentId.isEmpty() && !it.archived },
         )
     }
 
@@ -475,6 +464,8 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
             onToggleArchived = { vm.saveCategory(category.copy(archived = !category.archived)); editCategory = null },
             uses = categoryUses,
             onDelete = { categoryToDelete = category },
+            parents = if (categories.any { it.parentId == category.id }) emptyList()
+            else categories.filter { it.kind == category.kind && it.parentId.isEmpty() && !it.archived },
         )
     }
 
@@ -494,7 +485,7 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
             confirmText = "Delete",
             confirmStyle = PaperButtonStyle.Danger,
             dismissText = "Keep",
-            onConfirm = { vm.deleteEntry(entry); entryToDelete = null; editEntry = null; pickedCategoryId = null },
+            onConfirm = { vm.deleteEntry(entry); entryToDelete = null; record = null; pickedCategoryId = null },
         ) {
             Text(entry.name + " · " + money(entry.amount), color = paper.ink)
         }
@@ -589,13 +580,16 @@ private fun QuickChip(text: String, dot: androidx.compose.ui.graphics.Color, onC
 private fun EntryRow(
     entry: MoneyEntryEntity,
     category: MoneyCategoryEntity,
+    accounts: List<MoneyAccountEntity>,
     format: (Double) -> String,
     showDate: Boolean,
     onClick: () -> Unit,
 ) {
     val paper = LocalPaper.current
     val income = entry.kind == KIND_INCOME
+    val transfer = entry.kind == KIND_TRANSFER
     val tint = argbColor(category.color)
+    fun accountName(id: String) = accounts.firstOrNull { it.id == id }?.name.orEmpty()
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp),
@@ -607,7 +601,10 @@ private fun EntryRow(
                 Text(entry.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = paper.ink, maxLines = 1)
                 val detail = listOfNotNull(
                     if (showDate) dayLabel(entry.date) else null,
-                    category.name,
+                    if (transfer) "Transfer" else category.name,
+                    if (transfer) listOf(accountName(entry.accountId), accountName(entry.toAccountId)).filter { it.isNotEmpty() }.joinToString(" → ").ifEmpty { null }
+                    else accountName(entry.accountId).ifEmpty { null },
+                    entry.tags.split(',').filter { it.isNotBlank() }.joinToString(" ") { "#" + it.trim() }.ifEmpty { null },
                     entry.person.takeIf { it.isNotBlank() }?.let { if (income) "from $it" else "$it's money" },
                     if (entry.kind == KIND_EXPENSE) MoneyStats.sourceNote(entry.source, entry.paidBy) else null,
                     MoneyViews.sourceTag(entry),
@@ -616,10 +613,10 @@ private fun EntryRow(
                 Text(detail, fontSize = 12.sp, color = paper.ink2, maxLines = 1)
             }
             Text(
-                text = (if (income) "+" else "-") + format(entry.amount),
+                text = (if (transfer) "" else if (income) "+" else "-") + format(entry.amount),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (income) paper.accent else paper.ink,
+                color = if (transfer) paper.ink2 else if (income) paper.accent else paper.ink,
             )
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(paper.pen.copy(alpha = 0.15f)))
@@ -663,52 +660,6 @@ private fun PersonRow(p: MoneyStats.Person, format: (Double) -> String, onClick:
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(paper.pen.copy(alpha = 0.15f)))
-    }
-}
-
-/**
- * The bar at the bottom: type an amount and what it was for, then tap Out (spent) or In (received).
- * The category is the one you used last time for the same words. "More" opens the full add flow.
- */
-@Composable
-private fun QuickAddBar(
-    currency: String,
-    onSave: (kind: Int, amount: Double, what: String) -> Unit,
-    onMore: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val paper = LocalPaper.current
-    var amount by remember { mutableStateOf("") }
-    var what by remember { mutableStateOf("") }
-    val value = MoneyStats.parseAmount(amount)
-    fun save(kind: Int) {
-        if (value == null) return
-        onSave(kind, value, what.trim())
-        amount = ""
-        what = ""
-    }
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(paper.surface)
-            .border(1.dp, paper.pen.copy(alpha = 0.4f))
-            .imePadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PaperField(
-                amount, { amount = it }, "Amount ($currency)",
-                modifier = Modifier.weight(0.4f), singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            )
-            PaperField(what, { what = it }, "What for", modifier = Modifier.weight(0.6f), singleLine = true)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PaperButton("Out", { save(KIND_EXPENSE) }, modifier = Modifier.weight(1f))
-            PaperButton("In", { save(KIND_INCOME) }, style = PaperButtonStyle.Ghost, modifier = Modifier.weight(1f))
-            PaperButton("More", onMore, style = PaperButtonStyle.Ghost, modifier = Modifier.weight(1f))
-        }
     }
 }
 
