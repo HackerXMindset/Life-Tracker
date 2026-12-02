@@ -617,7 +617,11 @@ object BackupCodec {
     private fun moneyEntryJson(e: MoneyEntryEntity) = JSONObject()
         .put("id", e.id).put("date", e.date).put("kind", e.kind).put("categoryId", e.categoryId)
         .put("name", e.name).put("amount", e.amount).put("note", e.note).put("itemId", e.itemId)
-        .also { if (e.source != SOURCE_MINE) it.put("source", e.source); if (e.paidBy.isNotEmpty()) it.put("paidBy", e.paidBy) }
+        .also {
+            if (e.source != SOURCE_MINE) it.put("source", e.source)
+            if (e.paidBy.isNotEmpty()) it.put("paidBy", e.paidBy)
+            if (e.person.isNotEmpty()) it.put("person", e.person)
+        }
 
     private fun moneyEntry(o: JSONObject) = MoneyEntryEntity(
         id = o.getString("id"),
@@ -630,6 +634,7 @@ object BackupCodec {
         itemId = o.getString("itemId"),
         source = o.optInt("source", SOURCE_MINE),
         paidBy = o.optString("paidBy", ""),
+        person = o.optString("person", ""),
     )
 
     // Sessions are the biggest part of a backup, so each is one short list: [app, start, end].

@@ -31,6 +31,8 @@ import com.lifetracker.app.data.MoneyCategoryEntity
 import com.lifetracker.app.data.MoneyEntryEntity
 import com.lifetracker.app.data.MoneyItemEntity
 import com.lifetracker.app.data.MoneyStats
+import com.lifetracker.app.data.RangeChoice
+import com.lifetracker.app.data.RangeMode
 import com.lifetracker.app.data.SOURCE_MINE
 import com.lifetracker.app.data.SOURCE_OTHER
 import com.lifetracker.app.data.SOURCE_UNSURE
@@ -102,6 +104,25 @@ private fun DeductPicker(source: Int, paidBy: String, onSource: (Int) -> Unit, o
         PaperField(paidBy, onPaidBy, "Who paid? (optional)", singleLine = true)
     }
     Text(MoneyStats.sourceHelp(source), fontSize = 12.sp, color = paper.ink2)
+}
+
+/** Who an income came from, or whose money an expense is spent out of. Optional. */
+@Composable
+private fun PersonPicker(expense: Boolean, person: String, people: List<String>, onPerson: (String) -> Unit) {
+    val paper = LocalPaper.current
+    PaperField(
+        person, onPerson,
+        if (expense) "Spent from whose money? (optional)" else "Received from? (optional)",
+        singleLine = true,
+    )
+    if (people.isNotEmpty()) {
+        ChipFlow {
+            people.forEach { name -> PaperPill(name, MoneyStats.samePerson(name, person), { onPerson(name) }) }
+        }
+    }
+    if (expense) {
+        Text("Pick someone to take it out of what they gave you.", fontSize = 12.sp, color = paper.ink2)
+    }
 }
 
 @Composable
@@ -182,6 +203,8 @@ fun MoneyEntryWindow(
     onDelete: (() -> Unit)? = null,
     /** A category just made from this window: it becomes the chosen one. */
     pickedCategoryId: String? = null,
+    /** People already named on other entries, offered as one-tap choices. */
+    people: List<String> = emptyList(),
 ) {
     val pickDate = rememberDatePicker()
     var name by remember { mutableStateOf(initial?.name.orEmpty()) }
@@ -191,6 +214,7 @@ fun MoneyEntryWindow(
     var categoryId by remember { mutableStateOf(initial?.categoryId) }
     var source by remember { mutableStateOf(initial?.source ?: SOURCE_MINE) }
     var paidBy by remember { mutableStateOf(initial?.paidBy.orEmpty()) }
+    var person by remember { mutableStateOf(initial?.person.orEmpty()) }
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(pickedCategoryId) {
         if (pickedCategoryId != null && categories.any { it.id == pickedCategoryId }) categoryId = pickedCategoryId
@@ -224,6 +248,7 @@ fun MoneyEntryWindow(
                         itemId = initial?.itemId.orEmpty(),
                         source = if (expense) source else SOURCE_MINE,
                         paidBy = if (expense && source == SOURCE_OTHER) paidBy.trim() else "",
+                        person = if (!expense || source == SOURCE_MINE) person.trim() else "",
                     ),
                 )
             }
@@ -238,6 +263,7 @@ fun MoneyEntryWindow(
         PaperButton(date.format(DATE_LABEL), { pickDate(date) { date = it } }, style = PaperButtonStyle.Ghost, small = true)
         CategoryPicker(kind, categories, effective, onSelect = { categoryId = it; error = null }, onNew = onNewCategory)
         if (expense) DeductPicker(source, paidBy, { source = it }, { paidBy = it })
+        if (!expense || source == SOURCE_MINE) PersonPicker(expense, person, people, { person = it })
         PaperField(note, { note = it }, "Note (optional)")
         ErrorLine(error)
         if (onDelete != null) PaperButton("Delete this", onDelete, style = PaperButtonStyle.Danger, small = true)
@@ -496,5 +522,32 @@ fun StartingBalanceDialog(current: Double, currency: String, onSave: (Double) ->
         )
         Text("It is added to your total balance once. Everything else comes from your entries.", fontSize = 12.sp, color = LocalPaper.current.ink2)
         ErrorLine(error)
+    }
+}
+
+/** Chooses what stretch of time the Money screen shows. */
+@Composable
+fun RangeDialog(current: RangeChoice, onSave: (RangeChoice) -> Unit, onDismiss: () -> Unit) {
+    val paper = LocalPaper.current
+    val pickDate = rememberDatePicker()
+    var mode by remember { mutableStateOf(current.mode) }
+    var from by remember { mutableStateOf(current.from ?: LocalDate.now().minusDays(29)) }
+    var to by remember { mutableStateOf(current.to ?: LocalDate.now()) }
+    PaperDialog(
+        title = "Time range",
+        onDismiss = onDismiss,
+        confirmText = "Show",
+        onConfirm = { onSave(if (mode == RangeMode.Custom) RangeChoice(mode, from, to) else RangeChoice(mode)) },
+    ) {
+        ChipFlow {
+            RangeMode.entries.forEach { m -> PaperPill(m.label, mode == m, { mode = m }) }
+        }
+        if (mode == RangeMode.Custom) {
+            MonoLabel("From")
+            PaperButton(from.format(DATE_LABEL), { pickDate(from) { from = it } }, style = PaperButtonStyle.Ghost, small = true)
+            MonoLabel("To")
+            PaperButton(to.format(DATE_LABEL), { pickDate(to) { to = it } }, style = PaperButtonStyle.Ghost, small = true)
+        }
+        Text("Total balance, spent, in and the list show only this time.", fontSize = 12.sp, color = paper.ink2)
     }
 }

@@ -253,4 +253,68 @@ class MoneyStatsTest {
         assertEquals("Not sure", MoneyStats.sourceLabel(SOURCE_UNSURE))
         assertTrue(MoneyStats.sourceHelp(SOURCE_UNSURE).contains("To decide"))
     }
+
+    private fun who(kind: Int, amount: Double, person: String, source: Int = SOURCE_MINE, name: String = "x", date: String = "2026-10-05") =
+        MoneyEntryEntity(MoneyStats.newId(), date, kind, "c", name, amount, "", "", source, "", person)
+
+    @Test
+    fun peopleTotalWhatTheyGaveAndWhatWasSpentOfIt() {
+        val list = listOf(
+            who(KIND_INCOME, 5000.0, "Max"),
+            who(KIND_INCOME, 1000.0, "max"),
+            who(KIND_EXPENSE, 700.0, "MAX"),
+            who(KIND_EXPENSE, 300.0, "Max", source = SOURCE_OTHER),
+            who(KIND_INCOME, 200.0, "Riya"),
+            who(KIND_EXPENSE, 50.0, ""),
+        )
+        val people = MoneyStats.people(list)
+        assertEquals(listOf("Max", "Riya"), people.map { it.name })
+        assertEquals(6000.0, people[0].received, 0.001)
+        assertEquals(700.0, people[0].spent, 0.001)
+        assertEquals(5300.0, people[0].left, 0.001)
+        assertEquals(200.0, people[1].left, 0.001)
+        assertTrue(MoneyStats.samePerson(" max ", "MAX"))
+    }
+
+    @Test
+    fun aSpentFromSomeonesMoneyStillComesOutOfTheBalance() {
+        val list = listOf(who(KIND_INCOME, 1000.0, "Max"), who(KIND_EXPENSE, 400.0, "Max"))
+        assertEquals(600.0, MoneyStats.balance(0.0, MoneyStats.totals(list)), 0.001)
+    }
+
+    @Test
+    fun theLastCategoryForTheSameWordsIsRemembered() {
+        val a = who(KIND_EXPENSE, 10.0, "", name = "Auto", date = "2026-11-01").copy(categoryId = "x-travel")
+        val b = who(KIND_EXPENSE, 10.0, "", name = "auto", date = "2026-11-20").copy(categoryId = "x-other")
+        assertEquals("x-other", MoneyStats.lastCategoryFor(listOf(a, b), " Auto ", KIND_EXPENSE))
+        assertEquals(null, MoneyStats.lastCategoryFor(listOf(a, b), "Auto", KIND_INCOME))
+        assertEquals(null, MoneyStats.lastCategoryFor(listOf(a, b), "", KIND_EXPENSE))
+    }
+
+    @Test
+    fun timeRangesCoverTheRightDays() {
+        val today = LocalDate.of(2026, 12, 2)
+        assertEquals(null to null, MoneyRange.bounds(RangeChoice(), today))
+        assertEquals(LocalDate.of(2026, 11, 26) to today, MoneyRange.bounds(RangeChoice(RangeMode.Last7), today))
+        assertEquals(LocalDate.of(2026, 11, 3) to today, MoneyRange.bounds(RangeChoice(RangeMode.Last30), today))
+        assertEquals(LocalDate.of(2026, 12, 1) to today, MoneyRange.bounds(RangeChoice(RangeMode.ThisMonth), today))
+        assertEquals(LocalDate.of(2026, 1, 1) to today, MoneyRange.bounds(RangeChoice(RangeMode.ThisYear), today))
+        val custom = RangeChoice(RangeMode.Custom, LocalDate.of(2026, 11, 30), LocalDate.of(2026, 11, 10))
+        val (low, high) = MoneyRange.bounds(custom, today)
+        assertEquals(LocalDate.of(2026, 11, 10), low)
+        assertEquals(LocalDate.of(2026, 11, 30), high)
+        assertTrue(MoneyRange.contains("2026-11-10", low, high))
+        assertTrue(MoneyRange.contains("2026-11-30", low, high))
+        assertFalse(MoneyRange.contains("2026-12-01", low, high))
+        assertFalse(MoneyRange.contains("2026-11-09", low, high))
+        assertTrue(MoneyRange.contains("1999-01-01", null, null))
+    }
+
+    @Test
+    fun aSavedRangeComesBackAsItWas() {
+        val back = MoneyRange.parse("Custom", "2026-11-10", "2026-11-30")
+        assertEquals(RangeMode.Custom, back.mode)
+        assertEquals(LocalDate.of(2026, 11, 10), back.from)
+        assertEquals(RangeMode.All, MoneyRange.parse("nonsense", "", "").mode)
+    }
 }
