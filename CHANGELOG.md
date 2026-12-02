@@ -6,10 +6,13 @@ Every release page shows the sections below that were added since the last relea
 
 - **The Money screen is your whole balance.** It shows **Total balance** in big type, with **Total spent** and **Total in** under it, all time. No Day, Week, Month or Year on this screen, and nothing carries over or resets, so December starts with what November left.
 - **Money I started with.** Tap the balance to add money you had before you began logging. It is added once.
-- **Entries and Saved.** Two tabs under the numbers. Entries lists everything, newest first, with search (name, category, note or amount), sort, and "Show older". Saved holds your every-month items, quick buttons, categories and currency.
+- **Just your entries under the numbers.** No tabs and no cards: a plain list, newest first, with "Show older". One menu button at the top right opens Time range, People, Stats, Saved items and categories, Search, Money I started with and Currency.
 - **To decide and Paid by others** are small buttons under the balance. Tap one to see just those entries, tap again to clear.
-- **Quick log** is still one tap; press and hold to change the amount.
+- **Quick log** is one row you scroll sideways; tap to log, press and hold to change the amount.
 - **Day, week, month and year moved to Stats.** Stats has a new Money card: spent, change against last time, in, saved, per day, the bars and calendar, where it went and your top places. Tap a category or a place there to see its entries on the Money screen.
+- **Add from the bottom bar.** Type an amount and what it was for, then tap **Out** or **In**. The category is the one you used last time for the same words. **More** opens the full add flow (every month, again and again, just once).
+- **People.** When you add money in, say who it was **Received from**. When you spend, say **whose money** it came out of. Menu → People lists everyone with what they gave, what you spent of it and what is left. Tap a person to see only their entries; new entries from the bar are marked with them.
+- **Time range.** Menu → Time range: all time, last 7 days, last 30 days, this month, this year, or from a date to a date. The balance, spent, in and the list then show only that time (the money you started with counts only in all time).
 - The carry-over switch from the last update is gone: the balance always includes everything.
 
 ## 🔁 Recap

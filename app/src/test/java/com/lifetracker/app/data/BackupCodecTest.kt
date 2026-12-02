@@ -82,7 +82,7 @@ class BackupCodecTest {
         ),
         moneyEntries = listOf(
             MoneyEntryEntity("auto|i1|2026-10", "2026-10-05", KIND_EXPENSE, "x-bills", "Rent", 8000.0, "", "i1"),
-            MoneyEntryEntity("e1", "2026-10-07", KIND_INCOME, "i-pocket", "Pocket \"money\"", 5000.0, "line\ntwo", ""),
+            MoneyEntryEntity("e1", "2026-10-07", KIND_INCOME, "i-pocket", "Pocket \"money\"", 5000.0, "line\ntwo", "", person = "Max"),
             MoneyEntryEntity("e2", "2026-10-08", KIND_EXPENSE, "x-food", "Dinner", 900.0, "", "", SOURCE_OTHER, "Maa"),
         ),
         usageSessions = listOf(
