@@ -88,6 +88,8 @@ data class MoneyEntryEntity(
     val itemId: String,
     val source: Int = SOURCE_MINE,
     val paidBy: String = "",
+    /** Income: who it came from. Your own expense: whose money it was spent from. "" when not said. */
+    val person: String = "",
 )
 
 @Dao

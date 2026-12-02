@@ -31,8 +31,35 @@ object MoneyStats {
     fun matches(entry: MoneyEntryEntity, categoryName: String, query: String): Boolean {
         val q = query.trim().lowercase()
         if (q.isEmpty()) return true
-        val text = listOf(entry.name, categoryName, entry.note, entry.paidBy, amountText(entry.amount)).joinToString(" ").lowercase()
+        val text = listOf(entry.name, categoryName, entry.note, entry.paidBy, entry.person, amountText(entry.amount)).joinToString(" ").lowercase()
         return text.contains(q.replace(",", ""))
+    }
+
+    /** One person money came from or was spent out of: what you got from them, what you spent of it, what is left of it. */
+    data class Person(val name: String, val received: Double, val spent: Double) {
+        val left: Double get() = received - spent
+    }
+
+    fun samePerson(a: String, b: String): Boolean = a.trim().equals(b.trim(), ignoreCase = true)
+
+    /** Everyone named on an entry, with their totals; whoever gave you the most first. */
+    fun people(entries: List<MoneyEntryEntity>): List<Person> =
+        entries.filter { it.person.isNotBlank() }
+            .groupBy { it.person.trim().lowercase() }
+            .map { (_, list) ->
+                Person(
+                    name = list.first().person.trim(),
+                    received = list.filter { it.kind == KIND_INCOME }.sumOf { it.amount },
+                    spent = list.filter { it.kind == KIND_EXPENSE && it.source == SOURCE_MINE }.sumOf { it.amount },
+                )
+            }
+            .sortedWith(compareByDescending<Person> { it.received }.thenBy { it.name.lowercase() })
+
+    /** The category last used for an entry of this kind with this name (spelling and capitals ignored), or null. */
+    fun lastCategoryFor(entries: List<MoneyEntryEntity>, name: String, kind: Int): String? {
+        val n = name.trim()
+        if (n.isEmpty()) return null
+        return entries.filter { it.kind == kind && it.name.trim().equals(n, ignoreCase = true) }.maxByOrNull { it.date }?.categoryId
     }
 
     /** "Paid by Maa", "Someone else paid" or "Not sure yet"; null for your own money. */

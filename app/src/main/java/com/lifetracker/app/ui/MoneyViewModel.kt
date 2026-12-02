@@ -8,10 +8,12 @@ import com.lifetracker.app.data.MoneyCategoryEntity
 import com.lifetracker.app.data.MoneyEntryEntity
 import com.lifetracker.app.data.MoneyItemEntity
 import com.lifetracker.app.data.MoneyPoster
+import com.lifetracker.app.data.MoneyRange
 import com.lifetracker.app.data.MoneySettings
 import com.lifetracker.app.data.MoneyStats
 import com.lifetracker.app.data.MoneyViews
 import com.lifetracker.app.data.Period
+import com.lifetracker.app.data.RangeChoice
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -63,6 +65,17 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
     private val startFlow = MutableStateFlow(settings.startingBalance)
     /** Money you already had before you began logging. */
     val startingBalance: StateFlow<Double> = startFlow
+
+    private val rangeFlow = MutableStateFlow(MoneyRange.parse(settings.rangeMode, settings.rangeFrom, settings.rangeTo))
+    /** The stretch of time the Money screen shows. */
+    val range: StateFlow<RangeChoice> = rangeFlow
+
+    fun setRange(choice: RangeChoice) {
+        settings.rangeMode = choice.mode.name
+        settings.rangeFrom = choice.from?.toString().orEmpty()
+        settings.rangeTo = choice.to?.toString().orEmpty()
+        rangeFlow.value = choice
+    }
 
     val categories: StateFlow<List<MoneyCategoryEntity>> = share(emptyList(), dao.observeCategories())
     val items: StateFlow<List<MoneyItemEntity>> = share(emptyList(), dao.observeItems())

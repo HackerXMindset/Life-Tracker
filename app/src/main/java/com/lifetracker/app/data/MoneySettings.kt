@@ -16,6 +16,17 @@ class MoneySettings(context: Context) {
         get() = prefs.getString("startingBalance", null)?.toDoubleOrNull() ?: 0.0
         set(value) = prefs.edit { putString("startingBalance", value.toString()) }
 
+    /** Which stretch of time the Money screen shows: its mode name, and the two dates for a custom range. */
+    var rangeMode: String
+        get() = prefs.getString("rangeMode", null) ?: "All"
+        set(value) = prefs.edit { putString("rangeMode", value) }
+    var rangeFrom: String
+        get() = prefs.getString("rangeFrom", null) ?: ""
+        set(value) = prefs.edit { putString("rangeFrom", value) }
+    var rangeTo: String
+        get() = prefs.getString("rangeTo", null) ?: ""
+        set(value) = prefs.edit { putString("rangeTo", value) }
+
     companion object {
         const val DEFAULT_CURRENCY = "₹"
     }
