@@ -537,8 +537,6 @@ fun BcRecordScreen(
     }
 }
 
-private fun Modifier.width(6.dp): Modifier = this.then(Modifier.size(width = 6.dp, height = 1.dp))
-
 /** The Expense / Income / Transfer switch in the middle of the header. */
 @Composable
 private fun BcTabs(tab: Int, onTab: (Int) -> Unit) {
