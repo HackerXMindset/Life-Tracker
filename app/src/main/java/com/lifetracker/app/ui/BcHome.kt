@@ -275,7 +275,7 @@ private fun BcSummaryCard(data: BcHomeData, hidden: Boolean, onEye: () -> Unit, 
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            text = if (hidden) HIDDEN else buildAnnotatedString {
+            text = if (hidden) androidx.compose.ui.text.AnnotatedString(HIDDEN) else buildAnnotatedString {
                 withStyle(SpanStyle(fontSize = 21.6.sp, fontWeight = FontWeight.Normal)) {
                     append((if (data.balance < 0) "-" else "") + data.currency + " ")
                 }
