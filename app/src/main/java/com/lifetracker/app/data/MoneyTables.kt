@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.Flow
 
 const val KIND_EXPENSE = 0
 const val KIND_INCOME = 1
+/** Money moved from one account to another: neither spent nor earned. [MoneyEntryEntity.accountId] is where it left, [MoneyEntryEntity.toAccountId] where it went. */
+const val KIND_TRANSFER = 2
 
 /** "Deduct it from": whose money an expense came out of. */
 const val SOURCE_MINE = 0
@@ -44,6 +46,8 @@ data class MoneyCategoryEntity(
     val sortOrder: Int,
     val archived: Boolean,
     val icon: String = "",
+    /** "" for a main category; the id of the main category this one sits under. */
+    val parentId: String = "",
 )
 
 /**
@@ -90,7 +94,45 @@ data class MoneyEntryEntity(
     val paidBy: String = "",
     /** Income: who it came from. Your own expense: whose money it was spent from. "" when not said. */
     val person: String = "",
+    /** The account it came out of or went into ("" = none). For a transfer, the account it left. */
+    val accountId: String = "",
+    /** Transfers only: the account it went into. */
+    val toAccountId: String = "",
+    /** Tags, joined with commas ("" = none). */
+    val tags: String = "",
 )
+
+/** Where money is kept: cash, a bank, a card, a wallet. [type] is one of [MoneyAccountTypes.all]. */
+@Entity(tableName = "money_accounts")
+data class MoneyAccountEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val type: String,
+    val color: Long,
+    val sortOrder: Int,
+    val archived: Boolean,
+    /** What was in it before you began logging. */
+    val startBalance: Double,
+)
+
+object MoneyAccountTypes {
+    val all = listOf("cash", "bank", "card", "wallet", "other")
+    fun label(type: String): String = when (type) {
+        "cash" -> "Cash"
+        "bank" -> "Bank"
+        "card" -> "Credit card"
+        "wallet" -> "Wallet / UPI"
+        else -> "Other"
+    }
+    /** The line icon for each kind. */
+    fun icon(type: String): String = when (type) {
+        "cash" -> "banknote"
+        "bank" -> "landmark"
+        "card" -> "creditCard"
+        "wallet" -> "wallet"
+        else -> "piggyBank"
+    }
+}
 
 @Dao
 interface MoneyDao {
@@ -163,12 +205,40 @@ interface MoneyDao {
     @Query("DELETE FROM money_categories WHERE id = :id")
     suspend fun deleteCategory(id: String)
 
+    /** Sub-categories of a category that is going away become main categories. */
+    @Query("UPDATE money_categories SET parentId = '' WHERE parentId = :id")
+    suspend fun liftChildren(id: String)
+
     /** How many entries and saved items use a category (a category in use can be hidden but not deleted). */
     @Query("SELECT (SELECT COUNT(*) FROM money_entries WHERE categoryId = :id) + (SELECT COUNT(*) FROM money_items WHERE categoryId = :id)")
     suspend fun usesOfCategory(id: String): Int
 
     @Query("DELETE FROM money_entries")
     suspend fun deleteAllEntries()
+
+    @Query("SELECT * FROM money_accounts ORDER BY sortOrder, name")
+    fun observeAccounts(): Flow<List<MoneyAccountEntity>>
+
+    @Query("SELECT * FROM money_accounts ORDER BY sortOrder, name")
+    suspend fun allAccounts(): List<MoneyAccountEntity>
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM money_accounts")
+    suspend fun maxAccountOrder(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAccount(account: MoneyAccountEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAccounts(accounts: List<MoneyAccountEntity>)
+
+    @Query("DELETE FROM money_accounts WHERE id = :id")
+    suspend fun deleteAccount(id: String)
+
+    @Query("DELETE FROM money_accounts")
+    suspend fun deleteAllAccounts()
+
+    @Query("SELECT COUNT(*) FROM money_entries WHERE accountId = :id OR toAccountId = :id")
+    suspend fun usesOfAccount(id: String): Int
 }
 
 /** Starter categories, so adding money works straight away. You can rename, recolour or hide any of them. */
