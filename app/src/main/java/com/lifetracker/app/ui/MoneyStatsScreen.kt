@@ -83,7 +83,12 @@ object MoneyJumps {
  * entries, so every time-frame view lives here. Tap a category or a place to see its entries on the Money screen.
  */
 @Composable
-fun MoneyStatsScreen(onBack: () -> Unit, onShowEntries: () -> Unit, vm: MoneyViewModel = viewModel()) {
+fun MoneyStatsScreen(
+    onBack: () -> Unit,
+    onShowEntries: () -> Unit,
+    bottomPadding: androidx.compose.ui.unit.Dp = 24.dp,
+    vm: MoneyViewModel = viewModel(),
+) {
     val paper = LocalPaper.current
     BackHandler(onBack = onBack)
     val period by vm.period.collectAsState()
@@ -115,7 +120,7 @@ fun MoneyStatsScreen(onBack: () -> Unit, onShowEntries: () -> Unit, vm: MoneyVie
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item { SettingsTop("Money", "Spending by day, week, month or year", onBack) }

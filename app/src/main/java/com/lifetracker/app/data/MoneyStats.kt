@@ -125,6 +125,39 @@ object MoneyStats {
         return (if (value < 0 && cents > 0) "-" else "") + symbol + body
     }
 
+    /** A number with digit grouping and always two decimals, no symbol: "6,931.80". The sign is dropped. */
+    fun twoDecimals(value: Double, symbol: String): String {
+        val cents = Math.round(Math.abs(value) * 100)
+        val whole = (cents / 100).toString()
+        val grouped = if (symbol == "₹") groupIndian(whole) else groupWestern(whole)
+        return grouped + "." + (cents % 100).toInt().toString().padStart(2, '0')
+    }
+
+    /** A number with digit grouping and only the decimals it needs, no symbol: "302.5", "135". The sign is dropped. */
+    fun trimmed(value: Double, symbol: String): String {
+        val full = twoDecimals(value, symbol)
+        return if (full.endsWith(".00")) full.dropLast(3) else full.removeSuffix("0")
+    }
+
+    /**
+     * What an account holds: the money it started with, plus income into it, minus spending out of it, minus transfers
+     * that left it, plus transfers that arrived.
+     */
+    fun accountBalance(account: MoneyAccountEntity, entries: List<MoneyEntryEntity>): Double {
+        var total = account.startBalance
+        for (e in entries) {
+            when (e.kind) {
+                KIND_INCOME -> if (e.accountId == account.id) total += e.amount
+                KIND_EXPENSE -> if (e.accountId == account.id) total -= e.amount
+                KIND_TRANSFER -> {
+                    if (e.accountId == account.id) total -= e.amount
+                    if (e.toAccountId == account.id) total += e.amount
+                }
+            }
+        }
+        return total
+    }
+
     private fun groupWestern(digits: String): String =
         digits.reversed().chunked(3).joinToString(",").reversed()
 

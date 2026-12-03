@@ -2,6 +2,15 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 💰 Money Home, like BeeCount
+
+- **BeeCount's floating bar inside Money.** Home, Stats, Record, Assets and Mine. Record opens the Add screen. The app's own bar steps aside while you are in Money; **Mine → Back to Kairos** (or the Back button on Home) takes you out.
+- **New Home.** Your **Total balance** in big type with **Total spent** and **Total in** under it (an eye button hides the numbers), then an **All transactions** card with days, weekday names, and a row per entry: category with the name in brackets, account, person, tags and the amount. Press and hold a row for Bill details, Copy as new transaction or Delete.
+- **Filter** (the sliders button): type, to decide / paid by others, person and order. **Batch**: pick several entries and delete them.
+- **Assets.** Net assets, assets and liabilities, and each account with its balance (money in, out and moved between accounts).
+- **Mine.** Time range, People, Saved items and categories, Money I started with and Currency.
+- Stats opens inside the same bar. Still to come: BeeCount's Stats look, calendar, accounts / tags / categories pages and budgets.
+
 ## 💰 Money, now like BeeCount
 
 - **A new Add screen, copied from BeeCount.** Tap **Add** on the Money tab: Expense / Income / Transfer at the top, the amount in a card, a grid of categories, a note, account, date and tags row, and a keypad with + − × ÷. Same layout, in the paper colours.
