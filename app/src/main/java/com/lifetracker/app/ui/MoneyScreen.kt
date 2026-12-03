@@ -19,6 +19,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -79,10 +83,10 @@ private const val PAGE = 60
 private data class Form(val kind: Int, val type: Int)
 
 /** The Add screen: a new entry of [kind], or [entry] being changed. */
-private data class Record(val entry: MoneyEntryEntity?, val kind: Int)
+private data class Record(val entry: MoneyEntryEntity?, val kind: Int, val copy: Boolean = false)
 
 @Composable
-fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
+fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
     val paper = LocalPaper.current
     val all by vm.allEntries.collectAsState()
     val start by vm.startingBalance.collectAsState()
@@ -130,38 +134,55 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
     }
     fun money(v: Double) = MoneyStats.format(v, currency)
 
-    // 0 = the list, 1 = the menu, 2 = saved items and categories, 3 = people.
-    var view by rememberSaveable { mutableIntStateOf(0) }
+    // Which tab of the Money screen is open, and which page is pushed over it (0 = none, 2 = saved items, 3 = people).
+    var tab by rememberSaveable { mutableIntStateOf(BcTab.Home) }
+    var sub by rememberSaveable { mutableIntStateOf(0) }
     var showSearch by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     // 0 = every entry, 1 = only the ones still to decide, 2 = only the ones someone else paid.
     var flag by rememberSaveable { mutableIntStateOf(0) }
+    // -1 = every kind, otherwise one of the KIND_ values.
+    var kindFilter by rememberSaveable { mutableIntStateOf(-1) }
     // Only what this person gave you or what was spent out of their money ("" = everybody).
     var person by rememberSaveable { mutableStateOf("") }
     var jump by remember { mutableStateOf<MoneyJump?>(null) }
     var shownCount by remember { mutableIntStateOf(PAGE) }
     var showStart by remember { mutableStateOf(false) }
     var showRange by remember { mutableStateOf(false) }
+    var showFilter by remember { mutableStateOf(false) }
+    var batch by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
 
-    // Arriving from Stats → Money with a category or place to look at.
-    LaunchedEffect(Unit) {
-        MoneyJumps.take()?.let { jump = it; query = ""; flag = 0; person = ""; showSearch = false; view = 0 }
+    // Arriving from Stats with a category or place to look at.
+    LaunchedEffect(tab) {
+        if (tab == BcTab.Home) {
+            MoneyJumps.take()?.let { jump = it; query = ""; flag = 0; kindFilter = -1; person = ""; showSearch = false; sub = 0 }
+        }
     }
-    LaunchedEffect(query, flag, jump, sortIndex, person, range) { shownCount = PAGE }
+    LaunchedEffect(query, flag, kindFilter, jump, sortIndex, person, range) { shownCount = PAGE }
 
     // A person or a jump from Stats looks at everything they cover, whatever the time range is.
     val base = if (person.isNotEmpty() || jump != null) all else inRange
-    val filtered = remember(base, categories, query, flag, jump, person) {
+    val filtered = remember(base, categories, query, flag, kindFilter, jump, person) {
         base.filter { e ->
             (flag == 0 || (e.kind == KIND_EXPENSE && e.source == (if (flag == 1) SOURCE_UNSURE else SOURCE_OTHER))) &&
+                (kindFilter == -1 || e.kind == kindFilter) &&
                 (person.isEmpty() || MoneyStats.samePerson(e.person, person)) &&
                 (jump?.matches(e) ?: true) &&
                 (query.isBlank() || MoneyStats.matches(e, categories.named(e.categoryId).name, query))
         }
     }
-    val filtering = query.isNotBlank() || flag != 0 || jump != null || person.isNotEmpty()
 
-    BackHandler(enabled = view != 0) { view = if (view == 1) 0 else 1 }
+    BackHandler(enabled = !(tab == BcTab.Home && sub == 0 && !batch)) {
+        when {
+            batch -> batch = false
+            sub != 0 -> sub = 0
+            else -> tab = BcTab.Home
+        }
+    }
+    // Leaving Home on the system Back button hands control to the app.
+    BackHandler(enabled = tab == BcTab.Home && sub == 0 && !batch, onBack = onExit)
 
     val activeItems = items.filter { !it.archived }
     val often = activeItems.filter { it.type == MoneyItemEntity.OFTEN }
@@ -169,26 +190,13 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
     val stopped = items.filter { it.archived }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        when (view) {
-            1 -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 40.dp),
-            ) {
-                item { SettingsTop("Money", "Time range, people and more", { view = 0 }) }
-                item { MenuRow("Time range", MoneyRange.label(range)) { showRange = true } }
-                item { MenuRow("People", if (people.isEmpty()) "Nobody yet" else "${people.size}") { view = 3 } }
-                item { MenuRow("Stats by day, week, month or year", "") { onOpenStats() } }
-                item { MenuRow("Saved items and categories", "") { view = 2 } }
-                item { MenuRow("Search", "") { showSearch = true; view = 0 } }
-                item { MenuRow("Money I started with", money(start)) { showStart = true } }
-                item { MenuRow("Currency", currency) { showCurrency = true } }
-            }
-            2 -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+        when {
+            sub == 2 -> LazyColumn(
+                modifier = Modifier.fillMaxSize().statusBarsPadding(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 40.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                item { SettingsTop("Saved", "Things that repeat, quick buttons and categories", { view = 1 }) }
+                item { SettingsTop("Saved", "Things that repeat, quick buttons and categories", { sub = 0 }) }
                 item { PaperButton("Add something that repeats", { chooser = true }, style = PaperButtonStyle.Ghost, small = true) }
                 item { MonoLabel("Every month") }
                 items(monthly, key = { "m" + it.id }) { SavedItemRow(it, categories.named(it.categoryId), ::money) { editItem = it } }
@@ -205,11 +213,11 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
                 item { MonoLabel("Income categories") }
                 item { CategoryChips(KIND_INCOME, categories, onEdit = { editCategory = it }, onNew = { newCategoryKind = KIND_INCOME }) }
             }
-            3 -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+            sub == 3 -> LazyColumn(
+                modifier = Modifier.fillMaxSize().statusBarsPadding(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 40.dp),
             ) {
-                item { SettingsTop("People", "Money you got from someone, and what is left of it", { view = 1 }) }
+                item { SettingsTop("People", "Money you got from someone, and what is left of it", { sub = 0 }) }
                 if (people.isEmpty()) {
                     item {
                         Text(
@@ -219,55 +227,85 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
                     }
                 }
                 items(people, key = { "p" + it.name.lowercase() }) { p ->
-                    PersonRow(p, ::money) { person = p.name; query = ""; flag = 0; jump = null; showSearch = false; view = 0 }
+                    PersonRow(p, ::money) { person = p.name; query = ""; flag = 0; kindFilter = -1; jump = null; showSearch = false; sub = 0; tab = BcTab.Home }
                 }
             }
+            tab == BcTab.Stats -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                MoneyStatsScreen(onBack = { tab = BcTab.Home }, onShowEntries = { tab = BcTab.Home }, bottomPadding = BcNavClearance + 40.dp)
+            }
+            tab == BcTab.Assets -> BcAssetsScreen(accounts = accounts, entries = all, currency = currency, onCreate = vm::saveAccount)
+            tab == BcTab.Mine -> BcMineScreen(
+                rangeLabel = MoneyRange.label(range),
+                peopleCount = people.size,
+                startingBalance = money(start),
+                currency = currency,
+                onBackToApp = onExit,
+                onRange = { showRange = true },
+                onPeople = { sub = 3 },
+                onSaved = { sub = 2 },
+                onStart = { showStart = true },
+                onCurrency = { showCurrency = true },
+            )
             else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp),
-                ) {
-                    item(key = "head") {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("Money", modifier = Modifier.weight(1f), fontSize = 38.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, color = paper.ink)
-                            PaperIconButton(R.drawable.ic_p_list, "Menu", { view = 1 })
-                        }
+                val sorted = MoneyStats.sorted(filtered, sort)
+                val page = sorted.take(shownCount)
+                val chips = buildList<Pair<String, () -> Unit>> {
+                    if (person.isNotEmpty()) add(person to { person = "" })
+                    jump?.let { j ->
+                        add(
+                            listOfNotNull(
+                                j.categoryId?.let { categories.named(it).name },
+                                j.placeKey?.let { key -> all.firstOrNull { MoneyViews.placeKey(it.name) == key }?.name?.trim() },
+                                j.label,
+                            ).joinToString(" · ") to { jump = null },
+                        )
                     }
-                    item(key = "balance") {
-                        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
-                            Column(modifier = Modifier.clickable { if (range.mode == RangeMode.All) showStart = true else showRange = true }) {
-                                MonoLabel(if (range.mode == RangeMode.All) "Total balance" else "Balance · " + MoneyRange.label(range))
-                                Text(
-                                    money(balance), fontSize = 48.sp, fontWeight = FontWeight.Bold,
-                                    color = if (balance < 0) paper.bad else paper.ink, modifier = Modifier.padding(top = 4.dp),
-                                )
-                            }
-                            Row(modifier = Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                MoneyStat("Total spent", money(totals.spent), Modifier.weight(1f))
-                                MoneyStat("Total in", money(totals.income), Modifier.weight(1f))
-                            }
-                        }
-                    }
-                    if (totals.toDecide > 0 || totals.paidByOthers > 0) {
-                        item(key = "flags") {
-                            Box(Modifier.padding(bottom = 14.dp)) {
-                                ChipFlow {
-                                    if (totals.toDecide > 0) {
-                                        PaperPill("To decide " + money(totals.toDecide), flag == 1, { flag = if (flag == 1) 0 else 1 })
-                                    }
-                                    if (totals.paidByOthers > 0) {
-                                        PaperPill("Paid by others " + money(totals.paidByOthers), flag == 2, { flag = if (flag == 2) 0 else 2 })
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (often.isNotEmpty()) {
-                        item(key = "quick") {
-                            LazyRow(modifier = Modifier.padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (kindFilter != -1) add(listOf("Expense", "Income", "Transfer")[kindFilter] to { kindFilter = -1 })
+                    if (flag != 0) add((if (flag == 1) "To decide" else "Paid by others") to { flag = 0 })
+                    if (query.isNotBlank()) add("\"" + query.trim() + "\"" to { query = "" })
+                }
+                BcHomeScreen(
+                    data = BcHomeData(
+                        currency = currency,
+                        allTime = range.mode == RangeMode.All,
+                        rangeLabel = MoneyRange.label(range),
+                        balance = balance,
+                        spent = totals.spent,
+                        income = totals.income,
+                        toDecide = totals.toDecide,
+                        paidByOthers = totals.paidByOthers,
+                        entries = page,
+                        total = sorted.size,
+                        older = sorted.size - page.size,
+                        nothingLogged = all.isEmpty(),
+                        categories = categories,
+                        accounts = accounts,
+                        grouped = sort != MoneyStats.Sort.Biggest,
+                        chips = chips,
+                        filterOn = chips.isNotEmpty() || sortIndex != 0,
+                        searching = showSearch,
+                    ),
+                    actions = BcHomeActions(
+                        onRange = { showRange = true },
+                        onStartingBalance = { showStart = true },
+                        onSearch = { showSearch = !showSearch; if (!showSearch) query = "" },
+                        onPeople = { sub = 3 },
+                        onSaved = { sub = 2 },
+                        onFilter = { showFilter = true },
+                        onFlag = { flag = if (flag == it) 0 else it },
+                        onEntry = { pickedCategoryId = null; record = Record(it, it.kind) },
+                        onCopy = { pickedCategoryId = null; record = Record(it.copy(id = MoneyStats.newId(), date = LocalDate.now().toString()), it.kind, copy = true) },
+                        onDelete = { entryToDelete = it },
+                        onDeleteMany = { list -> list.forEach(vm::deleteEntry) },
+                        onMore = { shownCount += PAGE },
+                    ),
+                    batch = batch,
+                    onBatch = { batch = it },
+                    listState = listState,
+                    searchSlot = { PaperField(query, { query = it }, "Search", placeholder = "Name, category, note, person or amount", singleLine = true) },
+                    quickSlot = {
+                        if (often.isNotEmpty()) {
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(often, key = { it.id }) { item ->
                                     QuickChip(
                                         text = (if (item.kind == KIND_INCOME) "+" else "") + item.name + " " + money(item.amount),
@@ -278,102 +316,17 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
                                 }
                             }
                         }
-                    }
-                    if (person.isNotEmpty()) {
-                        item(key = "person") {
-                            val p = people.firstOrNull { MoneyStats.samePerson(it.name, person) }
-                            Column(modifier = Modifier.padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                ChipFlow { PaperPill((p?.name ?: person) + "  ✕", true, { person = "" }) }
-                                if (p != null) {
-                                    Text(
-                                        "Got " + money(p.received) + " · spent " + money(p.spent) + " · left " + money(p.left) + " (all time)",
-                                        fontSize = 13.sp, color = paper.ink,
-                                    )
-                                }
-                                Text("New entries you add here are marked " + person + ".", fontSize = 12.sp, color = paper.ink2)
-                            }
-                        }
-                    }
-                    if (showSearch) {
-                        item(key = "search") {
-                            Column(modifier = Modifier.padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                PaperField(query, { query = it }, "Search", placeholder = "Name, category, note, person or amount", singleLine = true)
-                                ChipFlow {
-                                    MoneyStats.Sort.entries.forEachIndexed { i, s -> PaperPill(s.label, sortIndex == i, { sortIndex = i }) }
-                                }
-                            }
-                        }
-                    }
-                    jump?.let { j ->
-                        item(key = "jump") {
-                            Box(Modifier.padding(bottom = 14.dp)) {
-                                ChipFlow {
-                                    PaperPill(
-                                        listOfNotNull(
-                                            j.categoryId?.let { categories.named(it).name },
-                                            j.placeKey?.let { key -> all.firstOrNull { MoneyViews.placeKey(it.name) == key }?.name?.trim() },
-                                            j.label,
-                                        ).joinToString(" · ") + "  ✕",
-                                        true, { jump = null },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    if (all.isEmpty()) {
-                        item { Text("Nothing logged yet. Tap Add to log your first one.", fontSize = 14.sp, color = paper.ink2) }
-                    } else if (filtered.isEmpty()) {
-                        item { Text(if (filtering) "Nothing matches. Clear the search or a filter." else "Nothing in " + MoneyRange.label(range).lowercase() + ".", color = paper.ink2) }
-                    } else {
-                        if (filtering && person.isEmpty()) {
-                            item(key = "count") {
-                                val t = MoneyStats.totals(filtered)
-                                Text(
-                                    "${filtered.size} ${if (filtered.size == 1) "entry" else "entries"} · spent ${money(t.spent)}" +
-                                        if (t.income > 0) " · in ${money(t.income)}" else "",
-                                    fontSize = 12.sp, color = paper.ink2, modifier = Modifier.padding(bottom = 6.dp),
-                                )
-                            }
-                        }
-                        val sorted = MoneyStats.sorted(filtered, sort)
-                        val page = sorted.take(shownCount)
-                        if (sort == MoneyStats.Sort.Biggest) {
-                            items(page, key = { "e" + it.id }) { entry ->
-                                EntryRow(entry, categories.named(entry.categoryId), accounts, ::money, showDate = true) { pickedCategoryId = null; record = Record(entry, entry.kind) }
-                            }
-                        } else {
-                            page.groupBy { it.date }.forEach { (date, dayEntries) ->
-                                item(key = "d$date") {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 2.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        MonoLabel(dayLabel(date))
-                                        Text(money(MoneyStats.totals(dayEntries).spent), fontSize = 12.sp, color = paper.ink2)
-                                    }
-                                }
-                                items(dayEntries, key = { "e" + it.id }) { entry ->
-                                    EntryRow(entry, categories.named(entry.categoryId), accounts, ::money, showDate = false) { pickedCategoryId = null; record = Record(entry, entry.kind) }
-                                }
-                            }
-                        }
-                        if (sorted.size > page.size) {
-                            item(key = "older") {
-                                Box(Modifier.padding(top = 14.dp)) {
-                                    PaperButton("Show older (${sorted.size - page.size} more)", { shownCount += PAGE }, style = PaperButtonStyle.Ghost, small = true)
-                                }
-                            }
-                        }
-                    }
-                }
-                PaperFab(
-                    text = "Add",
-                    icon = R.drawable.ic_p_plus,
-                    onClick = { pickedCategoryId = null; record = Record(null, KIND_EXPENSE) },
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp),
+                    },
                 )
             }
+        }
+        if (sub == 0 && !batch) {
+            BcPillNav(
+                selected = tab,
+                onSelect = { if (it == tab && it == BcTab.Home) scope.launch { listState.animateScrollToItem(0) } else tab = it },
+                onRecord = { pickedCategoryId = null; record = Record(null, KIND_EXPENSE) },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     }
 
@@ -417,7 +370,8 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
             pickedCategoryId = pickedCategoryId,
             onSave = { vm.addEntry(it) },
             onDismiss = { record = null; pickedCategoryId = null },
-            onDelete = r.entry?.let { e -> { entryToDelete = e } },
+            isNew = r.entry == null || r.copy,
+            onDelete = r.entry?.takeIf { !r.copy }?.let { e -> { entryToDelete = e } },
             onNewCategory = { newCategoryKind = it },
             onCreateAccount = vm::saveAccount,
             onColumns = vm::setColumns,
@@ -516,6 +470,14 @@ fun MoneyScreen(onOpenStats: () -> Unit = {}, vm: MoneyViewModel = viewModel()) 
         ) {
             Text(category.name, color = paper.ink)
         }
+    }
+
+    if (showFilter) {
+        BcFilterDialog(
+            kind = kindFilter, flag = flag, person = person, sortIndex = sortIndex, people = people.map { it.name },
+            onApply = { k, f, who, o -> kindFilter = k; flag = f; person = who; sortIndex = o; showFilter = false },
+            onDismiss = { showFilter = false },
+        )
     }
 
     if (showRange) {

@@ -103,6 +103,8 @@ fun BcRecordScreen(
     onCreateAccount: (MoneyAccountEntity) -> Unit,
     onColumns: (Int) -> Unit,
     onCurrency: () -> Unit,
+    /** False when an existing entry is being changed (no "Save & add another", no draft warning). */
+    isNew: Boolean = initial == null,
 ) {
     val p = LocalPaper.current
     val pickDate = rememberDatePicker()
@@ -177,7 +179,7 @@ fun BcRecordScreen(
     }
 
     fun requestClose() {
-        if (initial == null && (amount > 0.0 || note.isNotBlank() || tags.isNotEmpty())) showDiscard = true else onDismiss()
+        if (isNew && (amount > 0.0 || note.isNotBlank() || tags.isNotEmpty())) showDiscard = true else onDismiss()
     }
 
     fun switchTab(next: Int) {
@@ -407,7 +409,7 @@ fun BcRecordScreen(
                         }
                     }
                     Row(modifier = Modifier.fillMaxWidth().height(44.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (initial == null && !transfer) {
+                        if (isNew && !transfer) {
                             Box(
                                 modifier = Modifier
                                     .weight(100f).fillMaxHeight()

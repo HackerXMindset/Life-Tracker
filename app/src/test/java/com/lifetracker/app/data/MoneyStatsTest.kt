@@ -317,4 +317,34 @@ class MoneyStatsTest {
         assertEquals(LocalDate.of(2026, 11, 10), back.from)
         assertEquals(RangeMode.All, MoneyRange.parse("nonsense", "", "").mode)
     }
+
+    @Test
+    fun twoDecimalsGroupsAndAlwaysShowsCents() {
+        assertEquals("6,931.80", MoneyStats.twoDecimals(6931.8, "$"))
+        assertEquals("1,25,000.00", MoneyStats.twoDecimals(125000.0, "₹"))
+        assertEquals("0.00", MoneyStats.twoDecimals(0.0, "$"))
+        assertEquals("5.50", MoneyStats.twoDecimals(-5.5, "$"))
+    }
+
+    @Test
+    fun trimmedKeepsOnlyNeededDecimals() {
+        assertEquals("302.5", MoneyStats.trimmed(302.5, "$"))
+        assertEquals("135", MoneyStats.trimmed(135.0, "$"))
+        assertEquals("1,234.56", MoneyStats.trimmed(1234.56, "$"))
+    }
+
+    @Test
+    fun accountBalanceFollowsIncomeSpendingAndTransfers() {
+        val cash = MoneyAccountEntity("cash", "Cash", "cash", 0L, 0, false, 100.0)
+        val bank = MoneyAccountEntity("bank", "Bank", "bank", 0L, 1, false, 0.0)
+        val list = listOf(
+            entry(KIND_INCOME, "i", 50.0).copy(accountId = "cash"),
+            entry(KIND_EXPENSE, "a", 30.0).copy(accountId = "cash"),
+            entry(KIND_EXPENSE, "a", 99.0).copy(accountId = "bank"),
+            entry(KIND_TRANSFER, "", 40.0).copy(accountId = "cash", toAccountId = "bank"),
+            entry(KIND_EXPENSE, "a", 7.0),
+        )
+        assertEquals(80.0, MoneyStats.accountBalance(cash, list), 0.001)
+        assertEquals(-59.0, MoneyStats.accountBalance(bank, list), 0.001)
+    }
 }

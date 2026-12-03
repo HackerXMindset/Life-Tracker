@@ -317,33 +317,36 @@ internal fun BcAccountSheet(
             PaperButton("+ New account", { making = true }, style = PaperButtonStyle.Ghost, small = true, modifier = Modifier.padding(top = 8.dp))
         }
     }
-    if (making) {
-        var name by remember { mutableStateOf("") }
-        var type by remember { mutableStateOf(MoneyAccountTypes.all.first()) }
-        var start by remember { mutableStateOf("") }
-        PaperDialog(
-            title = "New account",
-            onDismiss = { making = false },
-            confirmText = "Add",
-            confirmEnabled = name.isNotBlank(),
-            onConfirm = {
-                onCreate(
-                    MoneyAccountEntity(
-                        id = MoneyStats.newId(), name = name.trim(), type = type,
-                        color = ACTIVITY_PALETTE[accounts.size % ACTIVITY_PALETTE.size],
-                        sortOrder = -1, archived = false, startBalance = MoneyStats.parseAmount(start) ?: 0.0,
-                    ),
-                )
-                making = false
-            },
-        ) {
-            PaperField(name, { name = it }, "Name", singleLine = true)
-            ChipFlow { MoneyAccountTypes.all.forEach { t -> PaperPill(MoneyAccountTypes.label(t), type == t, { type = t }) } }
-            PaperField(
-                start, { start = it }, "Money in it now (optional)", singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+    if (making) BcNewAccountDialog(count = accounts.size, onCreate = { onCreate(it); making = false }, onDismiss = { making = false })
+}
+
+/** Name, kind and starting money for a new account. [count] picks the colour. */
+@Composable
+internal fun BcNewAccountDialog(count: Int, onCreate: (MoneyAccountEntity) -> Unit, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var type by remember { mutableStateOf(MoneyAccountTypes.all.first()) }
+    var start by remember { mutableStateOf("") }
+    PaperDialog(
+        title = "New account",
+        onDismiss = onDismiss,
+        confirmText = "Add",
+        confirmEnabled = name.isNotBlank(),
+        onConfirm = {
+            onCreate(
+                MoneyAccountEntity(
+                    id = MoneyStats.newId(), name = name.trim(), type = type,
+                    color = ACTIVITY_PALETTE[count % ACTIVITY_PALETTE.size],
+                    sortOrder = -1, archived = false, startBalance = MoneyStats.parseAmount(start) ?: 0.0,
+                ),
             )
-        }
+        },
+    ) {
+        PaperField(name, { name = it }, "Name", singleLine = true)
+        ChipFlow { MoneyAccountTypes.all.forEach { t -> PaperPill(MoneyAccountTypes.label(t), type == t, { type = t }) } }
+        PaperField(
+            start, { start = it }, "Money in it now (optional)", singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        )
     }
 }
 

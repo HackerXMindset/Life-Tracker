@@ -14,6 +14,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -142,10 +144,13 @@ fun LifeTrackerApp() {
         }
     }
 
+    // The Money tab brings its own floating bar and handles the system bars itself, so the app's bar steps aside there.
+    val moneyShell = tab == Tab.Money && page == null && openTrip == null && openPlace == null && replayRange == null
     Scaffold(
         // The paper behind the whole app shows through; the menu bar floats on it.
         containerColor = Color.Transparent,
-        bottomBar = { PaperNavBar(selected = tab, onSelect = { tab = it; page = null; openTrip = null; openPlace = null }) },
+        contentWindowInsets = if (moneyShell) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
+        bottomBar = { if (!moneyShell) PaperNavBar(selected = tab, onSelect = { tab = it; page = null; openTrip = null; openPlace = null }) },
     ) { padding ->
         Box(modifier = Modifier.padding(padding).fillMaxSize()) {
             val current = page
@@ -228,7 +233,7 @@ fun LifeTrackerApp() {
                         )
                         Tab.Habits -> HabitsScreen(onOpenGoals = { openPage(Page.Goals, Part.Settings) })
                         Tab.Food -> FoodScreen()
-                        Tab.Money -> MoneyScreen(onOpenStats = { openPage(Page.MoneyStats, Part.Data) })
+                        Tab.Money -> MoneyScreen(onExit = { tab = Tab.Timeline })
                         Tab.Stats -> StatsScreen(
                             onOpenPhone = { openPage(Page.Phone, Part.Data) },
                             onOpenSteps = { openPage(Page.Steps, Part.Data) },
