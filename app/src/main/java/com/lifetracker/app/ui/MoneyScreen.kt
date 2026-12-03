@@ -230,9 +230,12 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
                     PersonRow(p, ::money) { person = p.name; query = ""; flag = 0; kindFilter = -1; jump = null; showSearch = false; sub = 0; tab = BcTab.Home }
                 }
             }
-            tab == BcTab.Stats -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                MoneyStatsScreen(onBack = { tab = BcTab.Home }, onShowEntries = { tab = BcTab.Home }, bottomPadding = BcNavClearance + 40.dp)
-            }
+            tab == BcTab.Stats -> MoneyStatsScreen(
+                onBack = { tab = BcTab.Home },
+                onShowEntries = { tab = BcTab.Home },
+                bottomPadding = BcNavClearance + 40.dp,
+                onManageCategories = { sub = 2 },
+            )
             tab == BcTab.Assets -> BcAssetsScreen(accounts = accounts, entries = all, currency = currency, onCreate = vm::saveAccount)
             tab == BcTab.Mine -> BcMineScreen(
                 rangeLabel = MoneyRange.label(range),
