@@ -2,6 +2,12 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 💰 Money Stats, like BeeCount
+
+- **New Stats tab.** Day / Week / Month / Year / All across the top, a summary card (Expense / Income / Balance switch, the total, record count and the average with a "how it is calculated" note), and a trend chart of columns with a dashed average line. Tap a column to see its amount (and, in Week and Month, to narrow everything below to that day). ‹ and Next period move through time; the date opens a picker.
+- **Category share** (a ring that follows the category you tap in its list) and **Category Ranking** with sub-categories that open up. Tap a category to see its entries on Home. **Top places** is still there, and so are Paid by others and To decide.
+- Balance shows Income and Expenses side by side. The Month view keeps its Calendar button.
+
 ## 💰 Money Home, like BeeCount
 
 - **BeeCount's floating bar inside Money.** Home, Stats, Record, Assets and Mine. Record opens the Add screen. The app's own bar steps aside while you are in Money; **Mine → Back to Kairos** (or the Back button on Home) takes you out.
