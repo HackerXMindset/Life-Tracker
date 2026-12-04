@@ -103,6 +103,8 @@ fun BcRecordScreen(
     onCreateAccount: (MoneyAccountEntity) -> Unit,
     onColumns: (Int) -> Unit,
     onCurrency: () -> Unit,
+    /** The day a brand new entry starts on (today when null), e.g. from a day of the Calendar. */
+    startDate: LocalDate? = null,
     /** False when an existing entry is being changed (no "Save & add another", no draft warning). */
     isNew: Boolean = initial == null,
 ) {
@@ -115,7 +117,7 @@ fun BcRecordScreen(
     var note by remember { mutableStateOf(initial?.name.orEmpty()) }
     var categoryId by remember { mutableStateOf(initial?.categoryId?.takeIf { it.isNotEmpty() }) }
     var expandedId by remember { mutableStateOf(categories.firstOrNull { it.id == categoryId }?.parentId?.takeIf { it.isNotEmpty() }) }
-    var date by remember { mutableStateOf(parseDateOrNull(initial?.date.orEmpty()) ?: LocalDate.now()) }
+    var date by remember { mutableStateOf(parseDateOrNull(initial?.date.orEmpty()) ?: startDate ?: LocalDate.now()) }
     var accountId by remember { mutableStateOf(initial?.accountId.orEmpty()) }
     var toAccountId by remember { mutableStateOf(initial?.toAccountId.orEmpty()) }
     var tags by remember { mutableStateOf(initial?.tags.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }) }
@@ -422,7 +424,7 @@ fun BcRecordScreen(
                                             calc = BcCalc()
                                             note = ""
                                             tags = emptyList()
-                                            date = LocalDate.now()
+                                            date = startDate ?: LocalDate.now()
                                             categoryId = null
                                             expandedId = null
                                             toast = "Saved. Choose another category."

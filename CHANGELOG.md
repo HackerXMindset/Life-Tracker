@@ -17,6 +17,11 @@ Every release page shows the sections below that were added since the last relea
 - **Mine.** Time range, People, Saved items and categories, Money I started with and Currency.
 - Stats opens inside the same bar. Still to come: BeeCount's Stats look, calendar, accounts / tags / categories pages and budgets.
 
+## 🔎 Money: Search and Calendar, like BeeCount
+
+- **Search page** (the magnifier on Home). A search box over every entry, whatever the time range: notes, categories, amounts, people and tags. While it is empty it lists your **recent searches** (with *Clear search history*). With matches it shows how many there are, the **Expense total** and **Income total**, then the entries by day. **Batch Operations** lets you pick matches and delete them.
+- **Calendar page** (the calendar button on Home, or ⋯ → Calendar). A month, Monday first, with what you spent (−) and earned (+) under each day. Tap a day to see its entries; **Add entry on this day** opens the Add screen on that date. **Today** jumps back.
+
 ## 💰 Money, now like BeeCount
 
 - **A new Add screen, copied from BeeCount.** Tap **Add** on the Money tab: Expense / Income / Transfer at the top, the amount in a card, a grid of categories, a note, account, date and tags row, and a keypad with + − × ÷. Same layout, in the paper colours.

@@ -78,6 +78,20 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
         rangeFlow.value = choice
     }
 
+    private val recentFlow = MutableStateFlow(settings.recentSearches)
+    /** What was searched for lately, newest first. */
+    val recentSearches: StateFlow<List<String>> = recentFlow
+
+    fun rememberSearch(query: String) {
+        settings.recentSearches = com.lifetracker.app.data.MoneyCalendar.remember(settings.recentSearches, query)
+        recentFlow.value = settings.recentSearches
+    }
+
+    fun clearSearches() {
+        settings.recentSearches = emptyList()
+        recentFlow.value = emptyList()
+    }
+
     val accounts: StateFlow<List<MoneyAccountEntity>> = share(emptyList(), dao.observeAccounts())
 
     private val columnsFlow = MutableStateFlow(settings.categoryColumns)
