@@ -238,6 +238,45 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** How many entries and saved items use a category (one that is used can be hidden but not deleted). */
+    suspend fun usesOf(category: MoneyCategoryEntity): Int = dao.usesOfCategory(category.id)
+
+    fun deleteEntry(entry: MoneyEntryEntity) {
+        viewModelScope.launch { dao.deleteEntry(entry) }
+    }
+
+    /** Deletes a saved item. The entries it already made stay. */
+    fun deleteItem(item: MoneyItemEntity) {
+        viewModelScope.launch { dao.deleteItem(item.id) }
+    }
+
+    /** Deletes a category only when no entry or saved item uses it; otherwise hides it. Returns true when it was deleted. */
+    fun deleteCategory(category: MoneyCategoryEntity, onDone: (deleted: Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            dao.liftChildren(category.id)
+            if (dao.usesOfCategory(category.id) == 0) {
+                dao.deleteCategory(category.id)
+                onDone(true)
+            } else {
+                dao.upsertCategory(category.copy(archived = true))
+                onDone(false)
+            }
+        }
+    }
+
+    /** Saves a category. A new one (sortOrder -1) goes to the end of its own list. */
+    fun saveCategory(category: MoneyCategoryEntity, onSaved: (MoneyCategoryEntity) -> Unit = {}) {
+        viewModelScope.launch {
+            val placed = if (category.sortOrder < 0) {
+                category.copy(sortOrder = dao.maxCategoryOrder(category.kind) + 1)
+            } else {
+                category
+            }
+            dao.upsertCategory(placed)
+            onSaved(placed)
+        }
+    }
+
     /**
      * Saves a monthly or often item. A new monthly item is posted straight away if a charge
      * has already come due; a new often item can be logged once right now.
