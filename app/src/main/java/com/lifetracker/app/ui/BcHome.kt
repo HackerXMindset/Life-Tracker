@@ -99,6 +99,8 @@ internal class BcHomeData(
     val filterOn: Boolean,
     /** Which of [searchSlot] is open. */
     val searching: Boolean,
+    /** The colour of each tag you made, by lower-case name. */
+    val tagColors: Map<String, Long> = emptyMap(),
 )
 
 internal class BcHomeActions(
@@ -415,6 +417,7 @@ private fun BcJournal(
                             entry = entry,
                             category = data.categories.named(entry.categoryId),
                             accounts = data.accounts,
+                            tagColors = data.tagColors,
                             amountText = money(entry.amount),
                             showDate = !data.grouped,
                             batch = batch,
@@ -472,6 +475,7 @@ private fun BcEntryRow(
     entry: MoneyEntryEntity,
     category: MoneyCategoryEntity,
     accounts: List<MoneyAccountEntity>,
+    tagColors: Map<String, Long>,
     amountText: String,
     showDate: Boolean,
     batch: Boolean,
@@ -552,7 +556,7 @@ private fun BcEntryRow(
                     if (entry.kind == KIND_EXPENSE) {
                         MoneyStats.sourceNote(entry.source, entry.paidBy)?.let { Text(it, fontSize = 10.sp, color = p.ink2, maxLines = 1) }
                     }
-                    tags.take(2).forEach { t -> BcTagLabel(t) }
+                    tags.take(2).forEach { t -> BcTagLabel(t, tagColors[t.lowercase()]) }
                     if (tags.size > 2) Text("+" + (tags.size - 2), fontSize = 10.sp, color = p.ink2)
                     if (showDate) Text(dayLabel(entry.date), fontSize = 9.5.sp, color = p.ink2, maxLines = 1)
                 }
@@ -568,14 +572,14 @@ private fun BcEntryRow(
 
 /** A tag: its name on a faint highlighter fill. */
 @Composable
-internal fun BcTagLabel(text: String) {
+internal fun BcTagLabel(text: String, color: Long? = null) {
     val p = LocalPaper.current
     Text(
         text, fontSize = 10.sp, lineHeight = 12.sp, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .widthIn(max = 84.dp)
             .clip(RoundedCornerShape(6.dp))
-            .background(p.sun.copy(alpha = 0.25f))
+            .background((if (color != null) argbColor(color) else p.sun).copy(alpha = 0.25f))
             .padding(horizontal = 5.dp, vertical = 2.dp),
     )
 }

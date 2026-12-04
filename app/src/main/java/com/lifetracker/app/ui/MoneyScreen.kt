@@ -55,6 +55,7 @@ import com.lifetracker.app.data.MoneyEntryEntity
 import com.lifetracker.app.data.MoneyRange
 import com.lifetracker.app.data.MoneyItemEntity
 import com.lifetracker.app.data.MoneyStats
+import com.lifetracker.app.data.MoneyTags
 import com.lifetracker.app.data.MoneyViews
 import com.lifetracker.app.data.RangeMode
 import com.lifetracker.app.data.SOURCE_OTHER
@@ -95,6 +96,7 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
     val currency by vm.currency.collectAsState()
     val accounts by vm.accounts.collectAsState()
     val columns by vm.columns.collectAsState()
+    val tags by vm.tags.collectAsState()
 
     var chooser by remember { mutableStateOf(false) }
     var form by remember { mutableStateOf<Form?>(null) }
@@ -109,6 +111,8 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
     var entryToDelete by remember { mutableStateOf<MoneyEntryEntity?>(null) }
     var itemToDelete by remember { mutableStateOf<MoneyItemEntity?>(null) }
     var categoryToDelete by remember { mutableStateOf<MoneyCategoryEntity?>(null) }
+    // The main category a brand new sub-category starts under ("" = top level).
+    var newCategoryParent by remember { mutableStateOf("") }
     var showCurrency by remember { mutableStateOf(false) }
     var sortIndex by remember { mutableStateOf(0) }
     var categoryUses by remember { mutableStateOf<Int?>(null) }
@@ -128,13 +132,16 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
     val totals = remember(inRange) { MoneyStats.totals(inRange) }
     val balance = MoneyStats.balance(if (range.mode == RangeMode.All) start else 0.0, totals)
     val people = remember(all) { MoneyStats.people(all) }
-    val knownTags = remember(all) {
-        all.flatMap { it.tags.split(',') }.map { it.trim() }.filter { it.isNotEmpty() }
-            .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
+    val tagCounts = remember(all) { MoneyTags.counts(all) }
+    val knownTags = remember(all, tags) {
+        (tags.map { it.name } + tagCounts.entries.sortedByDescending { it.value }.map { it.key }).distinctBy { it.lowercase() }
     }
+    val tagColors = remember(tags) { tags.associate { it.name.lowercase() to it.color } }
+    val usedCategoryIds = remember(all, items) { (all.map { it.categoryId } + items.map { it.categoryId }).toSet() }
     fun money(v: Double) = MoneyStats.format(v, currency)
 
-    // Which tab of the Money screen is open, and which page is pushed over it (0 = none, 2 = saved items, 3 = people).
+    // Which tab of the Money screen is open, and which page is pushed over it (0 = none, 2 = saved items, 3 = people,
+    // 4 = category management, 5 = tags).
     var tab by rememberSaveable { mutableIntStateOf(BcTab.Home) }
     var sub by rememberSaveable { mutableIntStateOf(0) }
     var showSearch by rememberSaveable { mutableStateOf(false) }
@@ -213,6 +220,28 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
                 item { MonoLabel("Income categories") }
                 item { CategoryChips(KIND_INCOME, categories, onEdit = { editCategory = it }, onNew = { newCategoryKind = KIND_INCOME }) }
             }
+            sub == 4 -> BcCategoriesScreen(
+                categories = categories,
+                entries = all,
+                usedIds = usedCategoryIds,
+                columns = columns,
+                onBack = { sub = 0 },
+                onNew = { kind, parent -> newCategoryParent = parent; newCategoryKind = kind },
+                onEdit = { editCategory = it },
+                onReorder = vm::reorderCategories,
+                onMigrate = { from, to -> vm.migrateCategory(from, to) },
+                onClearUnused = vm::clearUnusedCategories,
+                onColumns = vm::setColumns,
+            )
+            sub == 5 -> BcTagsScreen(
+                tags = tags,
+                counts = tagCounts,
+                onBack = { sub = 0 },
+                onOpen = { name -> query = name; flag = 0; kindFilter = -1; person = ""; jump = null; showSearch = true; sub = 0; tab = BcTab.Home },
+                onSave = { tag, old -> vm.saveTag(tag, old) },
+                onDelete = vm::deleteTag,
+                onClearUnused = vm::clearUnusedTags,
+            )
             sub == 3 -> LazyColumn(
                 modifier = Modifier.fillMaxSize().statusBarsPadding(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 40.dp),
@@ -233,7 +262,10 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
             tab == BcTab.Stats -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
                 MoneyStatsScreen(onBack = { tab = BcTab.Home }, onShowEntries = { tab = BcTab.Home }, bottomPadding = BcNavClearance + 40.dp)
             }
-            tab == BcTab.Assets -> BcAssetsScreen(accounts = accounts, entries = all, currency = currency, onCreate = vm::saveAccount)
+            tab == BcTab.Assets -> BcAssetsScreen(
+                accounts = accounts, entries = all, currency = currency, onCreate = vm::saveAccount,
+                onDelete = vm::deleteAccount, usesOf = vm::usesOfAccount,
+            )
             tab == BcTab.Mine -> BcMineScreen(
                 rangeLabel = MoneyRange.label(range),
                 peopleCount = people.size,
@@ -243,6 +275,10 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
                 onRange = { showRange = true },
                 onPeople = { sub = 3 },
                 onSaved = { sub = 2 },
+                tagCount = tags.size,
+                onCategories = { sub = 4 },
+                onAccounts = { tab = BcTab.Assets },
+                onTags = { sub = 5 },
                 onStart = { showStart = true },
                 onCurrency = { showCurrency = true },
             )
@@ -284,6 +320,7 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
                         chips = chips,
                         filterOn = chips.isNotEmpty() || sortIndex != 0,
                         searching = showSearch,
+                        tagColors = tagColors,
                     ),
                     actions = BcHomeActions(
                         onRange = { showRange = true },
@@ -403,9 +440,11 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
             onSave = { made ->
                 vm.saveCategory(made) { saved -> pickedCategoryId = saved.id }
                 newCategoryKind = null
+                newCategoryParent = ""
             },
-            onDismiss = { newCategoryKind = null },
+            onDismiss = { newCategoryKind = null; newCategoryParent = "" },
             parents = categories.filter { it.kind == kind && it.parentId.isEmpty() && !it.archived },
+            startParentId = newCategoryParent,
         )
     }
 
