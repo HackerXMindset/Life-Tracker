@@ -475,7 +475,7 @@ private fun BcEntryRow(
     entry: MoneyEntryEntity,
     category: MoneyCategoryEntity,
     accounts: List<MoneyAccountEntity>,
-    tagColors: Map<String, Long>,
+    tagColors: Map<String, Long> = emptyMap(),
     amountText: String,
     showDate: Boolean,
     batch: Boolean,
