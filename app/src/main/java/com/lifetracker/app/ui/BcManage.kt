@@ -61,32 +61,6 @@ import com.lifetracker.app.ui.theme.PaperDialog
 import com.lifetracker.app.ui.theme.PaperField
 import com.lifetracker.app.ui.theme.PaperPill
 
-/** A BeeCount page header: a back arrow, the title, and any action buttons on the right. */
-@Composable
-internal fun BcPageHeader(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
-    val p = LocalPaper.current
-    Row(
-        modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BcIconButton(R.drawable.lc_chevron_left, onBack)
-        Text(
-            title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = p.ink, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
-        )
-        actions()
-    }
-}
-
-@Composable
-internal fun BcIconButton(@DrawableRes icon: Int, onClick: () -> Unit, size: Int = 44) {
-    val p = LocalPaper.current
-    Box(
-        modifier = Modifier.size(size.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { PaperIcon(icon, size = 22.dp, tint = p.ink) }
-}
-
 /** Two or three words in a soft track; the chosen one gets the highlighter fill. */
 @Composable
 internal fun BcSegments(labels: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
