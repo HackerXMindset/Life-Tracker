@@ -57,4 +57,10 @@ class MoneyManageTest {
         assertEquals(listOf("a", "b", "c"), MoneyCategories.move(listOf("a", "b", "c"), 5, 0))
         assertEquals(listOf("b", "c", "a"), MoneyCategories.move(listOf("a", "b", "c"), 0, 9))
     }
+
+    @Test fun searchFindsTags() {
+        val e = entry("trip,work")
+        assertEquals(true, MoneyStats.matches(e, "Food", "trip"))
+        assertEquals(false, MoneyStats.matches(e, "Food", "holiday"))
+    }
 }

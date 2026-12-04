@@ -31,7 +31,7 @@ object MoneyStats {
     fun matches(entry: MoneyEntryEntity, categoryName: String, query: String): Boolean {
         val q = query.trim().lowercase()
         if (q.isEmpty()) return true
-        val text = listOf(entry.name, categoryName, entry.note, entry.paidBy, entry.person, amountText(entry.amount)).joinToString(" ").lowercase()
+        val text = listOf(entry.name, categoryName, entry.note, entry.paidBy, entry.person, entry.tags.replace(",", " "), amountText(entry.amount)).joinToString(" ").lowercase()
         return text.contains(q.replace(",", ""))
     }
 
