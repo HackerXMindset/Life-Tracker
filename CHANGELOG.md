@@ -17,6 +17,15 @@ Every release page shows the sections below that were added since the last relea
 - **Mine.** Time range, People, Saved items and categories, Money I started with and Currency.
 - Stats opens inside the same bar. Still to come: BeeCount's Stats look, calendar, accounts / tags / categories pages and budgets.
 
+## 🎯 Money: Budget, like BeeCount
+
+- **Budget page** (Mine → Budget, or Home ⋯ → Budget). One monthly **total budget** shown as a ring with *Used* %, *Remaining*, *Total Budget*, *Used*, days remaining and **Daily available**; plus a budget for each main category (with its sub-categories counted in), the most used first. The ring and bars go amber at 70%, red at 90%. Only your own money counts (what someone else paid does not).
+- Add a budget with the **+** (Total or Category), tap one to change its amount, trash to delete it (deleting the total deletes the category budgets with it, and says so).
+- **Home** shows a thin strip under the balance card: *Monthly Budget*, *Remaining* and a bar. Turn it off with *Show budget on home*.
+- **Month starts on day** (1 to 28) so a budget month can run from payday.
+- **Exclude from budget** (Add screen → ⋯ More options) keeps one expense out of every budget; its row says *No budget*.
+- Backup format 40 includes budgets.
+
 ## 🔎 Money: Search and Calendar, like BeeCount
 
 - **Search page** (the magnifier on Home). A search box over every entry, whatever the time range: notes, categories, amounts, people and tags. While it is empty it lists your **recent searches** (with *Clear search history*). With matches it shows how many there are, the **Expense total** and **Income total**, then the entries by day. **Batch Operations** lets you pick matches and delete them.

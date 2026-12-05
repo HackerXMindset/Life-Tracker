@@ -123,6 +123,7 @@ fun BcRecordScreen(
     var tags by remember { mutableStateOf(initial?.tags.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }) }
     var person by remember { mutableStateOf(initial?.person ?: startPerson) }
     var source by remember { mutableIntStateOf(initial?.source ?: SOURCE_MINE) }
+    var excludeBudget by remember { mutableStateOf(initial?.excludeFromBudget ?: false) }
     var paidBy by remember { mutableStateOf(initial?.paidBy.orEmpty()) }
 
     // 0 none, 1 account, 2 transfer from, 3 transfer to.
@@ -177,6 +178,7 @@ fun BcRecordScreen(
             accountId = accountId,
             toAccountId = if (transfer) toAccountId else "",
             tags = tags.joinToString(","),
+            excludeFromBudget = expense && excludeBudget,
         )
     }
 
@@ -520,6 +522,15 @@ fun BcRecordScreen(
                         listOf(4, 5).forEach { n -> PaperPill("$n columns", columns == n, { onColumns(n) }) }
                     }
                     if (expense) DeductPicker(source, paidBy, { source = it }, { paidBy = it })
+                    if (expense) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Exclude from budget", fontSize = 14.sp, color = p.ink)
+                                Text("Doesn't count against your budget", fontSize = 11.sp, color = p.ink2)
+                            }
+                            Switch(excludeBudget, { excludeBudget = it })
+                        }
+                    }
                     if (onDelete != null) {
                         PaperButton("Delete this", { showOptions = false; onDelete() }, style = PaperButtonStyle.Danger, small = true)
                     }

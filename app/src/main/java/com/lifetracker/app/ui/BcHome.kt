@@ -54,6 +54,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifetracker.app.R
+import com.lifetracker.app.data.BudgetUsage
 import com.lifetracker.app.data.KIND_EXPENSE
 import com.lifetracker.app.data.KIND_INCOME
 import com.lifetracker.app.data.KIND_TRANSFER
@@ -101,6 +102,8 @@ internal class BcHomeData(
     val searching: Boolean,
     /** The colour of each tag you made, by lower-case name. */
     val tagColors: Map<String, Long> = emptyMap(),
+    /** The month's total budget and how it is going, or null when there is none (or it is switched off). */
+    val budget: BudgetUsage? = null,
 )
 
 internal class BcHomeActions(
@@ -117,6 +120,7 @@ internal class BcHomeActions(
     val onDeleteMany: (List<MoneyEntryEntity>) -> Unit,
     val onMore: () -> Unit,
     val onCalendar: () -> Unit = {},
+    val onBudget: () -> Unit = {},
 )
 
 /**
@@ -227,6 +231,7 @@ private fun BcHomeHeader(actions: BcHomeActions) {
             ) { PaperIcon(R.drawable.lc_ellipsis, size = 20.dp, tint = p.ink) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.background(p.surface)) {
                 BcMenuItem(R.drawable.lc_calendar_days, "Calendar") { menu = false; actions.onCalendar() }
+                BcMenuItem(R.drawable.lc_target, "Budget") { menu = false; actions.onBudget() }
                 BcMenuItem(R.drawable.lc_calendar_range, "Time range") { menu = false; actions.onRange() }
                 BcMenuItem(R.drawable.lc_users, "People") { menu = false; actions.onPeople() }
                 BcMenuItem(R.drawable.lc_repeat, "Saved items and categories") { menu = false; actions.onSaved() }
@@ -307,6 +312,12 @@ private fun BcSummaryCard(data: BcHomeData, hidden: Boolean, onEye: () -> Unit, 
                 if (data.toDecide > 0) BcTextChip("To decide " + MoneyStats.trimmed(data.toDecide, data.currency)) { actions.onFlag(1) }
                 if (data.paidByOthers > 0) BcTextChip("Paid by others " + MoneyStats.trimmed(data.paidByOthers, data.currency)) { actions.onFlag(2) }
             }
+        }
+        if (data.budget != null) {
+            Spacer(Modifier.height(15.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color.Black.copy(alpha = 0.06f)))
+            Spacer(Modifier.height(13.dp))
+            BcBudgetStrip(data.budget, data.currency, hidden, actions.onBudget)
         }
     }
 }
@@ -564,6 +575,7 @@ internal fun BcEntryRow(
                     if (entry.kind == KIND_EXPENSE) {
                         MoneyStats.sourceNote(entry.source, entry.paidBy)?.let { Text(it, fontSize = 10.sp, color = p.ink2, maxLines = 1) }
                     }
+                    if (entry.excludeFromBudget) BcTagLabel("No budget")
                     tags.take(2).forEach { t -> BcTagLabel(t, tagColors[t.lowercase()]) }
                     if (tags.size > 2) Text("+" + (tags.size - 2), fontSize = 10.sp, color = p.ink2)
                     if (showDate) Text(dayLabel(entry.date), fontSize = 9.5.sp, color = p.ink2, maxLines = 1)

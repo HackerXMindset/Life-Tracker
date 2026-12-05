@@ -100,6 +100,17 @@ data class MoneyEntryEntity(
     val toAccountId: String = "",
     /** Tags, joined with commas ("" = none). */
     val tags: String = "",
+    /** True when this expense should not count against any budget. */
+    val excludeFromBudget: Boolean = false,
+)
+
+/** A monthly budget. [categoryId] is "" for the one total budget, or a main expense category for a category budget. */
+@Entity(tableName = "money_budgets")
+data class MoneyBudgetEntity(
+    @PrimaryKey val id: String,
+    val categoryId: String,
+    val amount: Double,
+    val createdAt: Long,
 )
 
 /** Where money is kept: cash, a bank, a card, a wallet. [type] is one of [MoneyAccountTypes.all]. */
@@ -261,6 +272,27 @@ interface MoneyDao {
 
     @Query("UPDATE money_items SET categoryId = :to WHERE categoryId = :from")
     suspend fun migrateItemCategory(from: String, to: String)
+
+    @Query("SELECT * FROM money_budgets ORDER BY createdAt")
+    fun observeBudgets(): Flow<List<MoneyBudgetEntity>>
+
+    @Query("SELECT * FROM money_budgets ORDER BY createdAt")
+    suspend fun allBudgets(): List<MoneyBudgetEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertBudget(budget: MoneyBudgetEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertBudgets(budgets: List<MoneyBudgetEntity>)
+
+    @Query("DELETE FROM money_budgets WHERE id = :id")
+    suspend fun deleteBudget(id: String)
+
+    @Query("DELETE FROM money_budgets")
+    suspend fun deleteAllBudgets()
+
+    @Query("DELETE FROM money_budgets WHERE categoryId = :categoryId")
+    suspend fun deleteBudgetsOfCategory(categoryId: String)
 
     @Query("SELECT * FROM money_tags ORDER BY sortOrder, name")
     fun observeTags(): Flow<List<MoneyTagEntity>>

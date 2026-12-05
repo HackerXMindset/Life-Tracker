@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.lifetracker.app.data.AppDatabase
 import com.lifetracker.app.data.MoneyAccountEntity
+import com.lifetracker.app.data.MoneyBudgetEntity
 import com.lifetracker.app.data.MoneyCategories
 import com.lifetracker.app.data.MoneyCategoryEntity
 import com.lifetracker.app.data.MoneyEntryEntity
@@ -173,6 +174,36 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     val tags: StateFlow<List<MoneyTagEntity>> = share(emptyList(), dao.observeTags())
+
+    val budgets: StateFlow<List<MoneyBudgetEntity>> = share(emptyList(), dao.observeBudgets())
+
+    private val showBudgetFlow = MutableStateFlow(settings.showBudgetOnHome)
+    val showBudgetOnHome: StateFlow<Boolean> = showBudgetFlow
+    fun setShowBudgetOnHome(on: Boolean) { settings.showBudgetOnHome = on; showBudgetFlow.value = on }
+
+    private val startDayFlow = MutableStateFlow(settings.monthStartDay)
+    val monthStartDay: StateFlow<Int> = startDayFlow
+    fun setMonthStartDay(day: Int) { settings.monthStartDay = day; startDayFlow.value = settings.monthStartDay }
+
+    /** Saves a budget: a new one for [categoryId] ("" = the total), or the new amount of [existing]. */
+    fun saveBudget(categoryId: String, amount: Double, existing: MoneyBudgetEntity?) {
+        viewModelScope.launch {
+            if (existing != null) {
+                dao.upsertBudget(existing.copy(amount = amount))
+            } else {
+                // One total budget, and one per category: a second one replaces the first.
+                dao.allBudgets().filter { it.categoryId == categoryId }.forEach { dao.deleteBudget(it.id) }
+                dao.upsertBudget(MoneyBudgetEntity(MoneyStats.newId(), categoryId, amount, System.currentTimeMillis()))
+            }
+        }
+    }
+
+    /** Deleting the total budget deletes the category budgets with it, as in BeeCount. */
+    fun deleteBudget(budget: MoneyBudgetEntity) {
+        viewModelScope.launch {
+            if (budget.categoryId.isEmpty()) dao.deleteAllBudgets() else dao.deleteBudget(budget.id)
+        }
+    }
 
     /** Saves a tag. [oldName] is set when an existing tag is edited, so entries follow a rename. */
     fun saveTag(tag: MoneyTagEntity, oldName: String? = null) {

@@ -54,6 +54,7 @@ import com.lifetracker.app.data.MoneyAccountEntity
 import com.lifetracker.app.data.MoneyEntryEntity
 import com.lifetracker.app.data.MoneyRange
 import com.lifetracker.app.data.MoneyItemEntity
+import com.lifetracker.app.data.MoneyBudgets
 import com.lifetracker.app.data.MoneyStats
 import com.lifetracker.app.data.MoneyTags
 import com.lifetracker.app.data.MoneyViews
@@ -97,6 +98,9 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
     val accounts by vm.accounts.collectAsState()
     val columns by vm.columns.collectAsState()
     val tags by vm.tags.collectAsState()
+    val budgets by vm.budgets.collectAsState()
+    val showBudgetOnHome by vm.showBudgetOnHome.collectAsState()
+    val monthStartDay by vm.monthStartDay.collectAsState()
     val recentSearches by vm.recentSearches.collectAsState()
 
     var chooser by remember { mutableStateOf(false) }
@@ -136,6 +140,9 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
     val tagCounts = remember(all) { MoneyTags.counts(all) }
     val knownTags = remember(all, tags) {
         (tags.map { it.name } + tagCounts.entries.sortedByDescending { it.value }.map { it.key }).distinctBy { it.lowercase() }
+    }
+    val budgetOverview = remember(budgets, all, categories, monthStartDay) {
+        MoneyBudgets.overview(budgets, all, categories, LocalDate.now(), monthStartDay)
     }
     val tagColors = remember(tags) { tags.associate { it.name.lowercase() to it.color } }
     val usedCategoryIds = remember(all, items) { (all.map { it.categoryId } + items.map { it.categoryId }).toSet() }
@@ -268,6 +275,19 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
                 onCopy = { pickedCategoryId = null; record = Record(it.copy(id = MoneyStats.newId(), date = LocalDate.now().toString()), it.kind, copy = true) },
                 onDelete = { entryToDelete = it },
             )
+            sub == 8 -> BcBudgetScreen(
+                overview = budgetOverview,
+                currency = currency,
+                categories = categories,
+                budgets = budgets,
+                showOnHome = showBudgetOnHome,
+                startDay = monthStartDay,
+                onBack = { sub = 0 },
+                onSave = vm::saveBudget,
+                onDelete = vm::deleteBudget,
+                onShowOnHome = vm::setShowBudgetOnHome,
+                onStartDay = vm::setMonthStartDay,
+            )
             sub == 3 -> LazyColumn(
                 modifier = Modifier.fillMaxSize().statusBarsPadding(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 40.dp),
@@ -308,6 +328,8 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
                 onCategories = { sub = 4 },
                 onAccounts = { tab = BcTab.Assets },
                 onTags = { sub = 5 },
+                budgetLabel = budgetOverview.total?.let { "Left " + budgetMoney(it.remaining, currency) } ?: "Not set",
+                onBudget = { sub = 8 },
                 onStart = { showStart = true },
                 onCurrency = { showCurrency = true },
             )
@@ -350,12 +372,14 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
                         filterOn = chips.isNotEmpty() || sortIndex != 0,
                         searching = showSearch,
                         tagColors = tagColors,
+                        budget = if (showBudgetOnHome) budgetOverview.total else null,
                     ),
                     actions = BcHomeActions(
                         onRange = { showRange = true },
                         onStartingBalance = { showStart = true },
                         onSearch = { sub = 6 },
                         onCalendar = { sub = 7 },
+                        onBudget = { sub = 8 },
                         onPeople = { sub = 3 },
                         onSaved = { sub = 2 },
                         onFilter = { showFilter = true },
