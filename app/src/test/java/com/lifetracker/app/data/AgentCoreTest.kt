@@ -144,4 +144,25 @@ class AgentCoreTest {
         assertTrue(AgentRules.isDestructive("food_delete"))
         assertFalse(AgentRules.isDestructive("food_log"))
     }
+
+    @Test fun timelineRefsAreNumbers() {
+        assertEquals(57L, AgentRules.timelineId("t57"))
+        assertEquals(57L, AgentRules.timelineId("#t57"))
+        assertEquals(8L, AgentRules.timelineId(" 8 "))
+        assertNull(AgentRules.timelineId("t"))
+        assertNull(AgentRules.timelineId("abc"))
+        assertNull(AgentRules.timelineId("t0"))
+    }
+
+    @Test fun timelineToolsAreKnownAndOnlyDeleteIsRed() {
+        listOf("timeline_add", "timeline_edit", "timeline_delete", "activity_add").forEach { assertTrue(it in AgentRules.TOOL_NAMES) }
+        assertTrue(AgentRules.isDestructive("timeline_delete"))
+        assertFalse(AgentRules.isDestructive("timeline_edit"))
+    }
+
+    @Test fun thePromptTellsTheModelAniListIsReadOnly() {
+        val prompt = AgentRules.prompt("x", emptyList(), "hi", "2026-12-06", "Sun 04:33", false)
+        assertTrue("read" in prompt && "Simkl" in prompt)
+        assertTrue("timeline_add" in prompt)
+    }
 }

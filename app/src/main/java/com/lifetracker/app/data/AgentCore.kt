@@ -60,6 +60,10 @@ object AgentRules {
         "habit_delete" to """{habit:habit name}""",
         "food_log" to """{text:plain words for what was eaten or drunk, exactly as the user said it (no numbers of your own), photo:true only if the user attached a photo of the meal, meal_type:"breakfast"|"lunch"|"dinner"|"snack" (optional), date:"yyyy-MM-dd" (default today), time:"HH:mm" (default now)}""",
         "food_delete" to """{ref:meal ref from the meal list}""",
+        "timeline_add" to """{activity:existing activity name, title:short text, date:"yyyy-MM-dd" (default today), start:"HH:mm" 24-hour, end:"HH:mm" (leave out for a single moment), note:text}""",
+        "timeline_edit" to """{ref:timeline ref like "t57", then only what changes: activity, title, date, start, end, note}""",
+        "timeline_delete" to """{ref:timeline ref like "t57"}""",
+        "activity_add" to """{name:text, goal_minutes:number a day (optional), goal:"at_least"|"at_most" (optional)}""",
     )
 
     val TOOL_NAMES: Set<String> get() = TOOLS.map { it.first }.toSet()
@@ -130,6 +134,9 @@ object AgentRules {
 
     fun shortRef(id: String): String = id.take(6)
 
+    /** "t57", "#t57" or "57" as the number of a timeline entry, or null. */
+    fun timelineId(ref: String): Long? = ref.trim().removePrefix("#").removePrefix("t").toLongOrNull()?.takeIf { it > 0 }
+
     /** Words for the tool list in the prompt. */
     fun toolLines(): String = TOOLS.joinToString("\n") { (name, args) -> "- $name $args" }
 
@@ -170,6 +177,8 @@ Rules:
 - Amounts: plain numbers, no currency symbol. Dates: yyyy-MM-dd. "Yesterday", "last Friday" etc. are worked out from today.
 - A photo may be a bill or receipt: read it and propose the money entries.
 - For anything eaten or drunk use food_log with the user's own words in "text". Never work out calories or amounts yourself and never put numbers in it: the app's food reader does that and shows the numbers on the card. Water is not food: use water_add. If the user attached a photo of a meal, set photo:true.
+- Something the user did for a stretch of time (studying, a show, reading, the gym, a nap) goes on the Timeline with timeline_add: work out start and end in 24-hour time from what they said ("from 2 to 4" in the afternoon is 14:00 to 16:00; "for an hour, just now" ends now). Leave out "end" for a single moment. Use an existing activity name.
+- AniList, MyAnimeList and Simkl can only be read for now (see "Recently read/watched" below). Never say you updated them; a show or chapter the user tells you about is logged on the Timeline.
 - Deleting is allowed but must be an explicit delete action; never delete unless the user asked for it.
 - If the user's last message corrects something under "not applied", propose the corrected action again (the old one is dropped).
 - Keep "reply" to one or two short sentences. "summary" is what the confirm card shows: include the amount, the name and the category or habit.
