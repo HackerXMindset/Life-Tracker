@@ -2,6 +2,15 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 🧠 AI assistant: a chat that logs for you
+
+- **New AI tab** between Money and Stats (switch it off under Features). Tell it what you did, by typing, speaking (the mic) or with a photo, and it proposes what to log. It uses the same key and models as the food reader: the quick model for "I did X", the strong one for questions and summaries.
+- **It always asks first.** Every action shows as a card you Confirm or Skip, or **Confirm all**. Deletes get a red card. If it guessed wrong, just tell it ("make it 250"); the old card is dropped and a corrected one appears.
+- **Habits and water:** "I drank 2 glasses of water" updates the water habit and Food's water together; it can tick, undo or set a habit for a day, create a habit and delete one (deleted habits can still be restored in Settings).
+- **Money:** add an expense, income or transfer (it picks the category from yours), edit or delete an entry, make a category, an account or a monthly budget. It reads bill photos too. Entries go into the ledger that is open.
+- It answers in the language you write (Hinglish gets Hinglish); names it saves stay in English. It can answer questions and give advice from this month's money, your habits and today's water.
+- The chat is kept on the phone, with a trash button to clear it. Food, Timeline, AniList and Simkl come in the next steps.
+
 ## 💰 Money Stats, like BeeCount
 
 - **New Stats tab.** Day / Week / Month / Year / All across the top, a summary card (Expense / Income / Balance switch, the total, record count and the average with a "how it is calculated" note), and a trend chart of columns with a dashed average line. Tap a column to see its amount (and, in Week and Month, to narrow everything below to that day). ‹ and Next period move through time; the date opens a picker.

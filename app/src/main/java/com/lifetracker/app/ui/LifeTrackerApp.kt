@@ -64,6 +64,7 @@ enum class Tab(val title: String, @DrawableRes val icon: Int) {
     Food("Food", R.drawable.ic_tab_food),
     Habits("Habits", R.drawable.ic_tab_habits),
     Money("Money", R.drawable.ic_tab_money),
+    Agent("AI", R.drawable.ic_tab_ai),
     Stats("Stats", R.drawable.ic_tab_stats),
     Settings("Settings", R.drawable.ic_tab_settings),
 }
@@ -234,6 +235,7 @@ fun LifeTrackerApp() {
                         Tab.Habits -> HabitsScreen(onOpenGoals = { openPage(Page.Goals, Part.Settings) })
                         Tab.Food -> FoodScreen()
                         Tab.Money -> MoneyScreen(onExit = { tab = Tab.Timeline })
+                        Tab.Agent -> AgentScreen()
                         Tab.Stats -> StatsScreen(
                             onOpenPhone = { openPage(Page.Phone, Part.Data) },
                             onOpenSteps = { openPage(Page.Steps, Part.Data) },

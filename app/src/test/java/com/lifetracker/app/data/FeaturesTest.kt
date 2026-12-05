@@ -8,12 +8,12 @@ class FeaturesTest {
     private val allOn: (Feature) -> Boolean = { true }
 
     @Test fun everyTabIsShownWhenAllAreOn() {
-        assertEquals(listOf("Timeline", "Food", "Habits", "Money", "Stats", "Settings"), FeatureRules.tabNames(allOn))
+        assertEquals(listOf("Timeline", "Food", "Habits", "Money", "AI", "Stats", "Settings"), FeatureRules.tabNames(allOn))
     }
 
     @Test fun aSwitchedOffFeatureLeavesTheTabsButTimelineAndSettingsStay() {
         val off = setOf(Feature.FOOD, Feature.MONEY)
-        assertEquals(listOf("Timeline", "Habits", "Stats", "Settings"), FeatureRules.tabNames { it !in off })
+        assertEquals(listOf("Timeline", "Habits", "AI", "Stats", "Settings"), FeatureRules.tabNames { it !in off })
         assertEquals(listOf("Timeline", "Settings"), FeatureRules.tabNames { false })
     }
 
