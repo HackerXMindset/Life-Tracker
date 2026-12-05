@@ -1,0 +1,389 @@
+package com.lifetracker.app.data
+
+import android.content.Context
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.util.Locale
+import java.util.UUID
+import org.json.JSONObject
+
+/** Something the assistant could not do; the message says why, in words for the user. */
+class AgentException(message: String) : Exception(message)
+
+/**
+ * What the assistant sees of the app, and what it can do to it. Every action goes through the same tables and helpers as the
+ * screens (checks through [HabitTicks], entries into the open money book), so the app treats them like anything you tapped.
+ */
+object AgentTools {
+    private fun num(n: Double): String = if (n == Math.rint(n) && Math.abs(n) < 1e9) n.toLong().toString() else String.format(Locale.ROOT, "%.2f", n)
+
+    private fun JSONObject.text(key: String): String = if (isNull(key)) "" else optString(key).trim().takeIf { it != "null" }.orEmpty()
+
+    private fun JSONObject.number(key: String): Double? = if (!has(key) || isNull(key)) null else optDouble(key, Double.NaN).takeIf { it.isFinite() }
+
+    private fun JSONObject.list(key: String): List<String> {
+        val arr = optJSONArray(key) ?: return text(key).split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        return (0 until arr.length()).map { arr.optString(it).trim() }.filter { it.isNotEmpty() }
+    }
+
+    private fun dateOf(args: JSONObject, key: String = "date"): LocalDate {
+        val raw = args.text(key)
+        if (raw.isEmpty()) return LocalDate.now()
+        return runCatching { LocalDate.parse(raw) }.getOrNull() ?: throw AgentException("\"$raw\" is not a date I can read.")
+    }
+
+    // ---- what the assistant sees ----
+
+    /** A text picture of today's habits and water, the open money book (this month and the latest entries) and the accounts. */
+    suspend fun snapshot(context: Context): String {
+        val db = AppDatabase.get(context)
+        val today = LocalDate.now()
+        val out = StringBuilder()
+
+        val habits = db.habitDao().allHabits().filter { it.deletedAt == 0L && !it.archived }.take(80)
+        out.append("HABITS (today):\n")
+        if (habits.isEmpty()) out.append("(none)\n")
+        for (h in habits) {
+            val done = db.habitDao().completion(h.id, today.toString())?.count ?: 0.0
+            val kind = when (h.kind) {
+                HabitStats.KIND_COUNTED -> "counted, goal ${num(h.target)}${if (h.unitLabel.isNotBlank()) " " + h.unitLabel else ""} a day, one check = ${num(h.step)}"
+                HabitStats.KIND_RELAPSE -> "avoid (a check is a slip)"
+                else -> "yes/no"
+            }
+            out.append("- ${h.name} | $kind | today: ${num(done)}\n")
+        }
+        val water = db.foodDao().water(today.toString())?.ml ?: 0
+        out.append("WATER today: $water ml of ${FoodSettings.waterGoalMl(context)} ml; one glass = ${FoodSettings.glassMl(context)} ml\n")
+
+        val settings = MoneySettings(context)
+        val ledger = settings.currentLedger
+        val dao = db.moneyDao()
+        val books = dao.allLedgers()
+        val book = books.firstOrNull { it.id == ledger }
+        val symbol = book?.currency ?: settings.currency
+        out.append("\nMONEY (open book: ${book?.name ?: "Main"}; currency $symbol):\n")
+        val cats = dao.allCategories().filter { !it.archived }
+        fun names(kind: Int): String = cats.filter { it.kind == kind && it.parentId.isEmpty() }.joinToString("; ") { main ->
+            val subs = cats.filter { it.parentId == main.id }.map { it.name }
+            if (subs.isEmpty()) main.name else main.name + " (" + subs.joinToString(", ") + ")"
+        }
+        out.append("Expense categories: ${names(KIND_EXPENSE).ifEmpty { "(none)" }}\n")
+        out.append("Income categories: ${names(KIND_INCOME).ifEmpty { "(none)" }}\n")
+        val accounts = dao.allAccounts().filter { !it.archived }
+        out.append("Accounts: ${accounts.joinToString(", ") { it.name + " (" + it.type + ")" }.ifEmpty { "(none)" }}\n")
+
+        val entries = dao.allEntries().filter { it.ledgerId == ledger }
+        val month = today.toString().take(7)
+        val thisMonth = entries.filter { it.date.startsWith(month) }
+        val byId = cats.associateBy { it.id }
+        fun mainName(id: String): String {
+            val c = byId[id] ?: return "?"
+            return if (c.parentId.isNotEmpty()) byId[c.parentId]?.name ?: c.name else c.name
+        }
+        val spent = thisMonth.filter { it.kind == KIND_EXPENSE }
+        val earned = thisMonth.filter { it.kind == KIND_INCOME }
+        out.append("This month ($month): spent ${num(spent.sumOf { it.amount })}, earned ${num(earned.sumOf { it.amount })}\n")
+        val perCategory = spent.groupBy { mainName(it.categoryId) }.mapValues { e -> e.value.sumOf { it.amount } }.entries.sortedByDescending { it.value }.take(15)
+        if (perCategory.isNotEmpty()) out.append("Spent this month by category: " + perCategory.joinToString(", ") { it.key + " " + num(it.value) } + "\n")
+        val budgets = dao.allBudgets().filter { it.ledgerId == ledger }
+        if (budgets.isNotEmpty()) {
+            out.append("Monthly budgets: " + budgets.joinToString(", ") { b ->
+                (if (b.categoryId.isEmpty()) "Total" else mainName(b.categoryId)) + " " + num(b.amount)
+            } + "\n")
+        }
+        out.append("Latest entries (ref date kind amount name [category] {account}):\n")
+        val accName = accounts.associate { it.id to it.name }
+        entries.sortedWith(compareByDescending<MoneyEntryEntity> { it.date }.thenByDescending { it.id }).take(25).forEach { e ->
+            val kind = when (e.kind) { KIND_INCOME -> "income"; KIND_TRANSFER -> "transfer"; else -> "expense" }
+            out.append("#${AgentRules.shortRef(e.id)} ${e.date} $kind ${num(e.amount)} ${e.name}")
+            if (e.kind != KIND_TRANSFER) out.append(" [${byId[e.categoryId]?.name ?: "?"}]")
+            accName[e.accountId]?.let { out.append(" {$it}") }
+            if (e.tags.isNotBlank()) out.append(" tags:${e.tags}")
+            out.append('\n')
+        }
+        return out.toString().trimEnd()
+    }
+
+    // ---- what the assistant does ----
+
+    /** Runs one confirmed action and returns a line saying what happened. Throws [AgentException] when it cannot. */
+    suspend fun run(context: Context, action: AgentAction): String {
+        val a = action.args
+        return when (action.tool) {
+            "money_add" -> moneyAdd(context, a)
+            "money_edit" -> moneyEdit(context, a)
+            "money_delete" -> moneyDelete(context, a)
+            "money_category_add" -> categoryAdd(context, a)
+            "money_account_add" -> accountAdd(context, a)
+            "money_budget_set" -> budgetSet(context, a)
+            "habit_check" -> habitCheck(context, a)
+            "habit_undo" -> habitUndo(context, a)
+            "habit_set" -> habitSet(context, a)
+            "water_add" -> waterAdd(context, a)
+            "habit_create" -> habitCreate(context, a)
+            "habit_delete" -> habitDelete(context, a)
+            else -> throw AgentException("I cannot do \"${action.tool}\" yet.")
+        }
+    }
+
+    // ---- money ----
+
+    private fun kindOf(raw: String): Int = when (raw.trim().lowercase(Locale.ROOT)) {
+        "income" -> KIND_INCOME
+        "transfer" -> KIND_TRANSFER
+        else -> KIND_EXPENSE
+    }
+
+    private suspend fun categoryFor(dao: MoneyDao, kind: Int, name: String): MoneyCategoryEntity {
+        val pool = dao.allCategories().filter { !it.archived && it.kind == kind }
+        return AgentRules.match(pool, name) { it.name }
+            ?: throw AgentException("There is no ${if (kind == KIND_INCOME) "income" else "expense"} category called \"$name\".")
+    }
+
+    private suspend fun accountFor(dao: MoneyDao, name: String): String {
+        if (name.isBlank()) return ""
+        return AgentRules.match(dao.allAccounts().filter { !it.archived }, name) { it.name }?.id
+            ?: throw AgentException("There is no account called \"$name\".")
+    }
+
+    /** Gives every tag that has no row of its own a row with the next colour, as the Money screen does. */
+    private suspend fun ensureTags(dao: MoneyDao, names: List<String>) {
+        if (names.isEmpty()) return
+        val known = dao.allTags()
+        var order = dao.maxTagOrder()
+        var n = known.size
+        names.forEach { name ->
+            if (known.none { it.name.equals(name, ignoreCase = true) }) {
+                order += 1
+                dao.upsertTag(MoneyTagEntity(name, MoneyTags.colorAt(n), order))
+                n += 1
+            }
+        }
+    }
+
+    private suspend fun moneyAdd(context: Context, a: JSONObject): String {
+        val dao = AppDatabase.get(context).moneyDao()
+        val kind = kindOf(a.text("kind"))
+        val amount = a.number("amount")?.takeIf { it > 0 } ?: throw AgentException("I need an amount above zero.")
+        val date = dateOf(a)
+        val category = if (kind == KIND_TRANSFER) null else categoryFor(dao, kind, a.text("category"))
+        val account = accountFor(dao, a.text("account"))
+        val to = if (kind == KIND_TRANSFER) accountFor(dao, a.text("to_account")) else ""
+        if (kind == KIND_TRANSFER && (account.isEmpty() || to.isEmpty())) throw AgentException("A transfer needs both accounts.")
+        val tags = a.list("tags")
+        val name = a.text("name").ifEmpty { category?.name ?: "Transfer" }
+        val entry = MoneyEntryEntity(
+            id = UUID.randomUUID().toString(), date = date.toString(), kind = kind, categoryId = category?.id.orEmpty(), name = name,
+            amount = amount, note = a.text("note"), itemId = "", person = a.text("person"), accountId = account, toAccountId = to,
+            tags = tags.joinToString(","), ledgerId = MoneySettings(context).currentLedger,
+        )
+        dao.upsertEntry(entry)
+        ensureTags(dao, tags)
+        val label = when (kind) { KIND_INCOME -> "income"; KIND_TRANSFER -> "transfer"; else -> "expense" }
+        return "Added $label ${num(amount)} · $name" + (category?.let { " (${it.name})" } ?: "") + " on $date"
+    }
+
+    private suspend fun entryByRef(dao: MoneyDao, a: JSONObject): MoneyEntryEntity {
+        val ref = a.text("ref")
+        return AgentRules.byRef(dao.allEntries(), ref) { it.id } ?: throw AgentException("I could not find the entry #$ref.")
+    }
+
+    private suspend fun moneyEdit(context: Context, a: JSONObject): String {
+        val dao = AppDatabase.get(context).moneyDao()
+        val old = entryByRef(dao, a)
+        var e = old
+        a.number("amount")?.let { if (it <= 0) throw AgentException("The amount must be above zero.") else e = e.copy(amount = it) }
+        if (a.text("name").isNotEmpty()) e = e.copy(name = a.text("name"))
+        if (a.has("date") && a.text("date").isNotEmpty()) e = e.copy(date = dateOf(a).toString())
+        if (a.has("note")) e = e.copy(note = a.text("note"))
+        if (a.has("account")) e = e.copy(accountId = accountFor(dao, a.text("account")))
+        if (a.text("category").isNotEmpty() && e.kind != KIND_TRANSFER) e = e.copy(categoryId = categoryFor(dao, e.kind, a.text("category")).id)
+        if (a.has("tags")) {
+            val tags = a.list("tags")
+            e = e.copy(tags = tags.joinToString(","))
+            ensureTags(dao, tags)
+        }
+        if (e == old) throw AgentException("Nothing to change on #${AgentRules.shortRef(old.id)}.")
+        dao.upsertEntry(e)
+        return "Changed #${AgentRules.shortRef(e.id)}: ${e.name} ${num(e.amount)} on ${e.date}"
+    }
+
+    private suspend fun moneyDelete(context: Context, a: JSONObject): String {
+        val dao = AppDatabase.get(context).moneyDao()
+        val e = entryByRef(dao, a)
+        dao.deleteEntryById(e.id)
+        return "Deleted ${e.name} ${num(e.amount)} (${e.date})"
+    }
+
+    private suspend fun categoryAdd(context: Context, a: JSONObject): String {
+        val dao = AppDatabase.get(context).moneyDao()
+        val name = a.text("name")
+        if (name.isEmpty()) throw AgentException("The category needs a name.")
+        val kind = if (kindOf(a.text("kind")) == KIND_INCOME) KIND_INCOME else KIND_EXPENSE
+        val all = dao.allCategories()
+        if (all.any { it.kind == kind && !it.archived && TrackerMigration.fold(it.name) == TrackerMigration.fold(name) }) {
+            throw AgentException("There is already a category called \"$name\".")
+        }
+        val parentName = a.text("parent")
+        val parent = if (parentName.isEmpty()) null else AgentRules.match(all.filter { it.kind == kind && it.parentId.isEmpty() && !it.archived }, parentName) { it.name }
+            ?: throw AgentException("There is no main category called \"$parentName\".")
+        dao.upsertCategory(
+            MoneyCategoryEntity(
+                id = UUID.randomUUID().toString(), name = name, color = parent?.color ?: MoneyTags.colorAt(all.size), kind = kind,
+                sortOrder = dao.maxCategoryOrder(kind) + 1, archived = false, icon = parent?.icon.orEmpty(), parentId = parent?.id.orEmpty(),
+            ),
+        )
+        return "Added category $name" + (parent?.let { " under ${it.name}" } ?: "")
+    }
+
+    private suspend fun accountAdd(context: Context, a: JSONObject): String {
+        val dao = AppDatabase.get(context).moneyDao()
+        val name = a.text("name")
+        if (name.isEmpty()) throw AgentException("The account needs a name.")
+        val all = dao.allAccounts()
+        if (all.any { !it.archived && TrackerMigration.fold(it.name) == TrackerMigration.fold(name) }) throw AgentException("There is already an account called \"$name\".")
+        val type = a.text("type").lowercase(Locale.ROOT).takeIf { it in MoneyAccountTypes.all } ?: "other"
+        dao.upsertAccount(
+            MoneyAccountEntity(
+                id = UUID.randomUUID().toString(), name = name, type = type, color = MoneyTags.colorAt(all.size),
+                sortOrder = dao.maxAccountOrder() + 1, archived = false, startBalance = a.number("balance") ?: 0.0,
+            ),
+        )
+        return "Added account $name (${MoneyAccountTypes.label(type)})"
+    }
+
+    private suspend fun budgetSet(context: Context, a: JSONObject): String {
+        val dao = AppDatabase.get(context).moneyDao()
+        val amount = a.number("amount")?.takeIf { it > 0 } ?: throw AgentException("The budget needs an amount above zero.")
+        val ledger = MoneySettings(context).currentLedger
+        val catName = a.text("category")
+        val categoryId = if (catName.isEmpty()) "" else {
+            AgentRules.match(dao.allCategories().filter { it.kind == KIND_EXPENSE && it.parentId.isEmpty() && !it.archived }, catName) { it.name }?.id
+                ?: throw AgentException("There is no main expense category called \"$catName\".")
+        }
+        val old = dao.allBudgets().firstOrNull { it.ledgerId == ledger && it.categoryId == categoryId }
+        dao.upsertBudget(old?.copy(amount = amount) ?: MoneyBudgetEntity(UUID.randomUUID().toString(), categoryId, amount, System.currentTimeMillis(), ledger))
+        return "Monthly budget" + (if (catName.isEmpty()) "" else " for $catName") + " set to ${num(amount)}"
+    }
+
+    // ---- habits and water ----
+
+    private suspend fun habitFor(dao: HabitDao, name: String): HabitEntity {
+        val live = dao.allHabits().filter { it.deletedAt == 0L && !it.archived }
+        return AgentRules.match(live, name) { it.name } ?: throw AgentException("There is no habit called \"$name\".")
+    }
+
+    private fun nowMinute(date: LocalDate): Int? = if (date == LocalDate.now()) LocalDateTime.now().let { it.hour * 60 + it.minute } else null
+
+    private fun progress(h: HabitEntity, count: Double): String =
+        if (h.kind == HabitStats.KIND_COUNTED) "${h.name}: ${num(count)} of ${num(h.target)}${if (h.unitLabel.isNotBlank()) " " + h.unitLabel else ""}"
+        else "${h.name}: ${if (count > 0) "done" else "not done"}"
+
+    private suspend fun habitCheck(context: Context, a: JSONObject): String {
+        val dao = AppDatabase.get(context).habitDao()
+        val h = habitFor(dao, a.text("habit"))
+        val date = dateOf(a)
+        if (date.isAfter(LocalDate.now())) throw AgentException("I cannot tick a day that has not come yet.")
+        if (HabitSteps.isChecklist(h)) throw AgentException("${h.name} is a checklist: tick its steps in the Habits tab.")
+        val key = date.toString()
+        val existing = dao.completion(h.id, key)
+        val tracking = HabitRules.isTracking(h)
+        val next: CompletionEntity = when {
+            h.kind == HabitStats.KIND_COUNTED -> HabitTicks.add(existing, h.id, key, a.number("amount")?.takeIf { it > 0 } ?: h.step, nowMinute(date))
+            tracking || h.kind == HabitStats.KIND_RELAPSE -> HabitTicks.add(existing, h.id, key, a.number("amount")?.takeIf { it > 0 } ?: 1.0, nowMinute(date))
+            existing != null -> return "${h.name} was already done on $key."
+            FocusCredit.needsFocusSession(h) -> throw AgentException("${h.name} can only be completed with a focus session.")
+            else -> HabitTicks.add(null, h.id, key, maxOf(1.0, h.target), nowMinute(date))
+        }
+        dao.upsertCompletion(next)
+        HabitSyncState(context).stamp(h.id)
+        if (date == LocalDate.now()) runCatching { RuleRunner.postAll(context, listOf(RuleHooks.habitTicked(h.id, h.name, key, System.currentTimeMillis()))) }
+        return progress(h, next.count) + if (date == LocalDate.now()) "" else " ($key)"
+    }
+
+    private suspend fun habitUndo(context: Context, a: JSONObject): String {
+        val dao = AppDatabase.get(context).habitDao()
+        val h = habitFor(dao, a.text("habit"))
+        val key = dateOf(a).toString()
+        val existing = dao.completion(h.id, key) ?: throw AgentException("${h.name} has no check on $key.")
+        val left = HabitTicks.undo(existing, if (h.kind == HabitStats.KIND_COUNTED) h.step else 1.0)
+        if (left == null) dao.deleteCompletion(h.id, key) else dao.upsertCompletion(left)
+        HabitSyncState(context).stamp(h.id)
+        return progress(h, left?.count ?: 0.0)
+    }
+
+    private suspend fun habitSet(context: Context, a: JSONObject): String {
+        val dao = AppDatabase.get(context).habitDao()
+        val h = habitFor(dao, a.text("habit"))
+        val date = dateOf(a)
+        if (date.isAfter(LocalDate.now())) throw AgentException("I cannot change a day that has not come yet.")
+        val total = a.number("total") ?: throw AgentException("I need the total for the day.")
+        val key = date.toString()
+        val next = HabitTicks.withTotal(dao.completion(h.id, key), h.id, key, total, nowMinute(date))
+        if (next == null) dao.deleteCompletion(h.id, key) else dao.upsertCompletion(next)
+        HabitSyncState(context).stamp(h.id)
+        return progress(h, next?.count ?: 0.0) + if (date == LocalDate.now()) "" else " ($key)"
+    }
+
+    private suspend fun waterAdd(context: Context, a: JSONObject): String {
+        val db = AppDatabase.get(context)
+        val ml = a.number("ml")?.toInt()?.takeIf { it != 0 } ?: throw AgentException("I need how much water, in ml.")
+        val date = dateOf(a)
+        if (date.isAfter(LocalDate.now())) throw AgentException("I cannot log water for a day that has not come yet.")
+        val key = date.toString()
+        val habit = if (FoodSettings.waterLinked(context)) {
+            WaterLink.pick(db.habitDao().allHabits().filter { it.deletedAt == 0L }, FoodSettings.waterHabit(context))
+        } else null
+        val foodMl = db.foodDao().water(key)?.ml ?: 0
+        val old = habit?.let { h -> db.habitDao().completion(h.id, key) }
+        val habitMl = if (habit != null && old != null) WaterUnits.toMl(old.count, habit.unitLabel) ?: 0 else 0
+        val total = (maxOf(foodMl, habitMl) + ml).coerceAtLeast(0)
+        // Both sides get the same number, so the water link has nothing to settle.
+        db.foodDao().upsertWater(listOf(WaterEntity(key, total)))
+        if (habit != null) {
+            val next = HabitTicks.withTotal(old, habit.id, key, WaterUnits.fromMl(total, habit.unitLabel) ?: 0.0, nowMinute(date))
+            if (next == null) db.habitDao().deleteCompletion(habit.id, key) else db.habitDao().upsertCompletion(next)
+            HabitSyncState(context).stamp(habit.id)
+        }
+        return "Water ${if (date == LocalDate.now()) "today" else key}: $total ml of ${FoodSettings.waterGoalMl(context)} ml"
+    }
+
+    private suspend fun habitCreate(context: Context, a: JSONObject): String {
+        val dao = AppDatabase.get(context).habitDao()
+        val name = a.text("name")
+        if (name.isEmpty()) throw AgentException("The habit needs a name.")
+        val all = dao.allHabits().filter { it.deletedAt == 0L }
+        if (all.any { TrackerMigration.fold(it.name) == TrackerMigration.fold(name) }) throw AgentException("There is already a habit called \"$name\".")
+        val kind = when (a.text("kind").lowercase(Locale.ROOT)) {
+            "counted" -> HabitStats.KIND_COUNTED
+            "avoid" -> HabitStats.KIND_RELAPSE
+            else -> HabitStats.KIND_YES_NO
+        }
+        val counted = kind == HabitStats.KIND_COUNTED
+        val form = HabitForm(
+            name = name, icon = a.text("icon"), color = HabitEditor.PALETTE[all.size % HabitEditor.PALETTE.size], category = a.text("category"),
+            kind = kind, target = if (counted) (a.number("target")?.takeIf { it > 0 } ?: 1.0) else 1.0,
+            unitLabel = if (counted) a.text("unit") else "", step = if (counted) (a.number("step")?.takeIf { it > 0 } ?: 1.0) else 1.0,
+        )
+        val id = HabitEditor.newId()
+        val habit = HabitEditor.build(form, null, id, dao.maxHabitOrder() + 1, LocalDate.now(), LocalDateTime.now())
+        val known = dao.allCategories()
+        if (habit.category.isNotEmpty() && known.none { it.name == habit.category }) {
+            dao.upsertCategories(listOf(CategoryEntity(HabitEditor.newId(), habit.category, habit.color, (known.maxOfOrNull { it.sortOrder } ?: -1) + 1)))
+        }
+        dao.upsertHabit(habit)
+        HabitSyncState(context).stamp(id)
+        return "Created the habit $name" + if (counted) " (goal ${num(form.target)}${if (form.unitLabel.isNotBlank()) " " + form.unitLabel else ""} a day)" else ""
+    }
+
+    private suspend fun habitDelete(context: Context, a: JSONObject): String {
+        val db = AppDatabase.get(context)
+        val h = habitFor(db.habitDao(), a.text("habit"))
+        val now = System.currentTimeMillis()
+        val noteIds = db.planDao().allNotes().filter { it.habitId == h.id && it.deletedAt == 0L }.map { it.id }
+        db.habitDao().setHabitDeleted(h.id, now)
+        db.planDao().deleteNotesOfHabit(h.id, now)
+        HabitSyncState(context).markDeleted(h.id, *noteIds.toTypedArray(), now = now)
+        return "Deleted the habit ${h.name} (Settings → Habits brings it back)"
+    }
+}

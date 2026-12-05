@@ -16,6 +16,7 @@ enum class Feature(val id: String, val title: String, val hint: String, val tabN
     FOOD("food", "Food", "Meals and calories, and the Food tab", "Food"),
     HABITS("habits", "Habits", "Habits, their reminders, the focus timer and the Habits tab", "Habits"),
     MONEY("money", "Money", "Spending and income, monthly items and the Money tab", "Money"),
+    AGENT("agent", "AI assistant", "The chat that logs and fixes things for you, and its tab", "AI"),
     STATS("stats", "Stats", "The Stats tab", "Stats"),
     STEPS_SLEEP("steps", "Steps and sleep", "Steps, sleep and Health Connect"),
     PHONE_USAGE("phone", "Phone usage", "How long you use each app"),

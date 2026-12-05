@@ -398,17 +398,25 @@ object FoodPhotoAi {
     suspend fun analyzeText(context: Context, text: String, note: String, strong: Boolean): PhotoFood =
         withContext(Dispatchers.IO) { send(context, null, strong, { fields, fixes -> textPrompt(text, note, fields, fixes) }, { answer, fields -> parse(answer, fields) }) }
 
+    /**
+     * Sends [prompt] (and a photo, if there is one) with the same key, provider and models as the food reader and returns the
+     * model's answer as text (JSON, since the request asks for it). The assistant chat uses this. [strong] uses the bigger model.
+     */
+    suspend fun ask(context: Context, prompt: String, jpeg: ByteArray?, strong: Boolean): String =
+        withContext(Dispatchers.IO) { send(context, jpeg, strong, { _, _ -> prompt }, { text, _ -> text }, withFoodNotes = false) }
+
     /** The models to try, the chosen one first, then the other one (when it is a different model) in case the free allowance of the first is used up. */
     fun modelOrder(chosen: String, other: String): List<String> =
         listOf(chosen, other).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 
-    private suspend fun send(
+    private suspend fun <T> send(
         context: Context,
         jpeg: ByteArray?,
         strong: Boolean,
         promptFor: (List<FieldDef>, List<Pair<String, String>>) -> String,
-        parser: (String, List<FieldDef>) -> PhotoFood,
-    ): PhotoFood {
+        parser: (String, List<FieldDef>) -> T,
+        withFoodNotes: Boolean = true,
+    ): T {
         val provider = FoodAiSettings.provider(context)
         val key = FoodAiSettings.key(context, provider)
         if (key.isEmpty()) throw PhotoAiException("Add your ${provider.label} key first.")
@@ -416,7 +424,7 @@ object FoodPhotoAi {
         val other = if (strong) FoodAiSettings.model(context, provider) else FoodAiSettings.strongModel(context, provider)
         val models = modelOrder(chosen, other)
         val fields = FoodFields.defs(context)
-        val prompt = promptFor(fields, FoodAiMemory.load(context)) + MyPortions.promptLine(context)
+        val prompt = if (withFoodNotes) promptFor(fields, FoodAiMemory.load(context)) + MyPortions.promptLine(context) else promptFor(fields, emptyList())
         var lastFailure: PhotoAiException? = null
         for ((index, model) in models.withIndex()) {
             try {
@@ -431,16 +439,16 @@ object FoodPhotoAi {
     }
 
     /** One model, one request, with a short wait and a retry when it is busy. With [fallbackReady] a used-up allowance is reported at once as busy. */
-    private suspend fun callOne(
+    private suspend fun <T> callOne(
         provider: AiProvider,
         key: String,
         model: String,
         jpeg: ByteArray?,
         prompt: String,
         fields: List<FieldDef>,
-        parser: (String, List<FieldDef>) -> PhotoFood,
+        parser: (String, List<FieldDef>) -> T,
         fallbackReady: Boolean,
-    ): PhotoFood {
+    ): T {
         val request = when (provider) {
             AiProvider.GEMINI -> {
                 val payload = if (jpeg != null) requestBody(jpeg, prompt, model) else requestBodyText(prompt, model)

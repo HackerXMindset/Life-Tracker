@@ -1,0 +1,280 @@
+package com.lifetracker.app.ui
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.speech.RecognizerIntent
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lifetracker.app.R
+import com.lifetracker.app.data.AgentAction
+import com.lifetracker.app.data.ChatMessage
+import com.lifetracker.app.ui.theme.LocalPaper
+import com.lifetracker.app.ui.theme.PaperButton
+import com.lifetracker.app.ui.theme.PaperButtonStyle
+import com.lifetracker.app.ui.theme.PaperDialog
+import com.lifetracker.app.ui.theme.PaperField
+import com.lifetracker.app.ui.theme.Wobble
+import java.io.File
+
+/** The AI tab: tell it what you did or ask it something; it proposes what to log or change and does it when you confirm. */
+@Composable
+fun AgentScreen(vm: AgentViewModel = viewModel()) {
+    val p = LocalPaper.current
+    val context = LocalContext.current
+    val messages by vm.messages.collectAsState()
+    val busy by vm.busy.collectAsState()
+    var draft by rememberSaveable { mutableStateOf("") }
+    var photo by remember { mutableStateOf<Uri?>(null) }
+    var askClear by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+
+    fun cameraUri(): Uri {
+        val dir = File(context.cacheDir, "food-photos").apply { mkdirs() }
+        return FileProvider.getUriForFile(context, context.packageName + ".photos", File(dir, "agent.jpg"))
+    }
+
+    val take = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) photo = cameraUri() }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) photo = uri }
+    val speech = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val heard = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (!heard.isNullOrBlank()) draft = if (draft.isBlank()) heard else draft.trimEnd() + " " + heard
+    }
+    var photoMenu by remember { mutableStateOf(false) }
+
+    LaunchedEffect(messages.size, busy) {
+        val last = messages.size + (if (busy) 1 else 0) - 1
+        if (last >= 0) listState.animateScrollToItem(last)
+    }
+
+    fun send() {
+        if (busy || (draft.isBlank() && photo == null)) return
+        vm.send(draft, photo)
+        draft = ""
+        photo = null
+    }
+
+    Column(modifier = Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Assistant", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = p.ink)
+                Text("Tell me what you did. I will ask before changing anything.", fontSize = 13.sp, color = p.ink2)
+            }
+            if (messages.isNotEmpty()) {
+                Icon(
+                    painterResource(R.drawable.lc_trash), contentDescription = "Clear the chat", tint = p.ink2,
+                    modifier = Modifier.size(40.dp).clickable { askClear = true }.padding(9.dp),
+                )
+            }
+        }
+
+        if (vm.needsKey()) {
+            Text(
+                "Add your AI key first (Settings → AI). The assistant uses the same key as the food reader.",
+                fontSize = 13.sp, color = p.bad, modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
+
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            if (messages.isEmpty() && !busy) {
+                Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+                    Text("Try saying", fontSize = 12.sp, color = p.ink2, modifier = Modifier.padding(bottom = 8.dp))
+                    listOf(
+                        "I drank 2 glasses of water",
+                        "Spent 200 on tea and snacks",
+                        "How much did I spend this month?",
+                        "Add a habit: read 20 pages a day",
+                    ).forEach { sample ->
+                        Text(
+                            sample, fontSize = 14.sp, color = p.ink,
+                            modifier = Modifier
+                                .padding(bottom = 8.dp)
+                                .border(1.dp, p.line, Wobble.Small)
+                                .background(p.surface, Wobble.Small)
+                                .clickable { draft = sample }
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+                    items(messages, key = { it.id }) { m -> MessageItem(m, vm) }
+                    if (busy) item(key = "typing") { Bubble("Thinking…", fromUser = false, error = false) }
+                }
+            }
+        }
+
+        if (photo != null) {
+            Row(
+                modifier = Modifier.padding(top = 6.dp).border(1.dp, p.line, Wobble.Small).background(p.surface, Wobble.Small).padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Photo attached", fontSize = 13.sp, color = p.ink)
+                Icon(
+                    painterResource(R.drawable.lc_x), contentDescription = "Remove the photo", tint = p.ink2,
+                    modifier = Modifier.padding(start = 8.dp).size(28.dp).clickable { photo = null }.padding(6.dp),
+                )
+            }
+        }
+
+        Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.Bottom) {
+            Box {
+                Icon(
+                    painterResource(R.drawable.lc_image_plus), contentDescription = "Attach a photo", tint = p.ink,
+                    modifier = Modifier.size(44.dp).clickable { photoMenu = true }.padding(10.dp),
+                )
+                androidx.compose.material3.DropdownMenu(expanded = photoMenu, onDismissRequest = { photoMenu = false }) {
+                    androidx.compose.material3.DropdownMenuItem(text = { Text("Camera") }, onClick = { photoMenu = false; take.launch(cameraUri()) })
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text("Gallery") },
+                        onClick = { photoMenu = false; pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    )
+                }
+            }
+            Icon(
+                painterResource(R.drawable.lc_mic), contentDescription = "Speak", tint = p.ink,
+                modifier = Modifier.size(44.dp).clickable {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(RecognizerIntent.EXTRA_PROMPT, "Tell me what you did")
+                    try {
+                        speech.launch(intent)
+                    } catch (e: ActivityNotFoundException) {
+                        Toast.makeText(context, "Voice typing is not available on this phone. Type it instead.", Toast.LENGTH_LONG).show()
+                    }
+                }.padding(10.dp),
+            )
+            PaperField(
+                value = draft, onValueChange = { draft = it }, label = "", placeholder = "Message", modifier = Modifier.weight(1f),
+                keyboardOptions = KeyboardOptions.Default,
+            )
+            Box(
+                modifier = Modifier.padding(start = 6.dp).size(44.dp)
+                    .background(if (busy || (draft.isBlank() && photo == null)) p.line else p.ink, Wobble.Small)
+                    .clickable { send() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(painterResource(R.drawable.lc_arrow_up), contentDescription = "Send", tint = p.bg, modifier = Modifier.size(22.dp))
+            }
+        }
+    }
+
+    if (askClear) {
+        PaperDialog(
+            title = "Clear the chat?",
+            onDismiss = { askClear = false },
+            confirmText = "Clear",
+            onConfirm = { vm.clear(); askClear = false },
+            confirmStyle = PaperButtonStyle.Danger,
+        ) {
+            Text("This removes the whole conversation. What it already logged stays.", color = p.ink2)
+        }
+    }
+}
+
+@Composable
+private fun Bubble(text: String, fromUser: Boolean, error: Boolean, photo: Boolean = false) {
+    val p = LocalPaper.current
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = if (fromUser) Arrangement.End else Arrangement.Start) {
+        val shape = Wobble.Card
+        Column(
+            modifier = Modifier
+                .widthIn(max = 310.dp)
+                .then(
+                    if (fromUser) Modifier.background(p.ink, shape)
+                    else Modifier.background(p.surface, shape).border(BorderStroke(1.dp, if (error) p.bad else p.line), shape),
+                )
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            if (photo) Text("📷 Photo", fontSize = 12.sp, color = if (fromUser) p.bg else p.ink2)
+            Text(text, fontSize = 15.sp, color = if (fromUser) p.bg else if (error) p.bad else p.ink)
+        }
+    }
+}
+
+@Composable
+private fun MessageItem(m: ChatMessage, vm: AgentViewModel) {
+    val p = LocalPaper.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Bubble(m.text, m.fromUser, m.error, m.hasPhoto)
+        m.actions.forEach { a -> ActionCard(a, onConfirm = { vm.confirm(m.id, a.id) }, onSkip = { vm.skip(m.id, a.id) }) }
+        val waiting = m.actions.count { it.pending }
+        if (waiting >= 2) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                PaperButton("Confirm all ($waiting)", { vm.confirmAll(m.id) }, Modifier.weight(1f), small = true)
+                PaperButton("Skip all", { vm.skipAll(m.id) }, Modifier.weight(1f), style = PaperButtonStyle.Ghost, small = true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionCard(a: AgentAction, onConfirm: () -> Unit, onSkip: () -> Unit) {
+    val p = LocalPaper.current
+    val red = a.destructive
+    val shape = Wobble.Small
+    val edge = if (red) p.bad else p.pen
+    val faded = a.status == AgentAction.SKIPPED || a.status == AgentAction.REPLACED
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(if (red && a.pending) 2.dp else 1.dp, if (faded) p.line else edge, shape)
+            .background(if (red && a.pending) p.surface2 else p.surface, shape)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            (if (red) "Delete · " else "") + a.summary,
+            fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (faded) p.ink2 else if (red) p.bad else p.ink,
+        )
+        when (a.status) {
+            AgentAction.PENDING -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                PaperButton(if (red) "Delete" else "Confirm", onConfirm, Modifier.weight(1f), style = if (red) PaperButtonStyle.Danger else PaperButtonStyle.Dark, small = true)
+                PaperButton("Skip", onSkip, Modifier.weight(1f), style = PaperButtonStyle.Ghost, small = true)
+            }
+            AgentAction.DONE -> Text("✓ " + a.result, fontSize = 13.sp, color = p.ink2)
+            AgentAction.FAILED -> Text("Could not do it: " + a.result, fontSize = 13.sp, color = p.bad)
+            AgentAction.SKIPPED -> Text("Skipped", fontSize = 13.sp, color = p.ink2)
+            else -> Text("Replaced by your next message", fontSize = 13.sp, color = p.ink2)
+        }
+    }
+}

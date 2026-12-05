@@ -1,0 +1,220 @@
+package com.lifetracker.app.data
+
+import java.util.Locale
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * One thing the assistant wants to do ([tool] with [args]). Nothing runs until you confirm it: [status] starts as pending and
+ * becomes done, skipped, failed or replaced (when you answered with a correction instead).
+ */
+data class AgentAction(
+    val id: String,
+    val tool: String,
+    val args: JSONObject,
+    val summary: String,
+    val status: String = PENDING,
+    val result: String = "",
+) {
+    val destructive: Boolean get() = AgentRules.isDestructive(tool)
+    val pending: Boolean get() = status == PENDING
+
+    companion object {
+        const val PENDING = "pending"
+        const val DONE = "done"
+        const val SKIPPED = "skipped"
+        const val FAILED = "failed"
+        const val REPLACED = "replaced"
+    }
+}
+
+/** One bubble of the chat. */
+data class ChatMessage(
+    val id: String,
+    val fromUser: Boolean,
+    val text: String,
+    val time: Long,
+    val hasPhoto: Boolean = false,
+    val actions: List<AgentAction> = emptyList(),
+    val error: Boolean = false,
+)
+
+/** What the model answered: words for you and the actions it proposes. [dropped] names tools it asked for that do not exist. */
+data class AgentTurn(val reply: String, val actions: List<AgentAction>, val dropped: List<String> = emptyList())
+
+/** The small rules of the assistant, free of Android so they can be tested. */
+object AgentRules {
+    /** Every tool the assistant may propose, with the line the model reads about it. */
+    val TOOLS: List<Pair<String, String>> = listOf(
+        "money_add" to """{kind:"expense"|"income"|"transfer", amount:number, name:text, category:existing category name (a sub-category name is fine), date:"yyyy-MM-dd" (default today), account:account name or "", to_account:for transfers, tags:[text], note:text, person:text}""",
+        "money_edit" to """{ref:entry ref from the list, then only the fields that change: amount, name, category, date, account, tags:[text], note}""",
+        "money_delete" to """{ref:entry ref}""",
+        "money_category_add" to """{name:text, kind:"expense"|"income", parent:main category name or ""}""",
+        "money_account_add" to """{name:text, type:"cash"|"bank"|"card"|"wallet"|"other", balance:number}""",
+        "money_budget_set" to """{category:main expense category name, or "" for the total monthly budget, amount:number}""",
+        "habit_check" to """{habit:habit name, amount:number (optional: default one step), date:"yyyy-MM-dd" (default today)}""",
+        "habit_undo" to """{habit:habit name, date:"yyyy-MM-dd" (default today)}""",
+        "habit_set" to """{habit:habit name, total:number for the day, date:"yyyy-MM-dd" (default today)}""",
+        "water_add" to """{ml:number of millilitres drunk (one glass is the glass size given below); negative takes some back, date:"yyyy-MM-dd" (default today)}""",
+        "habit_create" to """{name:text, kind:"yesno"|"counted"|"avoid", target:number (counted), unit:text (counted), step:number (counted), icon:one emoji, category:text}""",
+        "habit_delete" to """{habit:habit name}""",
+    )
+
+    val TOOL_NAMES: Set<String> get() = TOOLS.map { it.first }.toSet()
+
+    /** A delete asks with a red card. */
+    fun isDestructive(tool: String): Boolean = tool.endsWith("_delete")
+
+    /** Questions, summaries and advice go to the strong model; short "I did X" notes go to the quick one. */
+    fun needsStrong(text: String, hasPhoto: Boolean = false): Boolean {
+        if (hasPhoto) return true
+        val t = text.trim().lowercase(Locale.ROOT)
+        if (t.length > 220) return true
+        if ('?' in t) return true
+        val words = listOf(
+            "how much", "how many", "what ", "why ", "when ", "which ", "summary", "summarise", "summarize", "compare", "advice", "suggest", "should i",
+            "kitna", "kitne", "kya ", "kyu", "kab ", "batao", "bata do", "analy", "review", "trend", "report",
+        )
+        return words.any { it in t }
+    }
+
+    /** The JSON object in the answer, even inside a code fence or with words around it. */
+    fun extractJson(text: String): JSONObject? {
+        val start = text.indexOf('{')
+        val end = text.lastIndexOf('}')
+        if (start !in 0 until end) return null
+        return runCatching { JSONObject(text.substring(start, end + 1)) }.getOrNull()
+    }
+
+    /** Reads the model's answer. A reply that is not JSON at all is shown as plain words with no actions. */
+    fun parse(text: String, newId: () -> String): AgentTurn {
+        val json = extractJson(text) ?: return AgentTurn(text.trim().ifEmpty { "I did not get an answer. Try again." }, emptyList())
+        val reply = json.optString("reply").trim().takeIf { it != "null" }.orEmpty()
+        val list = json.optJSONArray("actions") ?: JSONArray()
+        val actions = ArrayList<AgentAction>()
+        val dropped = ArrayList<String>()
+        for (i in 0 until list.length()) {
+            val o = list.optJSONObject(i) ?: continue
+            val tool = o.optString("tool").trim()
+            if (tool !in TOOL_NAMES) {
+                if (tool.isNotEmpty()) dropped += tool
+                continue
+            }
+            val args = o.optJSONObject("args") ?: JSONObject()
+            val summary = o.optString("summary").trim().takeIf { it.isNotEmpty() && it != "null" } ?: tool
+            actions += AgentAction(newId(), tool, args, summary)
+        }
+        return AgentTurn(reply, actions, dropped)
+    }
+
+    /** The one item of [names] that [wanted] means: same name first, then one that contains it or is contained by it; null when unclear. */
+    fun <T> match(items: List<T>, wanted: String, nameOf: (T) -> String): T? {
+        val w = TrackerMigration.fold(wanted)
+        if (w.isEmpty()) return null
+        items.firstOrNull { TrackerMigration.fold(nameOf(it)) == w }?.let { return it }
+        val near = items.filter {
+            val n = TrackerMigration.fold(nameOf(it))
+            n.isNotEmpty() && (n.contains(w) || w.contains(n))
+        }
+        return near.singleOrNull() ?: near.minByOrNull { nameOf(it).length }
+    }
+
+    /** The entry whose id starts with [ref] (the short code the list shows), or null if none or several do. */
+    fun <T> byRef(items: List<T>, ref: String, idOf: (T) -> String): T? {
+        val r = ref.trim().removePrefix("#").lowercase(Locale.ROOT)
+        if (r.length < 3) return null
+        return items.filter { idOf(it).lowercase(Locale.ROOT).startsWith(r) }.singleOrNull()
+    }
+
+    fun shortRef(id: String): String = id.take(6)
+
+    /** Words for the tool list in the prompt. */
+    fun toolLines(): String = TOOLS.joinToString("\n") { (name, args) -> "- $name $args" }
+
+    /**
+     * The whole prompt: the rules, what the app holds right now ([snapshot]), the talk so far ([history]) and what you just said.
+     * [today] is "2026-12-06", [clock] is "Sun 04:33".
+     */
+    fun prompt(snapshot: String, history: List<ChatMessage>, userText: String, today: String, clock: String, hasPhoto: Boolean): String {
+        val talk = history.takeLast(12).joinToString("\n") { m ->
+            if (m.fromUser) "User: " + m.text.take(600)
+            else buildString {
+                append("Assistant: ").append(m.text.take(600))
+                m.actions.forEach { a ->
+                    append("\n  [").append(
+                        when (a.status) {
+                            AgentAction.DONE -> "done"
+                            AgentAction.SKIPPED -> "user skipped"
+                            AgentAction.FAILED -> "failed: " + a.result
+                            AgentAction.REPLACED -> "not applied, the user corrected it"
+                            else -> "not applied yet"
+                        },
+                    ).append("] ").append(a.summary.take(200))
+                }
+            }
+        }
+        return """
+You are the assistant inside Kairos, a private life tracker app. The user talks to you to log and fix things instead of tapping through screens. Today is $today ($clock, India time).
+
+How to answer: reply with ONE JSON object and nothing else:
+{"reply":"short words for the user","actions":[{"tool":"...","args":{...},"summary":"one line saying what will happen"}]}
+
+Rules:
+- Nothing you propose runs until the user confirms it, so propose the action when the meaning is clear enough; if it is unclear, make your best guess and say in the reply what you assumed so the user can correct you. Ask a question only when you really cannot guess.
+- Reply in the same language the user wrote (English, Hindi, Hinglish...). Names you save (categories, habits, accounts, tags, entry names) are always in English.
+- One user message can need several actions: list them in the order they must run (a new category before the entry that uses it).
+- Use only categories, accounts and habits that exist in the data below, unless you also propose creating them first. Prefer an existing category over a new one.
+- For questions, summaries and advice, answer in "reply" from the data below with an empty actions list. Only use numbers that are in the data; if the data is not enough (it only covers this month and the latest entries), say so.
+- Amounts: plain numbers, no currency symbol. Dates: yyyy-MM-dd. "Yesterday", "last Friday" etc. are worked out from today.
+- A photo may be a bill or receipt: read it and propose the money entries. Food and meals are not supported yet: tell the user to use the Food tab for now.
+- Deleting is allowed but must be an explicit delete action; never delete unless the user asked for it.
+- If the user's last message corrects something under "not applied", propose the corrected action again (the old one is dropped).
+- Keep "reply" to one or two short sentences. "summary" is what the confirm card shows: include the amount, the name and the category or habit.
+
+Tools (args):
+${toolLines()}
+
+What the app holds right now:
+$snapshot
+
+Conversation so far:
+$talk
+
+User now${if (hasPhoto) " (with a photo)" else ""}: $userText
+""".trimIndent()
+    }
+
+    // ---- history file ----
+
+    fun toJson(messages: List<ChatMessage>): String {
+        val arr = JSONArray()
+        messages.forEach { m ->
+            val o = JSONObject().put("id", m.id).put("user", m.fromUser).put("text", m.text).put("time", m.time).put("photo", m.hasPhoto).put("error", m.error)
+            val acts = JSONArray()
+            m.actions.forEach { a ->
+                acts.put(JSONObject().put("id", a.id).put("tool", a.tool).put("args", a.args).put("summary", a.summary).put("status", a.status).put("result", a.result))
+            }
+            if (acts.length() > 0) o.put("actions", acts)
+            arr.put(o)
+        }
+        return JSONObject().put("messages", arr).toString()
+    }
+
+    fun fromJson(text: String): List<ChatMessage> {
+        val root = runCatching { JSONObject(text) }.getOrNull() ?: return emptyList()
+        val arr = root.optJSONArray("messages") ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { i ->
+            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+            val acts = o.optJSONArray("actions")?.let { a ->
+                (0 until a.length()).mapNotNull { j ->
+                    val x = a.optJSONObject(j) ?: return@mapNotNull null
+                    AgentAction(
+                        x.optString("id"), x.optString("tool"), x.optJSONObject("args") ?: JSONObject(), x.optString("summary"),
+                        x.optString("status", AgentAction.PENDING), x.optString("result"),
+                    )
+                }
+            }.orEmpty()
+            ChatMessage(o.optString("id"), o.optBoolean("user"), o.optString("text"), o.optLong("time"), o.optBoolean("photo"), acts, o.optBoolean("error"))
+        }
+    }
+}
