@@ -9,7 +9,8 @@ Every release page shows the sections below that were added since the last relea
 - **Habits and water:** "I drank 2 glasses of water" updates the water habit and Food's water together; it can tick, undo or set a habit for a day, create a habit and delete one (deleted habits can still be restored in Settings).
 - **Money:** add an expense, income or transfer (it picks the category from yours), edit or delete an entry, make a category, an account or a monthly budget. It reads bill photos too. Entries go into the ledger that is open.
 - It answers in the language you write (Hinglish gets Hinglish); names it saves stay in English. It can answer questions and give advice from this month's money, your habits and today's water.
-- The chat is kept on the phone, with a trash button to clear it. Food, Timeline, AniList and Simkl come in the next steps.
+- **Food:** say what you ate ("2 rotis and dal for lunch") or attach a photo of the meal. The assistant hands it to your own food AI (it never guesses calories itself), shows the calories and macros on the card, and logs the meal only after you confirm. It can delete a meal too.
+- The chat is kept on the phone, with a trash button to clear it. Timeline, AniList and Simkl come in the next steps.
 
 ## 💰 Money Stats, like BeeCount
 

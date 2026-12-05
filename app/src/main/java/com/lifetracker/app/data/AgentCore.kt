@@ -58,6 +58,8 @@ object AgentRules {
         "water_add" to """{ml:number of millilitres drunk (one glass is the glass size given below); negative takes some back, date:"yyyy-MM-dd" (default today)}""",
         "habit_create" to """{name:text, kind:"yesno"|"counted"|"avoid", target:number (counted), unit:text (counted), step:number (counted), icon:one emoji, category:text}""",
         "habit_delete" to """{habit:habit name}""",
+        "food_log" to """{text:plain words for what was eaten or drunk, exactly as the user said it (no numbers of your own), photo:true only if the user attached a photo of the meal, meal_type:"breakfast"|"lunch"|"dinner"|"snack" (optional), date:"yyyy-MM-dd" (default today), time:"HH:mm" (default now)}""",
+        "food_delete" to """{ref:meal ref from the meal list}""",
     )
 
     val TOOL_NAMES: Set<String> get() = TOOLS.map { it.first }.toSet()
@@ -166,7 +168,8 @@ Rules:
 - Use only categories, accounts and habits that exist in the data below, unless you also propose creating them first. Prefer an existing category over a new one.
 - For questions, summaries and advice, answer in "reply" from the data below with an empty actions list. Only use numbers that are in the data; if the data is not enough (it only covers this month and the latest entries), say so.
 - Amounts: plain numbers, no currency symbol. Dates: yyyy-MM-dd. "Yesterday", "last Friday" etc. are worked out from today.
-- A photo may be a bill or receipt: read it and propose the money entries. Food and meals are not supported yet: tell the user to use the Food tab for now.
+- A photo may be a bill or receipt: read it and propose the money entries.
+- For anything eaten or drunk use food_log with the user's own words in "text". Never work out calories or amounts yourself and never put numbers in it: the app's food reader does that and shows the numbers on the card. Water is not food: use water_add. If the user attached a photo of a meal, set photo:true.
 - Deleting is allowed but must be an explicit delete action; never delete unless the user asked for it.
 - If the user's last message corrects something under "not applied", propose the corrected action again (the old one is dropped).
 - Keep "reply" to one or two short sentences. "summary" is what the confirm card shows: include the amount, the name and the category or habit.
@@ -216,5 +219,48 @@ User now${if (hasPhoto) " (with a photo)" else ""}: $userText
             }.orEmpty()
             ChatMessage(o.optString("id"), o.optBoolean("user"), o.optString("text"), o.optLong("time"), o.optBoolean("photo"), acts, o.optBoolean("error"))
         }
+    }
+}
+
+/** The food reader's answer, kept inside an action so it can be shown on the card now and saved when you confirm. */
+object AgentFood {
+    fun toJson(f: PhotoFood): JSONObject {
+        val micro = JSONObject()
+        f.micro.forEach { (k, v) -> micro.put(k, v) }
+        return JSONObject()
+            .put("name", f.name).put("grams", f.servingGrams).put("kcal", f.kcal).put("protein", f.protein).put("carbs", f.carbs).put("fat", f.fat)
+            .put("fiber", f.fiber).put("sugar", f.sugar).put("sodium", f.sodiumMg).put("sat", f.sat).put("mono", f.mono).put("poly", f.poly)
+            .put("drink", f.drink).put("micro", micro)
+    }
+
+    fun fromJson(o: JSONObject): PhotoFood? {
+        val name = o.optString("name").trim()
+        val grams = o.optDouble("grams", 0.0)
+        if (name.isEmpty() || grams <= 0.0) return null
+        val micro = LinkedHashMap<String, Double>()
+        o.optJSONObject("micro")?.let { m -> m.keys().forEach { k -> m.optDouble(k, 0.0).takeIf { it > 0 }?.let { micro[k] = it } } }
+        return PhotoFood(
+            name = name, servingGrams = grams, kcal = o.optDouble("kcal", 0.0), protein = o.optDouble("protein", 0.0), carbs = o.optDouble("carbs", 0.0),
+            fat = o.optDouble("fat", 0.0), fiber = o.optDouble("fiber", 0.0), sugar = o.optDouble("sugar", 0.0), sodiumMg = o.optDouble("sodium", 0.0),
+            sat = o.optDouble("sat", 0.0), mono = o.optDouble("mono", 0.0), poly = o.optDouble("poly", 0.0), drink = o.optBoolean("drink"),
+            ingredients = emptyList(), weightGuessed = false, micro = micro,
+        )
+    }
+
+    /** "HH:mm" to a minute of the day, or null when it is not a time. */
+    fun minuteOf(time: String): Int? {
+        val m = Regex("""^\s*(\d{1,2}):(\d{2})\s*$""").find(time) ?: return null
+        val h = m.groupValues[1].toInt()
+        val min = m.groupValues[2].toInt()
+        return if (h in 0..23 && min in 0..59) h * 60 + min else null
+    }
+
+    fun clock(minute: Int): String = "%02d:%02d".format(Locale.ROOT, minute / 60, minute % 60)
+
+    /** The line on the confirm card once the food reader has answered. */
+    fun summary(f: PhotoFood, mealType: String, minute: Int, date: String, today: String): String {
+        fun r(v: Double) = Math.round(v).toString()
+        return "Log ${f.name} · ${r(f.kcal)} kcal · P ${r(f.protein)} g · C ${r(f.carbs)} g · F ${r(f.fat)} g · $mealType ${clock(minute)}" +
+            if (date == today) "" else " ($date)"
     }
 }

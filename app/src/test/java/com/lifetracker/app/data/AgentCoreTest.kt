@@ -109,4 +109,39 @@ class AgentCoreTest {
         assertTrue("2026-12-06" in prompt)
         assertTrue("money_add" in prompt && "habit_delete" in prompt)
     }
+
+    private fun food() = PhotoFood(
+        name = "Roti and dal", servingGrams = 300.0, kcal = 430.0, protein = 14.4, carbs = 70.2, fat = 9.0, fiber = 8.0, sugar = 3.0, sodiumMg = 600.0,
+        sat = 2.0, mono = 3.0, poly = 1.0, drink = false, ingredients = emptyList(), weightGuessed = false, micro = mapOf("iron" to 4.5),
+    )
+
+    @Test fun foodNumbersSurviveTheAction() {
+        val back = AgentFood.fromJson(JSONObject(AgentFood.toJson(food()).toString()))!!
+        assertEquals("Roti and dal", back.name)
+        assertEquals(300.0, back.servingGrams, 1e-9)
+        assertEquals(430.0, back.kcal, 1e-9)
+        assertEquals(4.5, back.micro["iron"]!!, 1e-9)
+        assertNull(AgentFood.fromJson(JSONObject("""{"name":"","grams":100}""")))
+        assertNull(AgentFood.fromJson(JSONObject("""{"name":"Tea"}""")))
+    }
+
+    @Test fun timesAreReadAsMinutes() {
+        assertEquals(8 * 60 + 30, AgentFood.minuteOf("08:30"))
+        assertEquals(0, AgentFood.minuteOf(" 0:00 "))
+        assertNull(AgentFood.minuteOf("24:00"))
+        assertNull(AgentFood.minuteOf("noon"))
+        assertEquals("09:05", AgentFood.clock(9 * 60 + 5))
+    }
+
+    @Test fun theMealCardShowsTheCalories() {
+        val today = AgentFood.summary(food(), "lunch", 13 * 60, "2026-12-06", "2026-12-06")
+        assertEquals("Log Roti and dal · 430 kcal · P 14 g · C 70 g · F 9 g · lunch 13:00", today)
+        assertTrue(AgentFood.summary(food(), "lunch", 13 * 60, "2026-12-05", "2026-12-06").endsWith("(2026-12-05)"))
+    }
+
+    @Test fun foodToolsAreKnownAndMealDeleteIsRed() {
+        assertTrue("food_log" in AgentRules.TOOL_NAMES)
+        assertTrue(AgentRules.isDestructive("food_delete"))
+        assertFalse(AgentRules.isDestructive("food_log"))
+    }
 }

@@ -65,8 +65,11 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                 )
                 val answer = FoodPhotoAi.ask(context, prompt, jpeg, AgentRules.needsStrong(said, photo != null))
                 val turn = AgentRules.parse(answer, ::newId)
-                val reply = turn.reply.ifEmpty { if (turn.actions.isEmpty()) "Done thinking, but I have nothing to do for that." else "Here is what I would do:" }
-                change { it + ChatMessage(newId(), false, reply, System.currentTimeMillis(), actions = turn.actions) }
+                // Meals go to the food reader now, so the card can show the calories before you confirm.
+                val prepared = turn.actions.map { if (it.tool == "food_log") AgentTools.prepareFood(context, it, jpeg) else it }
+                val turn2 = turn.copy(actions = prepared)
+                val reply = turn2.reply.ifEmpty { if (turn2.actions.isEmpty()) "Done thinking, but I have nothing to do for that." else "Here is what I would do:" }
+                change { it + ChatMessage(newId(), false, reply, System.currentTimeMillis(), actions = turn2.actions) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: PhotoAiException) {
