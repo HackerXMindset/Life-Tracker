@@ -42,6 +42,8 @@ internal fun BcMineScreen(
     onCategories: () -> Unit,
     onAccounts: () -> Unit,
     onTags: () -> Unit,
+    budgetLabel: String,
+    onBudget: () -> Unit,
     onStart: () -> Unit,
     onCurrency: () -> Unit,
 ) {
@@ -74,6 +76,8 @@ internal fun BcMineScreen(
                 BcMenuRow(R.drawable.lc_wallet, "Asset Management", "Accounts: cash, banks, cards, wallets", onAccounts)
                 BcMineDivider()
                 BcMenuRow(R.drawable.lc_tag, "Tags", if (tagCount == 0) "No tags yet" else "$tagCount", onTags)
+                BcMineDivider()
+                BcMenuRow(R.drawable.lc_target, "Budget", budgetLabel, onBudget)
             }
             BcMineCard {
                 BcMenuRow(R.drawable.lc_wallet, "Money I started with", startingBalance, onStart)

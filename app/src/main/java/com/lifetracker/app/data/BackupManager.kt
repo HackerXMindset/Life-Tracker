@@ -177,6 +177,7 @@ object BackupManager {
         moneyEntries = db.moneyDao().allEntries(),
         moneyAccounts = db.moneyDao().allAccounts(),
         moneyTags = db.moneyDao().allTags(),
+        moneyBudgets = db.moneyDao().allBudgets(),
         usageSessions = db.usageDao().allSessions(),
         usageApps = db.usageDao().allApps(),
         usageCombos = db.usageDao().allCombos(),
@@ -265,6 +266,10 @@ object BackupManager {
             if (data.version >= 38) {
                 db.moneyDao().deleteAllAccounts()
                 db.moneyDao().upsertAccounts(data.moneyAccounts)
+            }
+            if (data.version >= 40) {
+                db.moneyDao().deleteAllBudgets()
+                db.moneyDao().upsertBudgets(data.moneyBudgets)
             }
             if (data.version >= 39) {
                 db.moneyDao().deleteAllTags()

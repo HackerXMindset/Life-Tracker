@@ -32,6 +32,16 @@ class MoneySettings(context: Context) {
         get() = if (prefs.getInt("categoryColumns", 4) == 5) 5 else 4
         set(value) = prefs.edit { putInt("categoryColumns", if (value == 5) 5 else 4) }
 
+    /** Whether Home shows the budget strip (when a total budget is set). */
+    var showBudgetOnHome: Boolean
+        get() = prefs.getBoolean("showBudgetOnHome", true)
+        set(value) = prefs.edit { putBoolean("showBudgetOnHome", value) }
+
+    /** The day of the month a budget month starts on, 1 to 28. */
+    var monthStartDay: Int
+        get() = prefs.getInt("monthStartDay", 1).coerceIn(1, 28)
+        set(value) = prefs.edit { putInt("monthStartDay", value.coerceIn(1, 28)) }
+
     /** What was searched for lately, newest first. */
     var recentSearches: List<String>
         get() = (prefs.getString("recentSearches", "") ?: "").split('\u001F').filter { it.isNotBlank() }
