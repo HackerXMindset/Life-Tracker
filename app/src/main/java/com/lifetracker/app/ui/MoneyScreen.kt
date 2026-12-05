@@ -95,6 +95,13 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
     val categories by vm.categories.collectAsState()
     val items by vm.items.collectAsState()
     val currency by vm.currency.collectAsState()
+    val ledgerId by vm.ledgerId.collectAsState()
+    val ledgerName by vm.ledgerName.collectAsState()
+    val ledgers by vm.ledgers.collectAsState()
+    val mainLedgerName by vm.mainLedgerName.collectAsState()
+    val mainCurrency by vm.mainCurrency.collectAsState()
+    val mainStart by vm.mainStartingBalance.collectAsState()
+    val everyEntry by vm.everyEntry.collectAsState()
     val accounts by vm.accounts.collectAsState()
     val columns by vm.columns.collectAsState()
     val tags by vm.tags.collectAsState()
@@ -275,6 +282,17 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
                 onCopy = { pickedCategoryId = null; record = Record(it.copy(id = MoneyStats.newId(), date = LocalDate.now().toString()), it.kind, copy = true) },
                 onDelete = { entryToDelete = it },
             )
+            sub == 9 -> BcLedgersScreen(
+                rows = listOf(BcLedgerRow("", mainLedgerName, mainCurrency, mainStart)) + ledgers.map { BcLedgerRow(it.id, it.name, it.currency, it.startBalance) },
+                currentId = ledgerId,
+                entries = everyEntry,
+                defaultCurrency = currency,
+                onBack = { sub = 0 },
+                onOpen = { id -> vm.switchLedger(id); sub = 0; tab = BcTab.Home },
+                onAdd = { n, c, s -> vm.addLedger(n, c, s); sub = 0; tab = BcTab.Home },
+                onEdit = vm::editLedger,
+                onDelete = vm::deleteLedger,
+            )
             sub == 8 -> BcBudgetScreen(
                 overview = budgetOverview,
                 currency = currency,
@@ -312,7 +330,7 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
                 onManageCategories = { sub = 4 },
             )
             tab == BcTab.Assets -> BcAssetsScreen(
-                accounts = accounts, entries = all, currency = currency, onCreate = vm::saveAccount,
+                accounts = accounts, entries = everyEntry, currency = currency, onCreate = vm::saveAccount,
                 onDelete = vm::deleteAccount, usesOf = vm::usesOfAccount,
             )
             tab == BcTab.Mine -> BcMineScreen(
@@ -330,6 +348,8 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
                 onTags = { sub = 5 },
                 budgetLabel = budgetOverview.total?.let { "Left " + budgetMoney(it.remaining, currency) } ?: "Not set",
                 onBudget = { sub = 8 },
+                ledgerLabel = ledgerName,
+                onLedgers = { sub = 9 },
                 onStart = { showStart = true },
                 onCurrency = { showCurrency = true },
             )
@@ -373,6 +393,7 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
                         searching = showSearch,
                         tagColors = tagColors,
                         budget = if (showBudgetOnHome) budgetOverview.total else null,
+                        ledgerName = ledgerName,
                     ),
                     actions = BcHomeActions(
                         onRange = { showRange = true },
@@ -380,6 +401,7 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
                         onSearch = { sub = 6 },
                         onCalendar = { sub = 7 },
                         onBudget = { sub = 8 },
+                        onLedger = { sub = 9 },
                         onPeople = { sub = 3 },
                         onSaved = { sub = 2 },
                         onFilter = { showFilter = true },

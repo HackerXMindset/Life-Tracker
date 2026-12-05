@@ -102,6 +102,18 @@ data class MoneyEntryEntity(
     val tags: String = "",
     /** True when this expense should not count against any budget. */
     val excludeFromBudget: Boolean = false,
+    /** The money book it belongs to ("" = the main book). */
+    val ledgerId: String = "",
+)
+
+/** An extra money book, with its own entries, budget, currency and starting money. The main book is not a row: its id is "". */
+@Entity(tableName = "money_ledgers")
+data class MoneyLedgerEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val currency: String,
+    val startBalance: Double,
+    val sortOrder: Int,
 )
 
 /** A monthly budget. [categoryId] is "" for the one total budget, or a main expense category for a category budget. */
@@ -111,6 +123,8 @@ data class MoneyBudgetEntity(
     val categoryId: String,
     val amount: Double,
     val createdAt: Long,
+    /** The money book this budget is for ("" = the main book). */
+    val ledgerId: String = "",
 )
 
 /** Where money is kept: cash, a bank, a card, a wallet. [type] is one of [MoneyAccountTypes.all]. */
@@ -290,6 +304,33 @@ interface MoneyDao {
 
     @Query("DELETE FROM money_budgets")
     suspend fun deleteAllBudgets()
+
+    @Query("DELETE FROM money_budgets WHERE ledgerId = :ledgerId")
+    suspend fun deleteBudgetsOfLedger(ledgerId: String)
+
+    @Query("DELETE FROM money_entries WHERE ledgerId = :ledgerId")
+    suspend fun deleteEntriesOfLedger(ledgerId: String)
+
+    @Query("SELECT * FROM money_ledgers ORDER BY sortOrder, name")
+    fun observeLedgers(): Flow<List<MoneyLedgerEntity>>
+
+    @Query("SELECT * FROM money_ledgers ORDER BY sortOrder, name")
+    suspend fun allLedgers(): List<MoneyLedgerEntity>
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM money_ledgers")
+    suspend fun maxLedgerOrder(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertLedger(ledger: MoneyLedgerEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertLedgers(ledgers: List<MoneyLedgerEntity>)
+
+    @Query("DELETE FROM money_ledgers WHERE id = :id")
+    suspend fun deleteLedger(id: String)
+
+    @Query("DELETE FROM money_ledgers")
+    suspend fun deleteAllLedgers()
 
     @Query("DELETE FROM money_budgets WHERE categoryId = :categoryId")
     suspend fun deleteBudgetsOfCategory(categoryId: String)

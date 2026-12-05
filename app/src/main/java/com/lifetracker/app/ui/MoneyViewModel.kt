@@ -7,6 +7,7 @@ import com.lifetracker.app.data.AppDatabase
 import com.lifetracker.app.data.MoneyAccountEntity
 import com.lifetracker.app.data.MoneyBudgetEntity
 import com.lifetracker.app.data.MoneyCategories
+import com.lifetracker.app.data.MoneyLedgerEntity
 import com.lifetracker.app.data.MoneyCategoryEntity
 import com.lifetracker.app.data.MoneyEntryEntity
 import com.lifetracker.app.data.MoneyItemEntity
@@ -41,35 +42,111 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
     private val selectedAnchor = MutableStateFlow(LocalDate.now())
     val anchor: StateFlow<LocalDate> = selectedAnchor
 
-    private val currencyFlow = MutableStateFlow(settings.currency)
-    val currency: StateFlow<String> = currencyFlow
-
     private fun <T> share(initial: T, flow: Flow<T>): StateFlow<T> =
         flow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)
+
+    // Money books. "" is the main book; its name, currency and starting money live in the settings, the others in rows.
+    private val ledgerFlow = MutableStateFlow(settings.currentLedger)
+    /** The open money book ("" = the main one). */
+    val ledgerId: StateFlow<String> = ledgerFlow
+    /** The extra money books. */
+    val ledgers: StateFlow<List<MoneyLedgerEntity>> = share(emptyList(), dao.observeLedgers())
+    private val mainNameFlow = MutableStateFlow(settings.mainLedgerName)
+    val mainLedgerName: StateFlow<String> = mainNameFlow
+    private val mainCurrencyFlow = MutableStateFlow(settings.currency)
+    private val mainStartFlow = MutableStateFlow(settings.startingBalance)
+
+    /** The main book's currency (the others have their own). */
+    val mainCurrency: StateFlow<String> = mainCurrencyFlow
+    val mainStartingBalance: StateFlow<Double> = mainStartFlow
+
+    /** The name of the open book. */
+    val ledgerName: StateFlow<String> = share(
+        settings.mainLedgerName,
+        combine(ledgerFlow, ledgers, mainNameFlow) { id, list, main -> if (id.isEmpty()) main else list.firstOrNull { it.id == id }?.name ?: main },
+    )
+
+    /** The currency of the open book. */
+    val currency: StateFlow<String> = share(
+        settings.currency,
+        combine(ledgerFlow, ledgers, mainCurrencyFlow) { id, list, main -> if (id.isEmpty()) main else list.firstOrNull { it.id == id }?.currency ?: main },
+    )
+
+    fun switchLedger(id: String) {
+        settings.currentLedger = id
+        ledgerFlow.value = id
+    }
+
+    /** Makes a new book and opens it. */
+    fun addLedger(name: String, currency: String, start: Double) {
+        viewModelScope.launch {
+            val ledger = MoneyLedgerEntity(MoneyStats.newId(), name.trim().take(24), currency.trim().take(4).ifEmpty { settings.currency }, start, dao.maxLedgerOrder() + 1)
+            dao.upsertLedger(ledger)
+            switchLedger(ledger.id)
+        }
+    }
+
+    /** Renames a book and changes its currency and starting money. [id] "" is the main book. */
+    fun editLedger(id: String, name: String, currency: String, start: Double) {
+        if (id.isEmpty()) {
+            settings.mainLedgerName = name; mainNameFlow.value = settings.mainLedgerName
+            settings.currency = currency; mainCurrencyFlow.value = settings.currency
+            settings.startingBalance = start; mainStartFlow.value = start
+        } else viewModelScope.launch {
+            dao.allLedgers().firstOrNull { it.id == id }?.let {
+                dao.upsertLedger(it.copy(name = name.trim().take(24).ifEmpty { it.name }, currency = currency.trim().take(4).ifEmpty { it.currency }, startBalance = start))
+            }
+        }
+    }
+
+    /** Deletes a book with its entries and budgets. The main book cannot be deleted. */
+    fun deleteLedger(id: String) {
+        if (id.isEmpty()) return
+        viewModelScope.launch {
+            if (ledgerFlow.value == id) switchLedger("")
+            dao.deleteEntriesOfLedger(id)
+            dao.deleteBudgetsOfLedger(id)
+            dao.deleteLedger(id)
+        }
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val entries: StateFlow<List<MoneyEntryEntity>> = share(
         emptyList(),
-        combine(selectedPeriod, selectedAnchor) { p, a -> p to a }.flatMapLatest { (p, a) ->
-            dao.entriesBetween(MoneyViews.start(p, a).toString(), MoneyViews.endExclusive(p, a).toString())
-        },
+        combine(
+            combine(selectedPeriod, selectedAnchor) { p, a -> p to a }.flatMapLatest { (p, a) ->
+                dao.entriesBetween(MoneyViews.start(p, a).toString(), MoneyViews.endExclusive(p, a).toString())
+            },
+            ledgerFlow,
+        ) { list, ledger -> list.filter { it.ledgerId == ledger } },
     )
 
     /** The period just before the one shown, to say whether spending went up or down. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val previousEntries: StateFlow<List<MoneyEntryEntity>> = share(
         emptyList(),
-        combine(selectedPeriod, selectedAnchor) { p, a -> p to MoneyViews.shift(p, a, -1) }.flatMapLatest { (p, a) ->
-            dao.entriesBetween(MoneyViews.start(p, a).toString(), MoneyViews.endExclusive(p, a).toString())
-        },
+        combine(
+            combine(selectedPeriod, selectedAnchor) { p, a -> p to MoneyViews.shift(p, a, -1) }.flatMapLatest { (p, a) ->
+                dao.entriesBetween(MoneyViews.start(p, a).toString(), MoneyViews.endExclusive(p, a).toString())
+            },
+            ledgerFlow,
+        ) { list, ledger -> list.filter { it.ledgerId == ledger } },
     )
 
-    /** Every entry there is, newest first: the Money screen is your whole balance, not one period. */
-    val allEntries: StateFlow<List<MoneyEntryEntity>> = share(emptyList(), dao.observeAllEntries())
+    /** Every entry of every money book, newest first (accounts hold money across books). */
+    val everyEntry: StateFlow<List<MoneyEntryEntity>> = share(emptyList(), dao.observeAllEntries())
 
-    private val startFlow = MutableStateFlow(settings.startingBalance)
-    /** Money you already had before you began logging. */
-    val startingBalance: StateFlow<Double> = startFlow
+    /** Every entry of the open money book, newest first: the Money screen is your whole balance, not one period. */
+    val allEntries: StateFlow<List<MoneyEntryEntity>> = share(
+        emptyList(),
+        combine(dao.observeAllEntries(), ledgerFlow) { list, ledger -> list.filter { it.ledgerId == ledger } },
+    )
+
+    /** Money you already had before you began logging, in the open book. */
+    val startingBalance: StateFlow<Double> = share(
+        settings.startingBalance,
+        combine(ledgerFlow, ledgers, mainStartFlow) { id, list, main -> if (id.isEmpty()) main else list.firstOrNull { it.id == id }?.startBalance ?: 0.0 },
+    )
 
     private val rangeFlow = MutableStateFlow(MoneyRange.parse(settings.rangeMode, settings.rangeFrom, settings.rangeTo))
     /** The stretch of time the Money screen shows. */
@@ -142,18 +219,27 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setStartingBalance(value: Double) {
-        settings.startingBalance = value
-        startFlow.value = value
+        val id = ledgerFlow.value
+        if (id.isEmpty()) {
+            settings.startingBalance = value
+            mainStartFlow.value = value
+        } else viewModelScope.launch { ledgers.value.firstOrNull { it.id == id }?.let { dao.upsertLedger(it.copy(startBalance = value)) } }
     }
 
     fun setCurrency(symbol: String) {
-        settings.currency = symbol
-        currencyFlow.value = settings.currency
+        val id = ledgerFlow.value
+        if (id.isEmpty()) {
+            settings.currency = symbol
+            mainCurrencyFlow.value = settings.currency
+        } else viewModelScope.launch {
+            ledgers.value.firstOrNull { it.id == id }?.let { dao.upsertLedger(it.copy(currency = symbol.trim().take(4).ifEmpty { it.currency })) }
+        }
     }
 
     fun addEntry(entry: MoneyEntryEntity) {
         viewModelScope.launch {
-            dao.upsertEntry(entry)
+            // A new entry goes into the open book; an entry you edit keeps the book it is in.
+            dao.upsertEntry(if (entry.ledgerId.isEmpty() && ledgerFlow.value.isNotEmpty()) entry.copy(ledgerId = ledgerFlow.value) else entry)
             ensureTags(MoneyTags.split(entry.tags))
         }
     }
@@ -175,7 +261,11 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
 
     val tags: StateFlow<List<MoneyTagEntity>> = share(emptyList(), dao.observeTags())
 
-    val budgets: StateFlow<List<MoneyBudgetEntity>> = share(emptyList(), dao.observeBudgets())
+    /** The budgets of the open money book. */
+    val budgets: StateFlow<List<MoneyBudgetEntity>> = share(
+        emptyList(),
+        combine(dao.observeBudgets(), ledgerFlow) { list, ledger -> list.filter { it.ledgerId == ledger } },
+    )
 
     private val showBudgetFlow = MutableStateFlow(settings.showBudgetOnHome)
     val showBudgetOnHome: StateFlow<Boolean> = showBudgetFlow
@@ -192,8 +282,9 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
                 dao.upsertBudget(existing.copy(amount = amount))
             } else {
                 // One total budget, and one per category: a second one replaces the first.
-                dao.allBudgets().filter { it.categoryId == categoryId }.forEach { dao.deleteBudget(it.id) }
-                dao.upsertBudget(MoneyBudgetEntity(MoneyStats.newId(), categoryId, amount, System.currentTimeMillis()))
+                val ledger = ledgerFlow.value
+                dao.allBudgets().filter { it.categoryId == categoryId && it.ledgerId == ledger }.forEach { dao.deleteBudget(it.id) }
+                dao.upsertBudget(MoneyBudgetEntity(MoneyStats.newId(), categoryId, amount, System.currentTimeMillis(), ledger))
             }
         }
     }
@@ -201,7 +292,7 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
     /** Deleting the total budget deletes the category budgets with it, as in BeeCount. */
     fun deleteBudget(budget: MoneyBudgetEntity) {
         viewModelScope.launch {
-            if (budget.categoryId.isEmpty()) dao.deleteAllBudgets() else dao.deleteBudget(budget.id)
+            if (budget.categoryId.isEmpty()) dao.deleteBudgetsOfLedger(budget.ledgerId) else dao.deleteBudget(budget.id)
         }
     }
 
@@ -363,5 +454,6 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
         itemId = item.id,
         source = item.source,
         paidBy = item.paidBy,
+        ledgerId = ledgerFlow.value,
     )
 }

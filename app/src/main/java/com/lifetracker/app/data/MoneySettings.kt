@@ -32,6 +32,16 @@ class MoneySettings(context: Context) {
         get() = if (prefs.getInt("categoryColumns", 4) == 5) 5 else 4
         set(value) = prefs.edit { putInt("categoryColumns", if (value == 5) 5 else 4) }
 
+    /** Which money book is open ("" = the main book). */
+    var currentLedger: String
+        get() = prefs.getString("currentLedger", "") ?: ""
+        set(value) = prefs.edit { putString("currentLedger", value) }
+
+    /** What the main money book is called. */
+    var mainLedgerName: String
+        get() = prefs.getString("mainLedgerName", "Main") ?: "Main"
+        set(value) = prefs.edit { putString("mainLedgerName", value.trim().take(24).ifEmpty { "Main" }) }
+
     /** Whether Home shows the budget strip (when a total budget is set). */
     var showBudgetOnHome: Boolean
         get() = prefs.getBoolean("showBudgetOnHome", true)

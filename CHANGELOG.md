@@ -17,6 +17,12 @@ Every release page shows the sections below that were added since the last relea
 - **Mine.** Time range, People, Saved items and categories, Money I started with and Currency.
 - Stats opens inside the same bar. Still to come: BeeCount's Stats look, calendar, accounts / tags / categories pages and budgets.
 
+## 📒 Money: Ledgers, like BeeCount
+
+- **Ledgers** (the chip at the top of Home's balance card, or Mine → Ledgers): separate money books. Each has its own records, balance, budget, currency and starting money, so a trip or a shop never mixes with everyday money. Tap a ledger to open it; the pencil renames it, changes its currency or starting money, or deletes it (with its records, after asking).
+- Your existing records are in the **Main** ledger. Categories, accounts and tags are shared by all ledgers; Assets adds up an account across ledgers.
+- Records from Gmail, SMS and rules still go to Main. Backup format 41 includes ledgers.
+
 ## 🎯 Money: Budget, like BeeCount
 
 - **Budget page** (Mine → Budget, or Home ⋯ → Budget). One monthly **total budget** shown as a ring with *Used* %, *Remaining*, *Total Budget*, *Used*, days remaining and **Daily available**; plus a budget for each main category (with its sub-categories counted in), the most used first. The ring and bars go amber at 70%, red at 90%. Only your own money counts (what someone else paid does not).
