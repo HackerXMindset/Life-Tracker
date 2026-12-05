@@ -38,6 +38,10 @@ internal fun BcMineScreen(
     onRange: () -> Unit,
     onPeople: () -> Unit,
     onSaved: () -> Unit,
+    tagCount: Int,
+    onCategories: () -> Unit,
+    onAccounts: () -> Unit,
+    onTags: () -> Unit,
     onStart: () -> Unit,
     onCurrency: () -> Unit,
 ) {
@@ -62,12 +66,19 @@ internal fun BcMineScreen(
                 BcMineDivider()
                 BcMenuRow(R.drawable.lc_users, "People", if (peopleCount == 0) "Nobody yet" else "$peopleCount", onPeople)
                 BcMineDivider()
-                BcMenuRow(R.drawable.lc_repeat, "Saved items and categories", "Repeating items, quick buttons and categories", onSaved)
+                BcMenuRow(R.drawable.lc_repeat, "Saved items", "Repeating items and quick buttons", onSaved)
+            }
+            BcMineCard {
+                BcMenuRow(R.drawable.lc_grid_2x2, "Category Management", "Categories and subcategories, in order", onCategories)
+                BcMineDivider()
+                BcMenuRow(R.drawable.lc_wallet, "Asset Management", "Accounts: cash, banks, cards, wallets", onAccounts)
+                BcMineDivider()
+                BcMenuRow(R.drawable.lc_tag, "Tags", if (tagCount == 0) "No tags yet" else "$tagCount", onTags)
             }
             BcMineCard {
                 BcMenuRow(R.drawable.lc_wallet, "Money I started with", startingBalance, onStart)
                 BcMineDivider()
-                BcMenuRow(R.drawable.lc_tag, "Currency", currency, onCurrency)
+                BcMenuRow(R.drawable.lc_landmark, "Currency", currency, onCurrency)
             }
         }
     }

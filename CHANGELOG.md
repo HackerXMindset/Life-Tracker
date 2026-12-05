@@ -22,6 +22,13 @@ Every release page shows the sections below that were added since the last relea
 - **Search page** (the magnifier on Home). A search box over every entry, whatever the time range: notes, categories, amounts, people and tags. While it is empty it lists your **recent searches** (with *Clear search history*). With matches it shows how many there are, the **Expense total** and **Income total**, then the entries by day. **Batch Operations** lets you pick matches and delete them.
 - **Calendar page** (the calendar button on Home, or ⋯ → Calendar). A month, Monday first, with what you spent (−) and earned (+) under each day. Tap a day to see its entries; **Add entry on this day** opens the Add screen on that date. **Today** jumps back.
 
+## 💰 Money: categories, accounts and tags, like BeeCount
+
+- **Category Management** (Mine → Category Management). Expense and Income tabs, one card of main categories, each showing its sub-categories and how many records it holds. Tap a main category to open its sub-categories; the arrow edits it. The grip on the right opens a menu: add a sub-category, move to top / up / down, or move all its records to another category. **Clear unused categories** lists what will go before it deletes anything.
+- **Accounts, tidied.** Assets now groups accounts by kind (cash, bank, card, wallet) in cards you can fold. Tap an account to rename it, change its kind or starting money, **hide** it (history and balance stay, it just can't be picked for new records; it waits under *Hidden accounts* to restore) or **delete** it (its records are kept and stop naming it).
+- **Tags** (Mine → Tags). A grid of your tags with a colour dot and how many records carry each. Add, rename (records follow), recolour from BeeCount's twenty colours, delete, or clear the unused ones. Tap a tag to see its records. Tags you type on the Add screen get a colour automatically, and the colour shows on the rows.
+- Still to come: budgets, ledgers and the light/dark polish.
+
 ## 💰 Money, now like BeeCount
 
 - **A new Add screen, copied from BeeCount.** Tap **Add** on the Money tab: Expense / Income / Transfer at the top, the amount in a card, a grid of categories, a note, account, date and tags row, and a keypad with + − × ÷. Same layout, in the paper colours.

@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.lifetracker.app.data.AppDatabase
 import com.lifetracker.app.data.MoneyAccountEntity
+import com.lifetracker.app.data.MoneyCategories
 import com.lifetracker.app.data.MoneyCategoryEntity
 import com.lifetracker.app.data.MoneyEntryEntity
 import com.lifetracker.app.data.MoneyItemEntity
@@ -12,6 +13,8 @@ import com.lifetracker.app.data.MoneyPoster
 import com.lifetracker.app.data.MoneyRange
 import com.lifetracker.app.data.MoneySettings
 import com.lifetracker.app.data.MoneyStats
+import com.lifetracker.app.data.MoneyTagEntity
+import com.lifetracker.app.data.MoneyTags
 import com.lifetracker.app.data.MoneyViews
 import com.lifetracker.app.data.Period
 import com.lifetracker.app.data.RangeChoice
@@ -148,7 +151,105 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun addEntry(entry: MoneyEntryEntity) {
-        viewModelScope.launch { dao.upsertEntry(entry) }
+        viewModelScope.launch {
+            dao.upsertEntry(entry)
+            ensureTags(MoneyTags.split(entry.tags))
+        }
+    }
+
+    /** Gives every tag name that has no row of its own a row with the next colour. */
+    private suspend fun ensureTags(names: List<String>) {
+        if (names.isEmpty()) return
+        val known = dao.allTags()
+        var order = dao.maxTagOrder()
+        var n = known.size
+        names.forEach { name ->
+            if (known.none { it.name.equals(name, ignoreCase = true) }) {
+                order += 1
+                dao.upsertTag(MoneyTagEntity(name, MoneyTags.colorAt(n), order))
+                n += 1
+            }
+        }
+    }
+
+    val tags: StateFlow<List<MoneyTagEntity>> = share(emptyList(), dao.observeTags())
+
+    /** Saves a tag. [oldName] is set when an existing tag is edited, so entries follow a rename. */
+    fun saveTag(tag: MoneyTagEntity, oldName: String? = null) {
+        viewModelScope.launch {
+            if (oldName == null) {
+                val order = if (tag.sortOrder < 0) dao.maxTagOrder() + 1 else tag.sortOrder
+                dao.upsertTag(tag.copy(sortOrder = order))
+            } else {
+                if (oldName != tag.name) {
+                    dao.deleteTag(oldName)
+                    dao.taggedEntries().forEach { e ->
+                        val renamed = MoneyTags.rename(e.tags, oldName, tag.name)
+                        if (renamed != e.tags) dao.upsertEntry(e.copy(tags = renamed))
+                    }
+                }
+                dao.upsertTag(tag)
+            }
+        }
+    }
+
+    /** Deletes a tag. Entries stay; they just lose the tag. */
+    fun deleteTag(name: String) {
+        viewModelScope.launch {
+            dao.deleteTag(name)
+            dao.taggedEntries().forEach { e ->
+                val stripped = MoneyTags.remove(e.tags, name)
+                if (stripped != e.tags) dao.upsertEntry(e.copy(tags = stripped))
+            }
+        }
+    }
+
+    /** Deletes every tag no entry carries; says how many went. */
+    fun clearUnusedTags(onDone: (Int) -> Unit) {
+        viewModelScope.launch {
+            val used = MoneyTags.counts(dao.taggedEntries()).keys.map { it.lowercase() }.toSet()
+            val unused = dao.allTags().filter { it.name.lowercase() !in used }
+            unused.forEach { dao.deleteTag(it.name) }
+            onDone(unused.size)
+        }
+    }
+
+    /** Deletes an account. Its entries are kept but stop naming it. */
+    fun deleteAccount(account: MoneyAccountEntity) {
+        viewModelScope.launch {
+            dao.clearAccountRef(account.id)
+            dao.clearToAccountRef(account.id)
+            dao.deleteAccount(account.id)
+        }
+    }
+
+    suspend fun usesOfAccount(account: MoneyAccountEntity): Int = dao.usesOfAccount(account.id)
+
+    /** Moves everything filed under one category to another, then leaves the first empty. */
+    fun migrateCategory(from: MoneyCategoryEntity, to: MoneyCategoryEntity, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            dao.migrateEntryCategory(from.id, to.id)
+            dao.migrateItemCategory(from.id, to.id)
+            onDone()
+        }
+    }
+
+    /** Writes a new order for the categories of one kind: [ordered] is the top-level list, sub-categories keep their own order. */
+    fun reorderCategories(ordered: List<MoneyCategoryEntity>) {
+        viewModelScope.launch {
+            ordered.forEachIndexed { index, c -> if (c.sortOrder != index) dao.upsertCategory(c.copy(sortOrder = index)) }
+        }
+    }
+
+    /** Deletes the categories of one kind that nothing uses (and have no used sub-categories); says how many went. */
+    fun clearUnusedCategories(kind: Int, onDone: (Int) -> Unit) {
+        viewModelScope.launch {
+            val all = dao.allCategories().filter { it.kind == kind }
+            val used = all.filter { dao.usesOfCategory(it.id) > 0 }.map { it.id }.toSet()
+            val goes = MoneyCategories.unused(all, used)
+            goes.forEach { dao.liftChildren(it.id); dao.deleteCategory(it.id) }
+            onDone(goes.size)
+        }
     }
 
     /** How many entries and saved items use a category (one that is used can be hidden but not deleted). */

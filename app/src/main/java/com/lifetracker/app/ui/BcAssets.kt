@@ -1,6 +1,18 @@
 package com.lifetracker.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import com.lifetracker.app.R
+import com.lifetracker.app.ui.theme.PaperDialog
+import com.lifetracker.app.ui.theme.PaperField
+import com.lifetracker.app.ui.theme.PaperPill
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,10 +61,20 @@ internal fun BcAssetsScreen(
     entries: List<MoneyEntryEntity>,
     currency: String,
     onCreate: (MoneyAccountEntity) -> Unit,
+    onDelete: (MoneyAccountEntity) -> Unit,
+    usesOf: suspend (MoneyAccountEntity) -> Int,
 ) {
     val p = LocalPaper.current
     var making by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<MoneyAccountEntity?>(null) }
+    var hiding by remember { mutableStateOf<MoneyAccountEntity?>(null) }
+    var deleting by remember { mutableStateOf<MoneyAccountEntity?>(null) }
+    var uses by remember { mutableStateOf<Int?>(null) }
+    var collapsed by rememberSaveable { mutableStateOf(setOf("hidden")) }
+    val editingId = editing?.id
+    LaunchedEffect(editingId) { uses = null; uses = editing?.let { usesOf(it) } }
     val shown = accounts.filter { !it.archived }
+    val hidden = accounts.filter { it.archived }
     val balances = shown.map { it to MoneyStats.accountBalance(it, entries) }
     val assets = balances.filter { it.second > 0 }.sumOf { it.second }
     val debts = balances.filter { it.second < 0 }.sumOf { -it.second }
@@ -112,36 +134,144 @@ internal fun BcAssetsScreen(
                     }
                 }
             } else {
-                item {
-                    Column(modifier = Modifier.fillMaxWidth().clip(BcCardShape).background(p.surface).padding(horizontal = 15.dp, vertical = 4.dp)) {
-                        balances.forEachIndexed { i, (account, balance) ->
-                            if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.06f)))
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                MoneyAccountTypes.all.forEach { type ->
+                    val group = balances.filter { it.first.type == type }
+                    if (group.isNotEmpty()) {
+                        item(key = "g$type") {
+                            BcAccountGroup(
+                                title = MoneyAccountTypes.label(type), count = group.size, open = type !in collapsed,
+                                onToggle = { collapsed = if (type in collapsed) collapsed - type else collapsed + type },
                             ) {
-                                Box(Modifier.size(34.dp).clip(RoundedCornerShape(12.dp)).background(p.surface2), contentAlignment = Alignment.Center) {
-                                    IconGlyph(MoneyAccountTypes.icon(account.type), p.ink, 19.dp, fallback = account.name)
-                                }
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(account.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = p.ink, maxLines = 1)
-                                    Text(MoneyAccountTypes.label(account.type), fontSize = 11.sp, color = p.ink2)
-                                }
-                                Text(
-                                    (if (balance < 0) "−" else "") + MoneyStats.twoDecimals(balance, currency),
-                                    fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = if (balance < 0) p.bad else p.ink,
-                                )
+                                group.forEach { (account, balance) -> BcAccountRow(account, balance, currency) { editing = account } }
                             }
                         }
                     }
                 }
             }
+            if (hidden.isNotEmpty()) {
+                item(key = "ghidden") {
+                    BcAccountGroup(
+                        title = "Hidden accounts", count = hidden.size, open = "hidden" !in collapsed,
+                        onToggle = { collapsed = if ("hidden" in collapsed) collapsed - "hidden" else collapsed + "hidden" },
+                    ) {
+                        hidden.forEach { account -> BcAccountRow(account, MoneyStats.accountBalance(account, entries), currency, dim = true) { editing = account } }
+                    }
+                }
+            }
             item { PaperButton("+ New account", { making = true }, style = PaperButtonStyle.Ghost, small = true) }
             item {
-                Text("Entries with no account are not counted here.", fontSize = 11.sp, color = p.ink2)
+                Text("Entries with no account are not counted here. Tap an account to change, hide or delete it.", fontSize = 11.sp, color = p.ink2)
             }
         }
     }
     if (making) BcNewAccountDialog(count = accounts.size, onCreate = { onCreate(it); making = false }, onDismiss = { making = false })
+
+    editing?.let { account ->
+        BcEditAccountDialog(
+            account = account,
+            uses = uses,
+            onSave = { onCreate(it); editing = null },
+            onHide = { if (account.archived) { onCreate(account.copy(archived = false)); editing = null } else hiding = account },
+            onDelete = { deleting = account },
+            onDismiss = { editing = null },
+        )
+    }
+    hiding?.let { account ->
+        PaperDialog(
+            title = "Hide this account?",
+            onDismiss = { hiding = null },
+            confirmText = "Hide",
+            dismissText = "Keep",
+            onConfirm = { onCreate(account.copy(archived = true)); hiding = null; editing = null },
+        ) {
+            Text("It won't be selectable for new records. Its history and balance are kept, and you can restore it any time.", fontSize = 13.sp, color = p.ink)
+        }
+    }
+    deleting?.let { account ->
+        PaperDialog(
+            title = "Delete \"${account.name}\"?",
+            onDismiss = { deleting = null },
+            confirmText = "Delete",
+            confirmStyle = PaperButtonStyle.Danger,
+            dismissText = "Keep",
+            onConfirm = { onDelete(account); deleting = null; editing = null },
+        ) {
+            val n = uses ?: 0
+            Text(
+                if (n == 0) "No records use this account." else "$n records use this account. They are kept, but will no longer name an account.",
+                fontSize = 13.sp, color = p.ink,
+            )
+        }
+    }
+}
+
+/** One collapsible card: a header with the type and how many accounts it holds, then the accounts. */
+@Composable
+private fun BcAccountGroup(title: String, count: Int, open: Boolean, onToggle: () -> Unit, content: @Composable () -> Unit) {
+    val p = LocalPaper.current
+    Column(modifier = Modifier.fillMaxWidth().clip(BcCardShape).background(p.surface)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onToggle).padding(horizontal = 15.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text("$title  $count", fontSize = 11.sp, color = p.ink2, modifier = Modifier.weight(1f))
+            PaperIcon(if (open) R.drawable.lc_chevron_up else R.drawable.lc_chevron_down, size = 14.dp, tint = p.ink2)
+        }
+        if (open) Column(Modifier.padding(horizontal = 15.dp)) { content() }
+    }
+}
+
+@Composable
+private fun BcAccountRow(account: MoneyAccountEntity, balance: Double, currency: String, dim: Boolean = false, onClick: () -> Unit) {
+    val p = LocalPaper.current
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.size(35.dp).clip(RoundedCornerShape(12.dp)).background(p.surface2), contentAlignment = Alignment.Center) {
+            IconGlyph(MoneyAccountTypes.icon(account.type), if (dim) p.ink2 else p.ink, 19.dp, fallback = account.name)
+        }
+        Text(account.name, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = if (dim) p.ink2 else p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(
+            (if (balance < 0) "−" else "") + MoneyStats.twoDecimals(balance, currency),
+            fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (balance < 0) p.bad else if (dim) p.ink2 else p.ink,
+        )
+    }
+}
+
+/** Change an account's name, kind and starting money; hide or restore it; delete it. */
+@Composable
+private fun BcEditAccountDialog(
+    account: MoneyAccountEntity,
+    uses: Int?,
+    onSave: (MoneyAccountEntity) -> Unit,
+    onHide: () -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var name by remember { mutableStateOf(account.name) }
+    var type by remember { mutableStateOf(account.type) }
+    var start by remember { mutableStateOf(if (account.startBalance == 0.0) "" else java.math.BigDecimal.valueOf(account.startBalance).stripTrailingZeros().toPlainString()) }
+    PaperDialog(
+        title = "Edit account",
+        onDismiss = onDismiss,
+        confirmText = "Save",
+        confirmEnabled = name.isNotBlank(),
+        onConfirm = {
+            onSave(account.copy(name = name.trim(), type = type, startBalance = start.replace(",", "").trim().toDoubleOrNull()?.takeIf { kotlin.math.abs(it) < 1e12 } ?: 0.0))
+        },
+    ) {
+        PaperField(name, { name = it }, "Account Name", singleLine = true)
+        ChipFlow { MoneyAccountTypes.all.forEach { t -> PaperPill(MoneyAccountTypes.label(t), type == t, { type = t }) } }
+        PaperField(
+            start, { start = it }, "Initial Balance", singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PaperButton(if (account.archived) "Restore account" else "Hide", onHide, style = PaperButtonStyle.Ghost, small = true)
+            PaperButton("Delete", onDelete, style = PaperButtonStyle.Danger, small = true, enabled = uses != null)
+        }
+    }
 }

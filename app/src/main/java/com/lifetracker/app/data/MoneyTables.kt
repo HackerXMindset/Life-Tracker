@@ -115,6 +115,14 @@ data class MoneyAccountEntity(
     val startBalance: Double,
 )
 
+/** A tag you made: its name (also how entries refer to it) and a colour. Tags only used on entries have no row until named here. */
+@Entity(tableName = "money_tags")
+data class MoneyTagEntity(
+    @PrimaryKey val name: String,
+    val color: Long,
+    val sortOrder: Int,
+)
+
 object MoneyAccountTypes {
     val all = listOf("cash", "bank", "card", "wallet", "other")
     fun label(type: String): String = when (type) {
@@ -239,6 +247,45 @@ interface MoneyDao {
 
     @Query("SELECT COUNT(*) FROM money_entries WHERE accountId = :id OR toAccountId = :id")
     suspend fun usesOfAccount(id: String): Int
+
+    /** Deleting an account keeps its entries: they just stop naming it. */
+    @Query("UPDATE money_entries SET accountId = '' WHERE accountId = :id")
+    suspend fun clearAccountRef(id: String)
+
+    @Query("UPDATE money_entries SET toAccountId = '' WHERE toAccountId = :id")
+    suspend fun clearToAccountRef(id: String)
+
+    /** Moves every entry and saved item of one category to another. */
+    @Query("UPDATE money_entries SET categoryId = :to WHERE categoryId = :from")
+    suspend fun migrateEntryCategory(from: String, to: String)
+
+    @Query("UPDATE money_items SET categoryId = :to WHERE categoryId = :from")
+    suspend fun migrateItemCategory(from: String, to: String)
+
+    @Query("SELECT * FROM money_tags ORDER BY sortOrder, name")
+    fun observeTags(): Flow<List<MoneyTagEntity>>
+
+    @Query("SELECT * FROM money_tags ORDER BY sortOrder, name")
+    suspend fun allTags(): List<MoneyTagEntity>
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM money_tags")
+    suspend fun maxTagOrder(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertTag(tag: MoneyTagEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertTags(tags: List<MoneyTagEntity>)
+
+    @Query("DELETE FROM money_tags WHERE name = :name")
+    suspend fun deleteTag(name: String)
+
+    @Query("DELETE FROM money_tags")
+    suspend fun deleteAllTags()
+
+    /** Entries that carry any tag, for renaming, deleting and counting tags. */
+    @Query("SELECT * FROM money_entries WHERE tags != ''")
+    suspend fun taggedEntries(): List<MoneyEntryEntity>
 }
 
 /** Starter categories, so adding money works straight away. You can rename, recolour or hide any of them. */
