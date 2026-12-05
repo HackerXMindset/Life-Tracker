@@ -55,6 +55,28 @@ object AgentTools {
         val water = db.foodDao().water(today.toString())?.ml ?: 0
         out.append("WATER today: $water ml of ${FoodSettings.waterGoalMl(context)} ml; one glass = ${FoodSettings.glassMl(context)} ml\n")
 
+        val types = db.activityDao().all().filter { !it.archived }
+        out.append("\nTIMELINE activities: ${types.joinToString(", ") { it.name }}\n")
+        val typeName = db.activityDao().all().associate { it.id to it.name }
+        val logged = db.entryDao().between(today.minusDays(1).toString(), today.toString())
+        out.append("Timeline entries (ref date start-end activity: title):\n")
+        logged.sortedWith(compareByDescending<EntryEntity> { it.date }.thenByDescending { it.startMinute }).take(25).forEach { e ->
+            out.append("#t${e.id} ${e.date} ${AgentFood.clock(e.startMinute)}${e.endMinute?.let { "-" + AgentFood.clock(it) } ?: ""} ${typeName[e.category] ?: e.category}: ${e.title}\n")
+        }
+        val media = runCatching { MediaLog(context).recent() }.getOrDefault(emptyList()).sortedByDescending { it.event.atMs }.take(10)
+        if (media.isNotEmpty()) {
+            out.append("Recently read/watched (from AniList, MyAnimeList, Simkl and others, read only):\n")
+            media.forEach { out.append("- ${it.event.service.label}: ${it.title} (${it.date})\n") }
+        }
+
+        val goal = db.foodDao().allGoals().filter { it.date <= today.toString() }.maxByOrNull { it.date }
+        val meals = db.foodDao().mealsBetweenOnce(today.minusDays(1).toString(), today.toString())
+        val eatenToday = meals.filter { it.date == today.toString() }.sumOf { it.kcal }
+        out.append("FOOD today: ${Math.round(eatenToday)} kcal eaten" + (goal?.let { " of ${Math.round(it.kcal)} kcal goal" } ?: "") + "\n")
+        meals.sortedWith(compareByDescending<MealEntity> { it.date }.thenByDescending { it.minuteOfDay }).take(15).forEach { m ->
+            out.append("#${AgentRules.shortRef(m.id)} ${m.date} ${AgentFood.clock(m.minuteOfDay)} ${m.mealType} ${m.name} ${Math.round(m.kcal)} kcal\n")
+        }
+
         val settings = MoneySettings(context)
         val ledger = settings.currentLedger
         val dao = db.moneyDao()
@@ -122,6 +144,12 @@ object AgentTools {
             "water_add" -> waterAdd(context, a)
             "habit_create" -> habitCreate(context, a)
             "habit_delete" -> habitDelete(context, a)
+            "food_log" -> foodLog(context, a)
+            "food_delete" -> foodDelete(context, a)
+            "timeline_add" -> timelineAdd(context, a)
+            "timeline_edit" -> timelineEdit(context, a)
+            "timeline_delete" -> timelineDelete(context, a)
+            "activity_add" -> activityAdd(context, a)
             else -> throw AgentException("I cannot do \"${action.tool}\" yet.")
         }
     }
@@ -385,5 +413,118 @@ object AgentTools {
         db.planDao().deleteNotesOfHabit(h.id, now)
         HabitSyncState(context).markDeleted(h.id, *noteIds.toTypedArray(), now = now)
         return "Deleted the habit ${h.name} (Settings → Habits brings it back)"
+    }
+
+    // ---- food ----
+
+    /**
+     * Asks the food reader (the same one the Food tab uses) about a meal and returns the action with its numbers filled in, so the card can
+     * show them before you confirm. The assistant never estimates calories itself. A meal that cannot be read comes back as an error message.
+     */
+    suspend fun prepareFood(context: Context, action: AgentAction, jpeg: ByteArray?): AgentAction {
+        val a = action.args
+        val text = a.text("text")
+        val usePhoto = a.optBoolean("photo", false) && jpeg != null
+        if (text.isEmpty() && !usePhoto) return action.copy(status = AgentAction.FAILED, result = "I need to know what you ate.")
+        return try {
+            val food = if (usePhoto) FoodPhotoAi.analyze(context, jpeg!!, text, strong = false) else FoodPhotoAi.analyzeText(context, text, "", strong = false)
+            val today = LocalDate.now().toString()
+            val date = runCatching { LocalDate.parse(a.text("date")) }.getOrNull()?.toString() ?: today
+            val minute = AgentFood.minuteOf(a.text("time")) ?: LocalDateTime.now().let { it.hour * 60 + it.minute }
+            val type = a.text("meal_type").lowercase(Locale.ROOT).takeIf { it in FoodLogic.MEAL_TYPES } ?: FoodLogic.mealTypeFor(minute)
+            val args = JSONObject(a.toString()).put("food", AgentFood.toJson(food)).put("meal_type", type).put("date", date).put("time", AgentFood.clock(minute))
+            action.copy(args = args, summary = AgentFood.summary(food, type, minute, date, today))
+        } catch (e: PhotoAiException) {
+            action.copy(status = AgentAction.FAILED, result = "The food reader could not read it: " + e.message.orEmpty())
+        }
+    }
+
+    private suspend fun foodLog(context: Context, a: JSONObject): String {
+        val food = a.optJSONObject("food")?.let { AgentFood.fromJson(it) } ?: throw AgentException("The food reader has not read this meal yet.")
+        val date = dateOf(a)
+        val minute = AgentFood.minuteOf(a.text("time")) ?: LocalDateTime.now().let { it.hour * 60 + it.minute }
+        val type = a.text("meal_type").lowercase(Locale.ROOT).takeIf { it in FoodLogic.MEAL_TYPES } ?: FoodLogic.mealTypeFor(minute)
+        AppDatabase.get(context).foodDao().upsertMeal(food.toMeal(food.name, type, date.toString(), minute))
+        return "Logged ${food.name} · ${Math.round(food.kcal)} kcal ($type)"
+    }
+
+    private suspend fun foodDelete(context: Context, a: JSONObject): String {
+        val dao = AppDatabase.get(context).foodDao()
+        val ref = a.text("ref")
+        val meal = AgentRules.byRef(dao.allMeals(), ref) { it.id } ?: throw AgentException("I could not find the meal #$ref.")
+        dao.deleteMealById(meal.id)
+        return "Deleted ${meal.name} (${meal.date})"
+    }
+
+    // ---- timeline ----
+
+    private fun minuteArg(a: JSONObject, key: String): Int? {
+        val raw = a.text(key)
+        if (raw.isEmpty()) return null
+        return AgentFood.minuteOf(raw) ?: throw AgentException("\"$raw\" is not a time I can read (use 24-hour, like 14:30).")
+    }
+
+    private suspend fun activityFor(db: AppDatabase, name: String): ActivityTypeEntity {
+        val pool = db.activityDao().all().filter { !it.archived }
+        return AgentRules.match(pool, name) { it.name } ?: AgentRules.match(pool, name) { it.id }
+            ?: throw AgentException("There is no activity called \"$name\".")
+    }
+
+    private suspend fun timelineAdd(context: Context, a: JSONObject): String {
+        val db = AppDatabase.get(context)
+        val type = activityFor(db, a.text("activity"))
+        val date = dateOf(a)
+        val start = minuteArg(a, "start") ?: throw AgentException("I need a start time.")
+        val end = minuteArg(a, "end")
+        if (end != null && end <= start) throw AgentException("The end must be after the start (a stretch cannot cross midnight; split it in two).")
+        val title = a.text("title").ifEmpty { type.name }
+        db.entryDao().insert(EntryEntity(date = date.toString(), startMinute = start, endMinute = end, category = type.id, title = title, note = a.text("note")))
+        return "Added to the Timeline: ${type.name} · $title ${AgentFood.clock(start)}${end?.let { "-" + AgentFood.clock(it) } ?: ""} ($date)"
+    }
+
+    private suspend fun entryOf(db: AppDatabase, a: JSONObject): EntryEntity {
+        val ref = a.text("ref")
+        val id = AgentRules.timelineId(ref) ?: throw AgentException("I could not find the Timeline entry $ref.")
+        return db.entryDao().byId(id) ?: throw AgentException("I could not find the Timeline entry $ref.")
+    }
+
+    private suspend fun timelineEdit(context: Context, a: JSONObject): String {
+        val db = AppDatabase.get(context)
+        val old = entryOf(db, a)
+        var e = old
+        if (a.text("activity").isNotEmpty()) e = e.copy(category = activityFor(db, a.text("activity")).id)
+        if (a.text("title").isNotEmpty()) e = e.copy(title = a.text("title"))
+        if (a.text("date").isNotEmpty()) e = e.copy(date = dateOf(a).toString())
+        minuteArg(a, "start")?.let { e = e.copy(startMinute = it) }
+        minuteArg(a, "end")?.let { e = e.copy(endMinute = it) }
+        if (a.has("note")) e = e.copy(note = a.text("note"))
+        if (e.endMinute != null && e.endMinute!! <= e.startMinute) throw AgentException("The end must be after the start.")
+        if (e == old) throw AgentException("Nothing to change on that Timeline entry.")
+        db.entryDao().update(e)
+        return "Changed the Timeline entry: ${e.title} ${AgentFood.clock(e.startMinute)}${e.endMinute?.let { "-" + AgentFood.clock(it) } ?: ""} (${e.date})"
+    }
+
+    private suspend fun timelineDelete(context: Context, a: JSONObject): String {
+        val db = AppDatabase.get(context)
+        val e = entryOf(db, a)
+        db.entryDao().deleteById(e.id)
+        return "Deleted ${e.title} (${e.date} ${AgentFood.clock(e.startMinute)})"
+    }
+
+    private suspend fun activityAdd(context: Context, a: JSONObject): String {
+        val dao = AppDatabase.get(context).activityDao()
+        val name = a.text("name")
+        if (name.isEmpty()) throw AgentException("The activity needs a name.")
+        val all = dao.all()
+        if (all.any { !it.archived && TrackerMigration.fold(it.name) == TrackerMigration.fold(name) }) throw AgentException("There is already an activity called \"$name\".")
+        val goal = a.number("goal_minutes")?.toInt()?.coerceAtLeast(0) ?: 0
+        val kind = if (a.text("goal") == "at_most") ActivityTypeEntity.GOAL_AT_MOST else ActivityTypeEntity.GOAL_AT_LEAST
+        dao.upsert(
+            ActivityTypeEntity(
+                id = UUID.randomUUID().toString(), name = name, color = MoneyTags.colorAt(all.size), goalMinutes = goal, goalKind = kind,
+                archived = false, sortOrder = dao.maxSortOrder() + 1,
+            ),
+        )
+        return "Added the activity $name" + if (goal > 0) " (goal ${goal} min a day)" else ""
     }
 }
