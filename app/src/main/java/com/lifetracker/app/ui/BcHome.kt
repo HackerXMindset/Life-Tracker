@@ -116,6 +116,7 @@ internal class BcHomeActions(
     val onDelete: (MoneyEntryEntity) -> Unit,
     val onDeleteMany: (List<MoneyEntryEntity>) -> Unit,
     val onMore: () -> Unit,
+    val onCalendar: () -> Unit = {},
 )
 
 /**
@@ -155,6 +156,7 @@ internal fun BcHomeScreen(
                         data = data, batch = batch, selectedCount = selected.size,
                         allSelected = selected.size == data.entries.size && data.entries.isNotEmpty(),
                         onFilter = actions.onFilter,
+                        onCalendar = actions.onCalendar,
                         onBatch = { selected = emptySet(); onBatch(!batch) },
                         onSelectAll = { selected = if (selected.size == data.entries.size) emptySet() else data.entries.map { it.id }.toSet() },
                         onInvert = { selected = data.entries.map { it.id }.toSet() - selected },
@@ -224,6 +226,7 @@ private fun BcHomeHeader(actions: BcHomeActions) {
                 contentAlignment = Alignment.Center,
             ) { PaperIcon(R.drawable.lc_ellipsis, size = 20.dp, tint = p.ink) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.background(p.surface)) {
+                BcMenuItem(R.drawable.lc_calendar_days, "Calendar") { menu = false; actions.onCalendar() }
                 BcMenuItem(R.drawable.lc_calendar_range, "Time range") { menu = false; actions.onRange() }
                 BcMenuItem(R.drawable.lc_users, "People") { menu = false; actions.onPeople() }
                 BcMenuItem(R.drawable.lc_repeat, "Saved items and categories") { menu = false; actions.onSaved() }
@@ -316,6 +319,7 @@ private fun BcStreamHeader(
     selectedCount: Int,
     allSelected: Boolean,
     onFilter: () -> Unit,
+    onCalendar: () -> Unit,
     onBatch: () -> Unit,
     onSelectAll: () -> Unit,
     onInvert: () -> Unit,
@@ -341,6 +345,10 @@ private fun BcStreamHeader(
                 Text("All transactions", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width(8.dp))
                 Text(data.total.toString(), fontSize = 11.sp, color = p.ink2, maxLines = 1, modifier = Modifier.weight(1f))
+                Box(
+                    modifier = Modifier.size(44.dp).clickable(role = Role.Button, onClick = onCalendar),
+                    contentAlignment = Alignment.Center,
+                ) { PaperIcon(R.drawable.lc_calendar_days, size = 17.dp, tint = p.ink) }
                 Box(
                     modifier = Modifier.size(44.dp).clickable(role = Role.Button, onClick = onFilter),
                     contentAlignment = Alignment.Center,
@@ -441,12 +449,12 @@ private fun BcJournal(
 }
 
 @Composable
-private fun BcRowDivider() {
+internal fun BcRowDivider() {
     Box(Modifier.fillMaxWidth().padding(start = 72.dp, end = 16.dp).height(1.dp).background(Color.Black.copy(alpha = 0.06f)))
 }
 
 @Composable
-private fun BcDayHeader(date: String, list: List<MoneyEntryEntity>, currency: String, hidden: Boolean, first: Boolean) {
+internal fun BcDayHeader(date: String, list: List<MoneyEntryEntity>, currency: String, hidden: Boolean, first: Boolean) {
     val p = LocalPaper.current
     val day = runCatching { LocalDate.parse(date) }.getOrNull()
     val totals = MoneyStats.totals(list)
@@ -471,7 +479,7 @@ private fun BcDayHeader(date: String, list: List<MoneyEntryEntity>, currency: St
 /** One entry: an icon box, the category (with the name in brackets), the amount, and a line of small details. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BcEntryRow(
+internal fun BcEntryRow(
     entry: MoneyEntryEntity,
     category: MoneyCategoryEntity,
     accounts: List<MoneyAccountEntity>,

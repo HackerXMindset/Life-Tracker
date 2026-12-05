@@ -84,7 +84,7 @@ private const val PAGE = 60
 private data class Form(val kind: Int, val type: Int)
 
 /** The Add screen: a new entry of [kind], or [entry] being changed. */
-private data class Record(val entry: MoneyEntryEntity?, val kind: Int, val copy: Boolean = false)
+private data class Record(val entry: MoneyEntryEntity?, val kind: Int, val copy: Boolean = false, val date: LocalDate? = null)
 
 @Composable
 fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
@@ -97,6 +97,7 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
     val accounts by vm.accounts.collectAsState()
     val columns by vm.columns.collectAsState()
     val tags by vm.tags.collectAsState()
+    val recentSearches by vm.recentSearches.collectAsState()
 
     var chooser by remember { mutableStateOf(false) }
     var form by remember { mutableStateOf<Form?>(null) }
@@ -242,6 +243,31 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
                 onDelete = vm::deleteTag,
                 onClearUnused = vm::clearUnusedTags,
             )
+            sub == 6 -> BcSearchScreen(
+                entries = all,
+                categories = categories,
+                accounts = accounts,
+                currency = currency,
+                recent = recentSearches,
+                onBack = { sub = 0 },
+                onRemember = vm::rememberSearch,
+                onClearRecent = vm::clearSearches,
+                onEntry = { pickedCategoryId = null; record = Record(it, it.kind) },
+                onCopy = { pickedCategoryId = null; record = Record(it.copy(id = MoneyStats.newId(), date = LocalDate.now().toString()), it.kind, copy = true) },
+                onDelete = { entryToDelete = it },
+                onDeleteMany = { list -> list.forEach(vm::deleteEntry) },
+            )
+            sub == 7 -> BcCalendarScreen(
+                entries = all,
+                categories = categories,
+                accounts = accounts,
+                currency = currency,
+                onBack = { sub = 0 },
+                onAdd = { day -> pickedCategoryId = null; record = Record(null, KIND_EXPENSE, date = day) },
+                onEntry = { pickedCategoryId = null; record = Record(it, it.kind) },
+                onCopy = { pickedCategoryId = null; record = Record(it.copy(id = MoneyStats.newId(), date = LocalDate.now().toString()), it.kind, copy = true) },
+                onDelete = { entryToDelete = it },
+            )
             sub == 3 -> LazyColumn(
                 modifier = Modifier.fillMaxSize().statusBarsPadding(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 40.dp),
@@ -259,9 +285,12 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
                     PersonRow(p, ::money) { person = p.name; query = ""; flag = 0; kindFilter = -1; jump = null; showSearch = false; sub = 0; tab = BcTab.Home }
                 }
             }
-            tab == BcTab.Stats -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                MoneyStatsScreen(onBack = { tab = BcTab.Home }, onShowEntries = { tab = BcTab.Home }, bottomPadding = BcNavClearance + 40.dp)
-            }
+            tab == BcTab.Stats -> MoneyStatsScreen(
+                onBack = { tab = BcTab.Home },
+                onShowEntries = { tab = BcTab.Home },
+                bottomPadding = BcNavClearance + 40.dp,
+                onManageCategories = { sub = 4 },
+            )
             tab == BcTab.Assets -> BcAssetsScreen(
                 accounts = accounts, entries = all, currency = currency, onCreate = vm::saveAccount,
                 onDelete = vm::deleteAccount, usesOf = vm::usesOfAccount,
@@ -325,7 +354,8 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
                     actions = BcHomeActions(
                         onRange = { showRange = true },
                         onStartingBalance = { showStart = true },
-                        onSearch = { showSearch = !showSearch; if (!showSearch) query = "" },
+                        onSearch = { sub = 6 },
+                        onCalendar = { sub = 7 },
                         onPeople = { sub = 3 },
                         onSaved = { sub = 2 },
                         onFilter = { showFilter = true },
@@ -413,6 +443,7 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
             onCreateAccount = vm::saveAccount,
             onColumns = vm::setColumns,
             onCurrency = { showCurrency = true },
+            startDate = r.date,
         )
     }
 

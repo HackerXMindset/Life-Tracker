@@ -201,7 +201,7 @@ fun LifeTrackerApp() {
                         Page.Portions -> PortionsScreen(onBack = back)
                         Page.Lock -> LockSettingsScreen(onBack = back)
                         Page.Recap -> RecapScreen(onBack = back)
-                        Page.MoneyStats -> MoneyStatsScreen(onBack = back, onShowEntries = { page = null; tab = Tab.Money })
+                        Page.MoneyStats -> MoneyStatsScreen(onBack = back, onShowEntries = { page = null; tab = Tab.Money }, insetsHandled = true)
                         Page.Rules -> RulesAndGoalsScreen(onBack = back)
                         Page.Goals -> RulesAndGoalsScreen(onBack = back, startOnGoals = true)
                         Page.Trips -> TripsScreen(onBack = back, onOpenTrip = { openTrip = it }, onOpenReplay = { from, to, title -> replayRange = "$from|$to|$title" })

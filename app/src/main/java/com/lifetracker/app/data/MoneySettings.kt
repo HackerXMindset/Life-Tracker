@@ -32,6 +32,11 @@ class MoneySettings(context: Context) {
         get() = if (prefs.getInt("categoryColumns", 4) == 5) 5 else 4
         set(value) = prefs.edit { putInt("categoryColumns", if (value == 5) 5 else 4) }
 
+    /** What was searched for lately, newest first. */
+    var recentSearches: List<String>
+        get() = (prefs.getString("recentSearches", "") ?: "").split('\u001F').filter { it.isNotBlank() }
+        set(value) = prefs.edit { putString("recentSearches", value.joinToString("\u001F")) }
+
     companion object {
         const val DEFAULT_CURRENCY = "₹"
     }
