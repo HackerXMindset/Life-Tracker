@@ -44,6 +44,8 @@ internal fun BcMineScreen(
     onTags: () -> Unit,
     budgetLabel: String,
     onBudget: () -> Unit,
+    ledgerLabel: String,
+    onLedgers: () -> Unit,
     onStart: () -> Unit,
     onCurrency: () -> Unit,
 ) {
@@ -78,6 +80,8 @@ internal fun BcMineScreen(
                 BcMenuRow(R.drawable.lc_tag, "Tags", if (tagCount == 0) "No tags yet" else "$tagCount", onTags)
                 BcMineDivider()
                 BcMenuRow(R.drawable.lc_target, "Budget", budgetLabel, onBudget)
+                BcMineDivider()
+                BcMenuRow(R.drawable.lc_receipt_text, "Ledgers", ledgerLabel, onLedgers)
             }
             BcMineCard {
                 BcMenuRow(R.drawable.lc_wallet, "Money I started with", startingBalance, onStart)

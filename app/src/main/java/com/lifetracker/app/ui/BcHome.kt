@@ -104,6 +104,8 @@ internal class BcHomeData(
     val tagColors: Map<String, Long> = emptyMap(),
     /** The month's total budget and how it is going, or null when there is none (or it is switched off). */
     val budget: BudgetUsage? = null,
+    /** The name of the open money book. */
+    val ledgerName: String = "",
 )
 
 internal class BcHomeActions(
@@ -121,6 +123,7 @@ internal class BcHomeActions(
     val onMore: () -> Unit,
     val onCalendar: () -> Unit = {},
     val onBudget: () -> Unit = {},
+    val onLedger: () -> Unit = {},
 )
 
 /**
@@ -273,7 +276,17 @@ private fun BcSummaryCard(data: BcHomeData, hidden: Boolean, onEye: () -> Unit, 
                 Text(data.rangeLabel, fontSize = 13.sp, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 PaperIcon(R.drawable.lc_chevron_down, size = 14.dp, tint = p.ink)
             }
-            Text(data.currency, fontSize = 11.sp, color = p.ink2)
+            Row(
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = actions.onLedger).padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text(
+                    (if (data.ledgerName.isEmpty()) "" else data.ledgerName + " · ") + data.currency,
+                    fontSize = 11.sp, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp),
+                )
+                PaperIcon(R.drawable.lc_chevron_down, size = 12.dp, tint = p.ink2)
+            }
         }
         Spacer(Modifier.height(13.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
