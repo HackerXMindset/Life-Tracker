@@ -2,6 +2,11 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 🧠 AI assistant: fewer network errors
+
+- When the assistant (or the food reader) could not get an answer it always said "Could not reach Google", even when Google simply took too long. Now a slow answer says so, a dropped connection is retried once before giving up, the wait for a long answer is 2 minutes instead of 1, and a real connection problem names what happened.
+- The assistant now searches for an entry (a person's name, an amount, a month) instead of asking you for the exact date.
+
 ## 🧠 AI assistant: several chats
 
 - **Start a new chat** with the + in the assistant's header, and switch between chats from the name at the top (tap it to see your chats, open one or delete one). Each chat is separate, so a new one starts clean and the assistant only sees the chat you are in.

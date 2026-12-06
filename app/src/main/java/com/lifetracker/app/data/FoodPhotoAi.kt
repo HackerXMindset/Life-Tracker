@@ -138,7 +138,7 @@ object FoodPhotoAi {
     private val client by lazy {
         OkHttpClient.Builder()
             .connectTimeout(20, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
+            .readTimeout(120, TimeUnit.SECONDS)
             .writeTimeout(60, TimeUnit.SECONDS)
             .build()
     }
@@ -464,11 +464,22 @@ object FoodPhotoAi {
         }
         val delays = longArrayOf(2_000, 5_000)
         var attempt = 0
+        var netRetry = 0
         while (true) {
             val (code, body) = try {
                 client.newCall(request).execute().use { it.code to it.body?.string().orEmpty() }
             } catch (e: IOException) {
-                throw PhotoAiException("Could not reach ${provider.company}. Check the internet and try again.", offline = true)
+                AppLog.e("FoodAi", "Request to ${provider.company} failed: " + e.javaClass.simpleName + " " + e.message)
+                if (e is java.net.SocketTimeoutException) {
+                    throw PhotoAiException("${provider.company} took too long to answer. The bigger model can be slow with a long chat: try again, or send a shorter message.", offline = true)
+                }
+                // A dropped connection often works a moment later, so try once more before giving up.
+                if (netRetry < 1) {
+                    netRetry++
+                    delay(2_000)
+                    continue
+                }
+                throw PhotoAiException("Could not reach ${provider.company} (${e.javaClass.simpleName}). Check the internet and try again.", offline = true)
             }
             when {
                 code in 200..299 -> return parser(answerText(provider, body), fields)
