@@ -67,7 +67,7 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                 var turn = AgentRules.parse(FoodPhotoAi.ask(context, prompt, jpeg, strong), ::newId)
                 if (turn.lookups.isNotEmpty() && turn.actions.isEmpty()) {
                     // It asked to see an older period: fetch the totals and let it answer once more, with the strong model.
-                    val extra = turn.lookups.joinToString("\n\n") { AgentTools.lookup(context, it) }
+                    val extra = turn.lookups.map { AgentTools.lookup(context, it) }.joinToString("\n\n")
                     val again = AgentRules.prompt(AgentTools.snapshot(context), list.value.dropLast(1), shown, LocalDate.now().toString(), clock, photo != null, extra)
                     turn = AgentRules.parse(FoodPhotoAi.ask(context, again, jpeg, true), ::newId)
                 }
