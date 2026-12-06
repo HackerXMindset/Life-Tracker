@@ -162,6 +162,13 @@ object AgentTools {
     suspend fun lookup(context: Context, l: AgentLookup): String {
         val db = AppDatabase.get(context)
         return when (l.what) {
+            "entries" -> {
+                val dao = db.moneyDao()
+                val cats = dao.allCategories().associate { it.id to it.name }
+                val accs = dao.allAccounts().associate { it.id to it.name }
+                val ledger = MoneySettings(context).currentLedger
+                AgentLookups.entriesReport(dao.allEntries().filter { it.ledgerId == ledger }, { cats[it] ?: "?" }, { accs[it] }, l.from, l.to, l.query)
+            }
             "money" -> {
                 val dao = db.moneyDao()
                 val byId = dao.allCategories().associateBy { it.id }

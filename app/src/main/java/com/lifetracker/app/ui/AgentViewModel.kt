@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.lifetracker.app.data.AgentAction
 import com.lifetracker.app.data.AgentHistory
+import com.lifetracker.app.data.AgentLookup
 import com.lifetracker.app.data.AgentRules
 import com.lifetracker.app.data.AgentException
 import com.lifetracker.app.data.AgentTools
@@ -127,7 +128,11 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                 var problems = turn.actions.mapNotNull { a -> AgentTools.validate(context, a)?.let { a to it } }
                 if (problems.isNotEmpty()) {
                     val note = problems.joinToString("\n") { (a, why) -> "- ${a.tool} ${a.args}: $why" }
-                    val fixPrompt = AgentRules.prompt(AgentTools.snapshot(context), messagesOf(chatId).dropLast(1), shown, LocalDate.now().toString(), clock, photo != null, "", note)
+                    // For a money entry it could not find, hand over the last 90 days of entries with their refs.
+                    val entries = if (problems.any { it.first.tool.startsWith("money_") }) {
+                        AgentTools.lookup(context, AgentLookup("entries", LocalDate.now().minusDays(90).toString(), LocalDate.now().toString()))
+                    } else ""
+                    val fixPrompt = AgentRules.prompt(AgentTools.snapshot(context), messagesOf(chatId).dropLast(1), shown, LocalDate.now().toString(), clock, photo != null, entries, note)
                     turn = AgentRules.parse(FoodPhotoAi.ask(context, fixPrompt, jpeg, strong), ::newId)
                     problems = turn.actions.mapNotNull { a -> AgentTools.validate(context, a)?.let { a to it } }
                 }

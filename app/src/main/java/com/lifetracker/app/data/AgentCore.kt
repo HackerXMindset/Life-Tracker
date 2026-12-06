@@ -135,7 +135,7 @@ object AgentRules {
         val asked = json.optJSONArray("lookup") ?: JSONArray()
         val lookups = (0 until asked.length()).mapNotNull { i ->
             val o = asked.optJSONObject(i) ?: return@mapNotNull null
-            AgentLookups.clean(AgentLookup(o.optString("what"), o.optString("from"), o.optString("to")))
+            AgentLookups.clean(AgentLookup(o.optString("what"), o.optString("from"), o.optString("to"), o.optString("query")))
         }.distinct().take(3)
         return AgentTurn(reply, actions, dropped, lookups)
     }
@@ -211,7 +211,7 @@ Rules:
 - AniList, MyAnimeList and Simkl can only be read for now (see "Recently read/watched" below). Never say you updated them; a show or chapter the user tells you about is logged on the Timeline.
 - Deleting is allowed but must be an explicit delete action; never delete unless the user asked for it.
 - If the user's last message corrects something under "not applied", propose the corrected action again (the old one is dropped).
-- If a question is about a period the data below does not cover (it only has this month and the latest entries), do not guess: answer with an empty reply, no actions and a lookup, e.g. {"reply":"","actions":[],"lookup":[{"what":"money"|"timeline"|"food"|"habits","from":"yyyy-MM-dd","to":"yyyy-MM-dd"}]}. You then get that period's totals and answer from them. Ask for at most three lookups, once.
+- If a question is about a period the data below does not cover (it only has this month and the latest entries), do not guess: answer with an empty reply, no actions and a lookup, e.g. {"reply":"","actions":[],"lookup":[{"what":"money"|"timeline"|"food"|"habits"|"entries","from":"yyyy-MM-dd","to":"yyyy-MM-dd","query":"optional words or amount, for entries"}]}. You then get that period's totals and answer from them. Ask for at most three lookups, once. Use "entries" to find an older money entry (with its ref) before you change or delete it.
 - Nothing has happened yet when you reply, so never say it is done ("updated", "logged", "added"): say what you will do or what you propose ("I'll change it to 285"). Use the user's own numbers exactly as they said them; never change or invent an amount, a date or a name.
 - To change or delete an entry, copy its ref (like #a1b2c3) from the lists above. If you cannot tell which entry the user means, or it is not in the lists, do not guess: say so in "reply" and ask, with no action. Never propose an action with an empty ref.
 - Keep "reply" to one or two short sentences. "summary" is what the confirm card shows: include the amount, the name and the category or habit.
