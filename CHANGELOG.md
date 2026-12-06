@@ -2,6 +2,11 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 🧠 AI assistant: backups and older history
+
+- **The chat is now in your backup.** It travels with the rest of the app's settings, so restoring a backup brings the conversation back (restart the app after restoring). A chat from the first version is moved over automatically.
+- **It can look further back.** Ask "how much did I spend on food in October?" or "how many hours did I study last month?" and it asks the app for that period's totals (money, Timeline, food or habits) and answers from them, instead of only seeing this month.
+
 ## 🧠 AI assistant: a chat that logs for you
 
 - **New AI tab** between Money and Stats (switch it off under Features). Tell it what you did, by typing, speaking (the mic) or with a photo, and it proposes what to log. It uses the same key and models as the food reader: the quick model for "I did X", the strong one for questions and summaries.

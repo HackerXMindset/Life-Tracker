@@ -126,6 +126,32 @@ object AgentTools {
         return out.toString().trimEnd()
     }
 
+    /** The totals for one period the assistant asked for. */
+    suspend fun lookup(context: Context, l: AgentLookup): String {
+        val db = AppDatabase.get(context)
+        return when (l.what) {
+            "money" -> {
+                val dao = db.moneyDao()
+                val byId = dao.allCategories().associateBy { it.id }
+                fun main(id: String): String {
+                    val c = byId[id] ?: return "?"
+                    return if (c.parentId.isNotEmpty()) byId[c.parentId]?.name ?: c.name else c.name
+                }
+                val ledger = MoneySettings(context).currentLedger
+                AgentLookups.moneyReport(dao.allEntries().filter { it.ledgerId == ledger }, ::main, l.from, l.to)
+            }
+            "timeline" -> {
+                val names = db.activityDao().all().associate { it.id to it.name }
+                AgentLookups.timelineReport(db.entryDao().between(l.from, l.to), { names[it] ?: it }, l.from, l.to)
+            }
+            "food" -> AgentLookups.foodReport(db.foodDao().mealsBetweenOnce(l.from, l.to), l.from, l.to)
+            else -> {
+                val habits = db.habitDao().allHabits().filter { it.deletedAt == 0L && !it.archived }.map { it.name to it.id }
+                AgentLookups.habitReport(habits, db.habitDao().allCompletions(), l.from, l.to)
+            }
+        }
+    }
+
     // ---- what the assistant does ----
 
     /** Runs one confirmed action and returns a line saying what happened. Throws [AgentException] when it cannot. */

@@ -3,26 +3,36 @@ package com.lifetracker.app.data
 import android.content.Context
 import java.io.File
 
-/** The chat with the assistant, kept in one file on the phone so it is still there tomorrow. The Clear button in the chat empties it. */
+/**
+ * The chat with the assistant, kept on the phone so it is still there tomorrow. It lives in a small settings file ("agent_chat"),
+ * so the one backup takes it along. The Clear button in the chat empties it. A chat saved by the first version (a plain file) is
+ * moved over the first time it is read.
+ */
 object AgentHistory {
-    private const val NAME = "agent_chat.json"
-    private const val KEEP = 300
+    private const val PREFS = "agent_chat"
+    private const val KEY = "messages"
+    private const val OLD_FILE = "agent_chat.json"
+    private const val KEEP = 200
 
-    private fun file(context: Context) = File(context.applicationContext.filesDir, NAME)
+    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun load(context: Context): List<ChatMessage> =
-        runCatching { file(context).takeIf { it.exists() }?.readText()?.let { AgentRules.fromJson(it) } }.getOrNull().orEmpty()
+    fun load(context: Context): List<ChatMessage> {
+        val saved = prefs(context).getString(KEY, null)
+        if (saved != null) return AgentRules.fromJson(saved)
+        val old = File(context.applicationContext.filesDir, OLD_FILE)
+        if (!old.exists()) return emptyList()
+        val messages = runCatching { AgentRules.fromJson(old.readText()) }.getOrDefault(emptyList())
+        if (messages.isNotEmpty()) save(context, messages)
+        runCatching { old.delete() }
+        return messages
+    }
 
     fun save(context: Context, messages: List<ChatMessage>) {
-        runCatching {
-            val f = file(context)
-            val tmp = File(f.parentFile, "$NAME.tmp")
-            tmp.writeText(AgentRules.toJson(messages.takeLast(KEEP)))
-            if (!tmp.renameTo(f)) { f.writeText(tmp.readText()); tmp.delete() }
-        }
+        prefs(context).edit().putString(KEY, AgentRules.toJson(messages.takeLast(KEEP))).apply()
     }
 
     fun clear(context: Context) {
-        runCatching { file(context).delete() }
+        prefs(context).edit().remove(KEY).apply()
+        runCatching { File(context.applicationContext.filesDir, OLD_FILE).delete() }
     }
 }
