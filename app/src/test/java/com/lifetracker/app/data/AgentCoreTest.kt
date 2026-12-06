@@ -191,6 +191,7 @@ class AgentCoreTest {
         val prompt = AgentRules.prompt("x", emptyList(), "q", "2026-12-06", "Sun 10:00", false)
         assertTrue("never say it is done" in prompt)
         assertTrue("empty ref" in prompt)
+        assertTrue("Prefer a lookup" in prompt)
         val fix = AgentRules.prompt("x", emptyList(), "q", "2026-12-06", "Sun 10:00", false, "", "- money_edit {}: no entry")
         assertTrue("Problems with your last answer" in fix && "no entry" in fix)
         assertFalse("Problems with your last answer" in prompt)
