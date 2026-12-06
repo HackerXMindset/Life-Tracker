@@ -79,4 +79,20 @@ class AgentLookupsTest {
         assertTrue("do not ask for another lookup" in prompt && "no entries" in prompt)
         assertTrue("lookup" in AgentRules.prompt("x", emptyList(), "q", "2026-12-06", "Sun 10:00", false))
     }
+
+    @Test fun entriesComeWithRefsAndCanBeSearched() {
+        val rows = listOf(
+            money("2026-11-20", KIND_EXPENSE, "m", "Missing money", 500.0),
+            money("2026-11-21", KIND_EXPENSE, "f", "Lunch", 120.0),
+            money("2026-08-01", KIND_EXPENSE, "f", "Old lunch", 90.0),
+        )
+        val all = AgentLookups.entriesReport(rows, { if (it == "m") "Other" else "Food" }, { null }, "2026-10-01", "2026-12-06", "")
+        assertTrue(all, "2 found" in all && "Old lunch" !in all)
+        val hit = AgentLookups.entriesReport(rows, { "Other" }, { null }, "2026-10-01", "2026-12-06", "missing")
+        assertTrue(hit, "500 Missing money [Other]" in hit && "Lunch" !in hit && hit.contains("#"))
+        val byAmount = AgentLookups.entriesReport(rows, { "Food" }, { null }, "2026-10-01", "2026-12-06", "120")
+        assertTrue(byAmount, "Lunch" in byAmount && "Missing" !in byAmount)
+        assertTrue("none" in AgentLookups.entriesReport(rows, { "x" }, { null }, "2026-10-01", "2026-12-06", "zzz"))
+        assertEquals("missing", AgentLookups.clean(AgentLookup("entries", "2026-10-01", "2026-12-06", " missing "))!!.query)
+    }
 }

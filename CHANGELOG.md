@@ -2,6 +2,12 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 🧠 AI assistant: several chats
+
+- **Start a new chat** with the + in the assistant's header, and switch between chats from the name at the top (tap it to see your chats, open one or delete one). Each chat is separate, so a new one starts clean and the assistant only sees the chat you are in.
+- **Fixes from real use:** the assistant's header no longer fills the top of the screen (the chat name is one short line). Before a card is shown, the app checks that what it names exists (the entry, meal, habit, category or account); if not, the assistant gets one chance to fix it, and a card that still fails says why instead of a bare "could not find the entry #". It no longer says "updated" before you confirm, and it must keep your numbers exactly as you said them. A card with no summary is now described from its details. **Editing older money entries now works:** the assistant can search your entries (by name, note, category, amount or dates, up to a few months back) to get the right reference before it changes or deletes one; before, it only saw the latest 25 and sent an empty reference.
+- Chats are named from the first thing you say, kept newest first, and go into your backup. Cards still waiting for a yes in a chat you leave are dropped, since your data may have changed by the time you come back. The trash icon empties just the open chat.
+
 ## 🧠 AI assistant: backups and older history
 
 - **The chat is now in your backup.** It travels with the rest of the app's settings, so restoring a backup brings the conversation back (restart the app after restoring). A chat from the first version is moved over automatically.

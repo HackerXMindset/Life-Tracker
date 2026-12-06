@@ -35,7 +35,7 @@ class AgentCoreTest {
 
     @Test fun missingSummaryFallsBackToTheToolName() {
         val turn = AgentRules.parse("""{"reply":"","actions":[{"tool":"habit_undo","args":{"habit":"Water"}}]}""", ::id)
-        assertEquals("habit_undo", turn.actions.single().summary)
+        assertEquals("Undo a habit check: habit Water", turn.actions.single().summary)
     }
 
     @Test fun onlyDeletesAreRed() {
@@ -164,5 +164,35 @@ class AgentCoreTest {
         val prompt = AgentRules.prompt("x", emptyList(), "hi", "2026-12-06", "Sun 04:33", false)
         assertTrue("read" in prompt && "Simkl" in prompt)
         assertTrue("timeline_add" in prompt)
+    }
+
+    @Test fun aChatIsNamedFromItsFirstMessage() {
+        assertEquals("spent 200 on tea", AgentRules.titleFor("  spent 200 on   tea "))
+        assertEquals("New chat", AgentRules.titleFor("(photo)"))
+        assertEquals("New chat", AgentRules.titleFor("   "))
+        val long = AgentRules.titleFor("how much did I spend on food and travel in October compared with September")
+        assertTrue(long.length <= 32 && long.endsWith("…"))
+    }
+
+    @Test fun theChatListSurvivesTheFile() {
+        val chats = listOf(ChatInfo("a", "Tea", 5L), ChatInfo("b", "New chat", 9L))
+        assertEquals(chats, AgentRules.chatsFromJson(AgentRules.chatsToJson(chats)))
+        assertTrue(AgentRules.chatsFromJson("nope").isEmpty())
+    }
+
+    @Test fun aCardWithoutASummaryIsDescribedFromItsArguments() {
+        val turn = AgentRules.parse("""{"reply":"ok","actions":[{"tool":"money_edit","args":{"ref":"","amount":285}}]}""", ::id)
+        assertEquals("Change a money entry: amount 285", turn.actions.single().summary)
+        assertEquals("Delete a habit", AgentRules.describe("habit_delete", JSONObject()))
+        assertEquals("mystery", AgentRules.describe("mystery", JSONObject()))
+    }
+
+    @Test fun thePromptForbidsClaimingDoneAndGuessingRefs() {
+        val prompt = AgentRules.prompt("x", emptyList(), "q", "2026-12-06", "Sun 10:00", false)
+        assertTrue("never say it is done" in prompt)
+        assertTrue("empty ref" in prompt)
+        val fix = AgentRules.prompt("x", emptyList(), "q", "2026-12-06", "Sun 10:00", false, "", "- money_edit {}: no entry")
+        assertTrue("Problems with your last answer" in fix && "no entry" in fix)
+        assertFalse("Problems with your last answer" in prompt)
     }
 }
