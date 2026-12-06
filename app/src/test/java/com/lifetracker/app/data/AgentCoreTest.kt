@@ -196,4 +196,26 @@ class AgentCoreTest {
         assertTrue("Problems with your last answer" in fix && "no entry" in fix)
         assertFalse("Problems with your last answer" in prompt)
     }
+
+    @Test fun everyToolHasACardLabel() {
+        AgentRules.TOOL_NAMES.forEach { tool ->
+            assertTrue("$tool has no label", AgentRules.describe(tool, JSONObject()) != tool)
+        }
+    }
+
+    @Test fun moneyManagementDeletesAreRed() {
+        listOf(
+            "money_person_delete", "money_ledger_delete", "money_account_delete", "money_category_delete", "money_category_unused_delete",
+            "money_tag_delete", "money_tag_unused_delete", "money_budget_delete", "money_item_delete",
+        ).forEach { assertTrue("$it should be red", AgentRules.isDestructive(it)) }
+        listOf("money_person_add", "money_ledger_add", "money_ledger_switch", "money_category_merge", "money_item_log", "money_settings")
+            .forEach { assertFalse("$it should not be red", AgentRules.isDestructive(it)) }
+    }
+
+    @Test fun readsAPersonAndALedgerAction() {
+        val text = """{"reply":"ok","actions":[{"tool":"money_person_add","args":{"name":"Haris"},"summary":"Add person Haris"},{"tool":"money_ledger_add","args":{"name":"Trip"}}]}"""
+        val turn = AgentRules.parse(text, ::id)
+        assertEquals(listOf("money_person_add", "money_ledger_add"), turn.actions.map { it.tool })
+        assertEquals("Make a money book: name Trip", turn.actions[1].summary)
+    }
 }

@@ -15,16 +15,7 @@ class AgentException(message: String) : Exception(message)
  * screens (checks through [HabitTicks], entries into the open money book), so the app treats them like anything you tapped.
  */
 object AgentTools {
-    private fun num(n: Double): String = if (n == Math.rint(n) && Math.abs(n) < 1e9) n.toLong().toString() else String.format(Locale.ROOT, "%.2f", n)
-
-    private fun JSONObject.text(key: String): String = if (isNull(key)) "" else optString(key).trim().takeIf { it != "null" }.orEmpty()
-
-    private fun JSONObject.number(key: String): Double? = if (!has(key) || isNull(key)) null else optDouble(key, Double.NaN).takeIf { it.isFinite() }
-
-    private fun JSONObject.list(key: String): List<String> {
-        val arr = optJSONArray(key) ?: return text(key).split(',').map { it.trim() }.filter { it.isNotEmpty() }
-        return (0 until arr.length()).map { arr.optString(it).trim() }.filter { it.isNotEmpty() }
-    }
+    private fun num(n: Double): String = agentNum(n)
 
     private fun dateOf(args: JSONObject, key: String = "date"): LocalDate {
         val raw = args.text(key)
@@ -121,8 +112,13 @@ object AgentTools {
             if (e.kind != KIND_TRANSFER) out.append(" [${byId[e.categoryId]?.name ?: "?"}]")
             accName[e.accountId]?.let { out.append(" {$it}") }
             if (e.tags.isNotBlank()) out.append(" tags:${e.tags}")
+            if (e.person.isNotBlank()) out.append(" person:${e.person}")
+            if (e.source == SOURCE_OTHER) out.append(" paid by ${e.paidBy.ifBlank { "someone else" }}")
+            else if (e.source == SOURCE_UNSURE) out.append(" source unsure")
+            if (e.excludeFromBudget) out.append(" not in budget")
             out.append('\n')
         }
+        out.append(AgentMoney.snapshot(context))
         return out.toString().trimEnd()
     }
 
@@ -151,7 +147,7 @@ object AgentTools {
                     null
                 }
                 "timeline_add" -> { activityFor(db, a.text("activity")); null }
-                else -> null
+                else -> AgentMoney.validate(context, action.tool, a)
             }
         } catch (e: AgentException) {
             e.message
@@ -215,7 +211,7 @@ object AgentTools {
             "timeline_edit" -> timelineEdit(context, a)
             "timeline_delete" -> timelineDelete(context, a)
             "activity_add" -> activityAdd(context, a)
-            else -> throw AgentException("I cannot do \"${action.tool}\" yet.")
+            else -> AgentMoney.run(context, action.tool, a) ?: throw AgentException("I cannot do \"${action.tool}\" yet.")
         }
     }
 
@@ -225,6 +221,13 @@ object AgentTools {
         "income" -> KIND_INCOME
         "transfer" -> KIND_TRANSFER
         else -> KIND_EXPENSE
+    }
+
+    private fun sourceOf(a: JSONObject, fallback: Int): Int = when (a.text("source").lowercase(Locale.ROOT)) {
+        "mine", "my" -> SOURCE_MINE
+        "other", "someone" -> SOURCE_OTHER
+        "unsure" -> SOURCE_UNSURE
+        else -> fallback
     }
 
     private suspend fun categoryFor(dao: MoneyDao, kind: Int, name: String): MoneyCategoryEntity {
@@ -265,10 +268,13 @@ object AgentTools {
         if (kind == KIND_TRANSFER && (account.isEmpty() || to.isEmpty())) throw AgentException("A transfer needs both accounts.")
         val tags = a.list("tags")
         val name = a.text("name").ifEmpty { category?.name ?: "Transfer" }
+        val source = if (kind == KIND_EXPENSE) sourceOf(a, SOURCE_MINE) else SOURCE_MINE
         val entry = MoneyEntryEntity(
             id = UUID.randomUUID().toString(), date = date.toString(), kind = kind, categoryId = category?.id.orEmpty(), name = name,
-            amount = amount, note = a.text("note"), itemId = "", person = a.text("person"), accountId = account, toAccountId = to,
-            tags = tags.joinToString(","), ledgerId = MoneySettings(context).currentLedger,
+            amount = amount, note = a.text("note"), itemId = "", source = source, paidBy = if (source == SOURCE_OTHER) a.text("paid_by") else "",
+            person = if (kind != KIND_TRANSFER && source == SOURCE_MINE) a.text("person") else "", accountId = account, toAccountId = to,
+            tags = tags.joinToString(","), excludeFromBudget = kind == KIND_EXPENSE && a.flag("exclude_from_budget") == true,
+            ledgerId = MoneySettings(context).currentLedger,
         )
         dao.upsertEntry(entry)
         ensureTags(dao, tags)
@@ -297,6 +303,23 @@ object AgentTools {
             e = e.copy(tags = tags.joinToString(","))
             ensureTags(dao, tags)
         }
+        if (a.text("kind").isNotEmpty() && old.kind != KIND_TRANSFER) {
+            val kind = if (kindOf(a.text("kind")) == KIND_INCOME) KIND_INCOME else KIND_EXPENSE
+            if (kind != old.kind) {
+                if (a.text("category").isEmpty()) throw AgentException("Changing between spending and income needs a new category too.")
+                e = e.copy(kind = kind, categoryId = categoryFor(dao, kind, a.text("category")).id)
+                if (kind == KIND_INCOME) e = e.copy(source = SOURCE_MINE, paidBy = "", excludeFromBudget = false)
+            }
+        }
+        if (e.kind == KIND_TRANSFER && a.has("to_account")) e = e.copy(toAccountId = accountFor(dao, a.text("to_account")))
+        if (e.kind == KIND_EXPENSE && (a.text("source").isNotEmpty() || a.has("paid_by"))) {
+            val source = sourceOf(a, e.source)
+            e = e.copy(source = source, paidBy = if (source == SOURCE_OTHER) (if (a.has("paid_by")) a.text("paid_by") else e.paidBy) else "")
+        }
+        if (a.has("person") && e.kind != KIND_TRANSFER) e = e.copy(person = a.text("person"))
+        // As on the Money screen, a person is only kept when the money was yours (an expense paid by someone else has none).
+        if (e.kind == KIND_EXPENSE && e.source != SOURCE_MINE) e = e.copy(person = "")
+        if (e.kind == KIND_EXPENSE) a.flag("exclude_from_budget")?.let { e = e.copy(excludeFromBudget = it) }
         if (e == old) throw AgentException("Nothing to change on #${AgentRules.shortRef(old.id)}.")
         dao.upsertEntry(e)
         return "Changed #${AgentRules.shortRef(e.id)}: ${e.name} ${num(e.amount)} on ${e.date}"

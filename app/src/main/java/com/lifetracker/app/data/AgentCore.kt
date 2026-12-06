@@ -49,12 +49,37 @@ data class AgentTurn(val reply: String, val actions: List<AgentAction>, val drop
 object AgentRules {
     /** Every tool the assistant may propose, with the line the model reads about it. */
     val TOOLS: List<Pair<String, String>> = listOf(
-        "money_add" to """{kind:"expense"|"income"|"transfer", amount:number, name:text, category:existing category name (a sub-category name is fine), date:"yyyy-MM-dd" (default today), account:account name or "", to_account:for transfers, tags:[text], note:text, person:text}""",
-        "money_edit" to """{ref:entry ref from the list, then only the fields that change: amount, name, category, date, account, tags:[text], note}""",
+        "money_add" to """{kind:"expense"|"income"|"transfer", amount:number, name:text, category:existing category name (a sub-category name is fine), date:"yyyy-MM-dd" (default today), account:account name or "", to_account:for transfers, tags:[text], note:text, person:text (who it came from, or whose money it was spent from), source:"mine"|"other"|"unsure" (expenses: whose money paid; "other" with paid_by:name), exclude_from_budget:true|false}""",
+        "money_edit" to """{ref:entry ref from the list, then only the fields that change: amount, name, kind:"expense"|"income" (needs category too), category, date, account, to_account (transfers), tags:[text], note, person, source, paid_by, exclude_from_budget}""",
         "money_delete" to """{ref:entry ref}""",
         "money_category_add" to """{name:text, kind:"expense"|"income", parent:main category name or ""}""",
         "money_account_add" to """{name:text, type:"cash"|"bank"|"card"|"wallet"|"other", balance:number}""",
         "money_budget_set" to """{category:main expense category name, or "" for the total monthly budget, amount:number}""",
+        "money_person_add" to """{name:text} (a person to attach to entries; they then appear in the People tab)""",
+        "money_person_rename" to """{person:existing person name, name:new name} (renames them on every entry)""",
+        "money_person_delete" to """{person:existing person name} (their entries stay, with no person)""",
+        "money_ledger_add" to """{name:text, currency:symbol (optional), balance:starting money (optional)} (a new money book; it is opened)""",
+        "money_ledger_edit" to """{ledger:book name or "main", then only what changes: name, currency, balance (starting money)}""",
+        "money_ledger_delete" to """{ledger:book name} (deletes the book with ALL its entries and budgets; the main book cannot be deleted)""",
+        "money_ledger_switch" to """{ledger:book name or "main"} (opens that book; later entries go into it)""",
+        "money_account_edit" to """{account:account name, then only what changes: name, type:"cash"|"bank"|"card"|"wallet"|"other", balance (starting money), hidden:true|false}""",
+        "money_account_delete" to """{account:account name} (its entries stay, with no account)""",
+        "money_category_edit" to """{category:category name, kind:"expense"|"income", then only what changes: name, parent:main category name or "" for top level, hidden:true|false}""",
+        "money_category_delete" to """{category:category name, kind:"expense"|"income"} (one that entries use is hidden instead)""",
+        "money_category_merge" to """{from:category name, to:category name, kind:"expense"|"income"} (moves every entry and saved item from one to the other)""",
+        "money_category_unused_delete" to """{kind:"expense"|"income"} (deletes every category nothing uses)""",
+        "money_category_reorder" to """{kind:"expense"|"income", order:[main category names, first to last]}""",
+        "money_tag_add" to """{name:text}""",
+        "money_tag_edit" to """{tag:tag name, name:new name} (renames it on every entry)""",
+        "money_tag_delete" to """{tag:tag name} (entries keep their money, without the tag)""",
+        "money_tag_unused_delete" to """{} (deletes every tag no entry carries)""",
+        "money_budget_delete" to """{category:main expense category name, or "" for the total budget (this also removes the category budgets)}""",
+        "money_item_add" to """{name:text, type:"monthly"|"often", kind:"expense"|"income", category:existing category, amount:number, charge_day:1-31 (monthly), start:"yyyy-MM-dd" (monthly, default today), end:"yyyy-MM-dd" (optional), source:"mine"|"other"|"unsure", paid_by:name, log_now:true|false (often)}""",
+        "money_item_edit" to """{item:saved item name, then only what changes: name, amount, kind, category, charge_day, start, end, source, paid_by}""",
+        "money_item_archive" to """{item:saved item name, hidden:true|false (default true)}""",
+        "money_item_log" to """{item:name of an "often" item, amount:number (optional, default its saved amount)} (logs it for today)""",
+        "money_item_delete" to """{item:saved item name}""",
+        "money_settings" to """{currency:symbol and starting_balance:number (both for the open book), month_start_day:1-28, columns:4|5, show_budget_on_home:true|false} (only the ones that change)""",
         "habit_check" to """{habit:habit name, amount:number (optional: default one step), date:"yyyy-MM-dd" (default today)}""",
         "habit_undo" to """{habit:habit name, date:"yyyy-MM-dd" (default today)}""",
         "habit_set" to """{habit:habit name, total:number for the day, date:"yyyy-MM-dd" (default today)}""",
@@ -74,6 +99,15 @@ object AgentRules {
     private val LABELS = mapOf(
         "money_add" to "Add a money entry", "money_edit" to "Change a money entry", "money_delete" to "Delete a money entry",
         "money_category_add" to "Add a money category", "money_account_add" to "Add an account", "money_budget_set" to "Set a budget",
+        "money_person_add" to "Add a person", "money_person_rename" to "Rename a person", "money_person_delete" to "Remove a person",
+        "money_ledger_add" to "Make a money book", "money_ledger_edit" to "Change a money book", "money_ledger_delete" to "Delete a money book",
+        "money_ledger_switch" to "Open a money book", "money_account_edit" to "Change an account", "money_account_delete" to "Delete an account",
+        "money_category_edit" to "Change a money category", "money_category_delete" to "Delete a money category",
+        "money_category_merge" to "Merge two money categories", "money_category_unused_delete" to "Delete unused categories",
+        "money_category_reorder" to "Reorder categories", "money_tag_add" to "Add a tag", "money_tag_edit" to "Rename a tag",
+        "money_tag_delete" to "Delete a tag", "money_tag_unused_delete" to "Delete unused tags", "money_budget_delete" to "Delete a budget",
+        "money_item_add" to "Save a monthly or often item", "money_item_edit" to "Change a saved item", "money_item_archive" to "Hide or show a saved item",
+        "money_item_log" to "Log a saved item", "money_item_delete" to "Delete a saved item", "money_settings" to "Change Money settings",
         "habit_check" to "Tick a habit", "habit_undo" to "Undo a habit check", "habit_set" to "Set a habit's total", "water_add" to "Add water",
         "habit_create" to "Create a habit", "habit_delete" to "Delete a habit", "food_log" to "Log a meal", "food_delete" to "Delete a meal",
         "timeline_add" to "Add to the Timeline", "timeline_edit" to "Change a Timeline entry", "timeline_delete" to "Delete a Timeline entry",
@@ -209,7 +243,9 @@ Rules:
 - For anything eaten or drunk use food_log with the user's own words in "text". Never work out calories or amounts yourself and never put numbers in it: the app's food reader does that and shows the numbers on the card. Water is not food: use water_add. If the user attached a photo of a meal, set photo:true.
 - Something the user did for a stretch of time (studying, a show, reading, the gym, a nap) goes on the Timeline with timeline_add: work out start and end in 24-hour time from what they said ("from 2 to 4" in the afternoon is 14:00 to 16:00; "for an hour, just now" ends now). Leave out "end" for a single moment. Use an existing activity name.
 - AniList, MyAnimeList and Simkl can only be read for now (see "Recently read/watched" below). Never say you updated them; a show or chapter the user tells you about is logged on the Timeline.
-- Deleting is allowed but must be an explicit delete action; never delete unless the user asked for it.
+- Deleting is allowed but must be an explicit delete action; never delete unless the user asked for it. A money book delete removes all its entries: say so in the summary.
+- You can do everything the Money tab can: entries (with person, who paid, accounts, transfers, tags, budget exclusion), people, money books, accounts, categories and sub-categories (add, rename, move, hide, merge, delete, reorder), tags, budgets, saved monthly/often items and the Money settings. Use the matching tool; use only names from the data below, or create them first in the same answer.
+- A person is whoever is named on entries or added with money_person_add. "Create X as a person" means money_person_add with the name as the user said it; if they also give an amount or a day, add the entry with person set too. Entries go into the open book (see "Books"): to use another book, money_ledger_switch comes first, then the entries.
 - If the user's last message corrects something under "not applied", propose the corrected action again (the old one is dropped).
 - If a question is about a period the data below does not cover (it only has this month and the latest entries), do not guess: answer with an empty reply, no actions and a lookup, e.g. {"reply":"","actions":[],"lookup":[{"what":"money"|"timeline"|"food"|"habits"|"entries","from":"yyyy-MM-dd","to":"yyyy-MM-dd","query":"optional words or amount, for entries"}]}. You then get that period's totals and answer from them. Ask for at most three lookups, once. Use "entries" (not "money") to find a money entry that is not in the latest list, with its ref, before you change or delete it. Prefer a lookup over asking the user for details you can search for yourself (a person's name, an amount, a month).
 - Nothing has happened yet when you reply, so never say it is done ("updated", "logged", "added"): say what you will do or what you propose ("I'll change it to 285"). Use the user's own numbers exactly as they said them; never change or invent an amount, a date or a name.

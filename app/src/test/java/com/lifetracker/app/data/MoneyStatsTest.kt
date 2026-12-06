@@ -347,4 +347,12 @@ class MoneyStatsTest {
         assertEquals(80.0, MoneyStats.accountBalance(cash, list), 0.001)
         assertEquals(-59.0, MoneyStats.accountBalance(bank, list), 0.001)
     }
+
+    @Test fun peopleAddedByHandShowUpWithNothingYet() {
+        val entry = MoneyEntryEntity(id = "1", date = "2026-12-01", kind = KIND_INCOME, categoryId = "", name = "Gift", amount = 100.0, note = "", itemId = "", person = "Ali")
+        val people = MoneyStats.people(listOf(entry), listOf("haris", "ALI", " "))
+        assertEquals(listOf("Ali", "haris"), people.map { it.name })
+        assertEquals(100.0, people[0].received, 0.0)
+        assertEquals(0.0, people[1].received, 0.0)
+    }
 }
