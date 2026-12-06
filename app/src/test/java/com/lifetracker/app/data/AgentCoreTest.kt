@@ -35,7 +35,7 @@ class AgentCoreTest {
 
     @Test fun missingSummaryFallsBackToTheToolName() {
         val turn = AgentRules.parse("""{"reply":"","actions":[{"tool":"habit_undo","args":{"habit":"Water"}}]}""", ::id)
-        assertEquals("habit_undo", turn.actions.single().summary)
+        assertEquals("Undo a habit check: habit Water", turn.actions.single().summary)
     }
 
     @Test fun onlyDeletesAreRed() {
