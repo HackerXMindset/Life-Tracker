@@ -35,6 +35,27 @@ class MoneyViewModel(app: Application) : AndroidViewModel(app) {
     private val dao = AppDatabase.get(app).moneyDao()
     private val settings = MoneySettings(app)
 
+    private val peopleFlow = MutableStateFlow(settings.knownPeople)
+    /** People added by name (the rest are known from the entries). */
+    val knownPeople: StateFlow<List<String>> = peopleFlow
+
+    // Settings can also change from outside this screen (the assistant does): read them again whenever they do.
+    private val stopListening = settings.listen {
+        ledgerFlow.value = settings.currentLedger
+        mainNameFlow.value = settings.mainLedgerName
+        mainCurrencyFlow.value = settings.currency
+        mainStartFlow.value = settings.startingBalance
+        columnsFlow.value = settings.categoryColumns
+        showBudgetFlow.value = settings.showBudgetOnHome
+        startDayFlow.value = settings.monthStartDay
+        peopleFlow.value = settings.knownPeople
+    }
+
+    override fun onCleared() {
+        stopListening()
+        super.onCleared()
+    }
+
     private val selectedPeriod = MutableStateFlow(Period.Month)
     val period: StateFlow<Period> = selectedPeriod
 

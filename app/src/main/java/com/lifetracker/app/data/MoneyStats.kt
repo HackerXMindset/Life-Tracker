@@ -42,8 +42,14 @@ object MoneyStats {
 
     fun samePerson(a: String, b: String): Boolean = a.trim().equals(b.trim(), ignoreCase = true)
 
-    /** Everyone named on an entry, with their totals; whoever gave you the most first. */
-    fun people(entries: List<MoneyEntryEntity>): List<Person> =
+    /** Everyone named on an entry (plus the [extra] names added by hand, with nothing yet), with their totals; whoever gave you the most first. */
+    fun people(entries: List<MoneyEntryEntity>, extra: List<String> = emptyList()): List<Person> {
+        val named = namedPeople(entries)
+        val added = extra.map { it.trim() }.filter { n -> n.isNotEmpty() && named.none { samePerson(it.name, n) } }.distinctBy { it.lowercase() }.map { Person(it, 0.0, 0.0) }
+        return (named + added).sortedWith(compareByDescending<Person> { it.received }.thenBy { it.name.lowercase() })
+    }
+
+    private fun namedPeople(entries: List<MoneyEntryEntity>): List<Person> =
         entries.filter { it.person.isNotBlank() }
             .groupBy { it.person.trim().lowercase() }
             .map { (_, list) ->

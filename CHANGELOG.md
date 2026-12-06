@@ -2,6 +2,12 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 🧠 AI assistant: everything in Money
+- The assistant can now do everything the Money tab can: add and edit entries (person, who paid, accounts, transfers, tags, leave out of budget), create and rename people, make, change, switch and delete money books, edit and delete accounts, edit, hide, merge, reorder and delete categories, manage tags, delete budgets, save and change monthly or often items (and log or hide them) and change the Money settings.
+- "Create Haris as a person" now works: a person you add by name shows in the People tab and in the person picker even before any entry names them.
+- Deletes (people, books with all their entries, accounts, categories, tags, budgets, saved items) always ask with a red card. The assistant also sees your books, account balances, people, tags and saved items.
+- When the assistant changes a Money setting or opens another money book, the Money tab follows straight away.
+
 ## 🧠 AI assistant: several chats
 
 - **Start a new chat** with the + in the assistant's header, and switch between chats from the name at the top (tap it to see your chats, open one or delete one). Each chat is separate, so a new one starts clean and the assistant only sees the chat you are in.

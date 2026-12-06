@@ -57,6 +57,21 @@ class MoneySettings(context: Context) {
         get() = (prefs.getString("recentSearches", "") ?: "").split('\u001F').filter { it.isNotBlank() }
         set(value) = prefs.edit { putString("recentSearches", value.joinToString("\u001F")) }
 
+    /** People you added by name before any entry names them (a person is otherwise only known from the entries). */
+    var knownPeople: List<String>
+        get() = (prefs.getString("knownPeople", "") ?: "").split('\u001F').filter { it.isNotBlank() }
+        set(value) = prefs.edit { putString("knownPeople", value.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.joinToString("\u001F")) }
+
+    /**
+     * Calls [onChange] whenever any money setting changes, whoever changed it (the assistant, for one). Returns the call that stops listening.
+     * The listener is held by the returned stopper's closure, so keep that for as long as you want to hear.
+     */
+    fun listen(onChange: () -> Unit): () -> Unit {
+        val l = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> onChange() }
+        prefs.registerOnSharedPreferenceChangeListener(l)
+        return { prefs.unregisterOnSharedPreferenceChangeListener(l) }
+    }
+
     companion object {
         const val DEFAULT_CURRENCY = "₹"
     }

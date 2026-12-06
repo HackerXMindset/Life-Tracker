@@ -143,7 +143,8 @@ fun MoneyScreen(onExit: () -> Unit = {}, vm: MoneyViewModel = viewModel()) {
     }
     val totals = remember(inRange) { MoneyStats.totals(inRange) }
     val balance = MoneyStats.balance(if (range.mode == RangeMode.All) start else 0.0, totals)
-    val people = remember(all) { MoneyStats.people(all) }
+    val knownPeople by vm.knownPeople.collectAsState()
+    val people = remember(all, knownPeople) { MoneyStats.people(all, knownPeople) }
     val tagCounts = remember(all) { MoneyTags.counts(all) }
     val knownTags = remember(all, tags) {
         (tags.map { it.name } + tagCounts.entries.sortedByDescending { it.value }.map { it.key }).distinctBy { it.lowercase() }
