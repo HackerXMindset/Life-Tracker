@@ -165,4 +165,18 @@ class AgentCoreTest {
         assertTrue("read" in prompt && "Simkl" in prompt)
         assertTrue("timeline_add" in prompt)
     }
+
+    @Test fun aChatIsNamedFromItsFirstMessage() {
+        assertEquals("spent 200 on tea", AgentRules.titleFor("  spent 200 on   tea "))
+        assertEquals("New chat", AgentRules.titleFor("(photo)"))
+        assertEquals("New chat", AgentRules.titleFor("   "))
+        val long = AgentRules.titleFor("how much did I spend on food and travel in October compared with September")
+        assertTrue(long.length <= 32 && long.endsWith("…"))
+    }
+
+    @Test fun theChatListSurvivesTheFile() {
+        val chats = listOf(ChatInfo("a", "Tea", 5L), ChatInfo("b", "New chat", 9L))
+        assertEquals(chats, AgentRules.chatsFromJson(AgentRules.chatsToJson(chats)))
+        assertTrue(AgentRules.chatsFromJson("nope").isEmpty())
+    }
 }

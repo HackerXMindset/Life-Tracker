@@ -2,6 +2,11 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 🧠 AI assistant: several chats
+
+- **Start a new chat** with the + in the assistant's header, and switch between chats from the name at the top (tap it to see your chats, open one or delete one). Each chat is separate, so a new one starts clean and the assistant only sees the chat you are in.
+- Chats are named from the first thing you say, kept newest first, and go into your backup. Cards still waiting for a yes in a chat you leave are dropped, since your data may have changed by the time you come back. The trash icon empties just the open chat.
+
 ## 🧠 AI assistant: backups and older history
 
 - **The chat is now in your backup.** It travels with the rest of the app's settings, so restoring a backup brings the conversation back (restart the app after restoring). A chat from the first version is moved over automatically.

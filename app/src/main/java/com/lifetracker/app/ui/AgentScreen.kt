@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -66,6 +68,10 @@ fun AgentScreen(vm: AgentViewModel = viewModel()) {
     var draft by rememberSaveable { mutableStateOf("") }
     var photo by remember { mutableStateOf<Uri?>(null) }
     var askClear by remember { mutableStateOf(false) }
+    var showChats by remember { mutableStateOf(false) }
+    var deleteChatId by remember { mutableStateOf<String?>(null) }
+    val chats by vm.chats.collectAsState()
+    val openId by vm.currentId.collectAsState()
     val listState = rememberLazyListState()
 
     fun cameraUri(): Uri {
@@ -95,13 +101,23 @@ fun AgentScreen(vm: AgentViewModel = viewModel()) {
 
     Column(modifier = Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp)) {
         Row(modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Assistant", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = p.ink)
+            Column(modifier = Modifier.weight(1f).clickable { showChats = true }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        chats.firstOrNull { it.id == openId }?.title?.takeIf { it != "New chat" } ?: "Assistant",
+                        fontSize = 26.sp, fontWeight = FontWeight.Bold, color = p.ink, maxLines = 1, modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Icon(painterResource(R.drawable.lc_chevron_down), contentDescription = "Your chats", tint = p.ink2, modifier = Modifier.padding(start = 4.dp).size(22.dp))
+                }
                 Text("Tell me what you did. I will ask before changing anything.", fontSize = 13.sp, color = p.ink2)
             }
             if (messages.isNotEmpty()) {
                 Icon(
-                    painterResource(R.drawable.lc_trash), contentDescription = "Clear the chat", tint = p.ink2,
+                    painterResource(R.drawable.lc_plus), contentDescription = "New chat", tint = p.ink,
+                    modifier = Modifier.size(40.dp).clickable { vm.newChat() }.padding(9.dp),
+                )
+                Icon(
+                    painterResource(R.drawable.lc_trash), contentDescription = "Clear this chat", tint = p.ink2,
                     modifier = Modifier.size(40.dp).clickable { askClear = true }.padding(9.dp),
                 )
             }
@@ -200,13 +216,62 @@ fun AgentScreen(vm: AgentViewModel = viewModel()) {
 
     if (askClear) {
         PaperDialog(
-            title = "Clear the chat?",
+            title = "Clear this chat?",
             onDismiss = { askClear = false },
             confirmText = "Clear",
             onConfirm = { vm.clear(); askClear = false },
             confirmStyle = PaperButtonStyle.Danger,
         ) {
-            Text("This removes the whole conversation. What it already logged stays.", color = p.ink2)
+            Text("This empties this chat. What it already logged stays.", color = p.ink2)
+        }
+    }
+
+    if (showChats) {
+        PaperDialog(
+            title = "Your chats",
+            onDismiss = { showChats = false },
+            confirmText = "New chat",
+            onConfirm = { vm.newChat(); showChats = false },
+            dismissText = "Close",
+        ) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                chats.forEach { c ->
+                    val mine = c.id == openId
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(if (mine) 2.dp else 1.dp, if (mine) p.pen else p.line, Wobble.Small)
+                            .clickable { vm.openChat(c.id); showChats = false }
+                            .padding(start = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp)) {
+                            Text(c.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = p.ink, maxLines = 1)
+                            Text(
+                                java.time.Instant.ofEpochMilli(c.updated).atZone(java.time.ZoneId.systemDefault())
+                                    .format(java.time.format.DateTimeFormatter.ofPattern("d MMM, HH:mm")),
+                                fontSize = 12.sp, color = p.ink2,
+                            )
+                        }
+                        Icon(
+                            painterResource(R.drawable.lc_trash), contentDescription = "Delete this chat", tint = p.ink2,
+                            modifier = Modifier.size(40.dp).clickable { deleteChatId = c.id }.padding(10.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    deleteChatId?.let { id ->
+        PaperDialog(
+            title = "Delete this chat?",
+            onDismiss = { deleteChatId = null },
+            confirmText = "Delete",
+            onConfirm = { vm.deleteChat(id); deleteChatId = null },
+            confirmStyle = PaperButtonStyle.Danger,
+        ) {
+            Text("The conversation is removed. What it already logged stays.", color = p.ink2)
         }
     }
 }

@@ -39,6 +39,9 @@ data class ChatMessage(
     val error: Boolean = false,
 )
 
+/** One conversation in the chat list. */
+data class ChatInfo(val id: String, val title: String, val updated: Long)
+
 /** What the model answered: words for you and the actions it proposes. [dropped] names tools it asked for that do not exist. */
 data class AgentTurn(val reply: String, val actions: List<AgentAction>, val dropped: List<String> = emptyList(), val lookups: List<AgentLookup> = emptyList())
 
@@ -201,6 +204,32 @@ $talk
 User now${if (hasPhoto) " (with a photo)" else ""}: $userText
 ${if (extra.isBlank()) "" else "\nData you asked for (answer from it now; do not ask for another lookup):\n$extra"}
 """.trimIndent()
+    }
+
+    // ---- chat list ----
+
+    const val NEW_TITLE = "New chat"
+
+    /** A short name for a chat from the first thing said in it. */
+    fun titleFor(firstMessage: String): String {
+        val t = firstMessage.trim().replace(Regex("\\s+"), " ")
+        if (t.isEmpty() || t == "(photo)") return NEW_TITLE
+        return if (t.length <= 32) t else t.take(31).trimEnd() + "…"
+    }
+
+    fun chatsToJson(chats: List<ChatInfo>): String {
+        val arr = JSONArray()
+        chats.forEach { arr.put(JSONObject().put("id", it.id).put("title", it.title).put("updated", it.updated)) }
+        return arr.toString()
+    }
+
+    fun chatsFromJson(text: String): List<ChatInfo> {
+        val arr = runCatching { JSONArray(text) }.getOrNull() ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { i ->
+            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+            val id = o.optString("id").takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            ChatInfo(id, o.optString("title", NEW_TITLE), o.optLong("updated"))
+        }
     }
 
     // ---- history file ----
