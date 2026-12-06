@@ -126,6 +126,38 @@ object AgentTools {
         return out.toString().trimEnd()
     }
 
+    /**
+     * Checks an action against the app without changing anything: does the entry, meal, habit, category or account it names exist?
+     * Returns what is wrong, in words, or null when it can go ahead. The card is only shown for actions that pass.
+     */
+    suspend fun validate(context: Context, action: AgentAction): String? {
+        val db = AppDatabase.get(context)
+        val a = action.args
+        return try {
+            when (action.tool) {
+                "money_edit", "money_delete" -> { entryByRef(db.moneyDao(), a); null }
+                "food_delete" -> {
+                    val ref = a.text("ref")
+                    AgentRules.byRef(db.foodDao().allMeals(), ref) { it.id } ?: throw AgentException("There is no meal $ref.")
+                    null
+                }
+                "timeline_edit", "timeline_delete" -> { entryOf(db, a); null }
+                "habit_check", "habit_undo", "habit_set", "habit_delete" -> { habitFor(db.habitDao(), a.text("habit")); null }
+                "money_add" -> {
+                    if ((a.number("amount") ?: 0.0) <= 0) throw AgentException("The entry has no amount.")
+                    val kind = kindOf(a.text("kind"))
+                    if (kind != KIND_TRANSFER) categoryFor(db.moneyDao(), kind, a.text("category"))
+                    accountFor(db.moneyDao(), a.text("account"))
+                    null
+                }
+                "timeline_add" -> { activityFor(db, a.text("activity")); null }
+                else -> null
+            }
+        } catch (e: AgentException) {
+            e.message
+        }
+    }
+
     /** The totals for one period the assistant asked for. */
     suspend fun lookup(context: Context, l: AgentLookup): String {
         val db = AppDatabase.get(context)
@@ -239,6 +271,7 @@ object AgentTools {
 
     private suspend fun entryByRef(dao: MoneyDao, a: JSONObject): MoneyEntryEntity {
         val ref = a.text("ref")
+        if (ref.isEmpty()) throw AgentException("The assistant did not say which entry. Tell it which one (the name or the amount).")
         return AgentRules.byRef(dao.allEntries(), ref) { it.id } ?: throw AgentException("I could not find the entry #$ref.")
     }
 

@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
@@ -100,16 +101,17 @@ fun AgentScreen(vm: AgentViewModel = viewModel()) {
     }
 
     Column(modifier = Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp)) {
-        Row(modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f).clickable { showChats = true }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         chats.firstOrNull { it.id == openId }?.title?.takeIf { it != "New chat" } ?: "Assistant",
-                        fontSize = 26.sp, fontWeight = FontWeight.Bold, color = p.ink, maxLines = 1, modifier = Modifier.weight(1f, fill = false),
+                        fontSize = 19.sp, fontWeight = FontWeight.Bold, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                     Icon(painterResource(R.drawable.lc_chevron_down), contentDescription = "Your chats", tint = p.ink2, modifier = Modifier.padding(start = 4.dp).size(22.dp))
                 }
-                Text("Tell me what you did. I will ask before changing anything.", fontSize = 13.sp, color = p.ink2)
+                if (messages.isEmpty()) Text("Tell me what you did. I will ask before changing anything.", fontSize = 12.sp, color = p.ink2)
             }
             if (messages.isNotEmpty()) {
                 Icon(

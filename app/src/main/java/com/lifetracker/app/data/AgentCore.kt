@@ -71,6 +71,25 @@ object AgentRules {
 
     val TOOL_NAMES: Set<String> get() = TOOLS.map { it.first }.toSet()
 
+    private val LABELS = mapOf(
+        "money_add" to "Add a money entry", "money_edit" to "Change a money entry", "money_delete" to "Delete a money entry",
+        "money_category_add" to "Add a money category", "money_account_add" to "Add an account", "money_budget_set" to "Set a budget",
+        "habit_check" to "Tick a habit", "habit_undo" to "Undo a habit check", "habit_set" to "Set a habit's total", "water_add" to "Add water",
+        "habit_create" to "Create a habit", "habit_delete" to "Delete a habit", "food_log" to "Log a meal", "food_delete" to "Delete a meal",
+        "timeline_add" to "Add to the Timeline", "timeline_edit" to "Change a Timeline entry", "timeline_delete" to "Delete a Timeline entry",
+        "activity_add" to "Add an activity",
+    )
+
+    /** A card line made from the arguments, for when the model gave no summary: "Change a money entry: amount 285". */
+    fun describe(tool: String, args: JSONObject): String {
+        val parts = args.keys().asSequence().filter { it != "ref" }.mapNotNull { k ->
+            val v = args.opt(k)?.toString()?.trim().orEmpty()
+            if (v.isEmpty() || v == "null") null else "$k $v"
+        }.toList()
+        val label = LABELS[tool] ?: tool
+        return if (parts.isEmpty()) label else (label + ": " + parts.joinToString(", ")).take(160)
+    }
+
     /** A delete asks with a red card. */
     fun isDestructive(tool: String): Boolean = tool.endsWith("_delete")
 
@@ -110,7 +129,7 @@ object AgentRules {
                 continue
             }
             val args = o.optJSONObject("args") ?: JSONObject()
-            val summary = o.optString("summary").trim().takeIf { it.isNotEmpty() && it != "null" } ?: tool
+            val summary = o.optString("summary").trim().takeIf { it.isNotEmpty() && it != "null" } ?: describe(tool, args)
             actions += AgentAction(newId(), tool, args, summary)
         }
         val asked = json.optJSONArray("lookup") ?: JSONArray()
@@ -152,7 +171,10 @@ object AgentRules {
      * The whole prompt: the rules, what the app holds right now ([snapshot]), the talk so far ([history]) and what you just said.
      * [today] is "2026-12-06", [clock] is "Sun 04:33".
      */
-    fun prompt(snapshot: String, history: List<ChatMessage>, userText: String, today: String, clock: String, hasPhoto: Boolean, extra: String = ""): String {
+    fun prompt(
+        snapshot: String, history: List<ChatMessage>, userText: String, today: String, clock: String, hasPhoto: Boolean,
+        extra: String = "", problems: String = "",
+    ): String {
         val talk = history.takeLast(12).joinToString("\n") { m ->
             if (m.fromUser) "User: " + m.text.take(600)
             else buildString {
@@ -190,6 +212,8 @@ Rules:
 - Deleting is allowed but must be an explicit delete action; never delete unless the user asked for it.
 - If the user's last message corrects something under "not applied", propose the corrected action again (the old one is dropped).
 - If a question is about a period the data below does not cover (it only has this month and the latest entries), do not guess: answer with an empty reply, no actions and a lookup, e.g. {"reply":"","actions":[],"lookup":[{"what":"money"|"timeline"|"food"|"habits","from":"yyyy-MM-dd","to":"yyyy-MM-dd"}]}. You then get that period's totals and answer from them. Ask for at most three lookups, once.
+- Nothing has happened yet when you reply, so never say it is done ("updated", "logged", "added"): say what you will do or what you propose ("I'll change it to 285"). Use the user's own numbers exactly as they said them; never change or invent an amount, a date or a name.
+- To change or delete an entry, copy its ref (like #a1b2c3) from the lists above. If you cannot tell which entry the user means, or it is not in the lists, do not guess: say so in "reply" and ask, with no action. Never propose an action with an empty ref.
 - Keep "reply" to one or two short sentences. "summary" is what the confirm card shows: include the amount, the name and the category or habit.
 
 Tools (args):
@@ -203,6 +227,7 @@ $talk
 
 User now${if (hasPhoto) " (with a photo)" else ""}: $userText
 ${if (extra.isBlank()) "" else "\nData you asked for (answer from it now; do not ask for another lookup):\n$extra"}
+${if (problems.isBlank()) "" else "\nProblems with your last answer (fix the actions using only refs, names and amounts that exist above, or drop them and explain in words):\n$problems"}
 """.trimIndent()
     }
 

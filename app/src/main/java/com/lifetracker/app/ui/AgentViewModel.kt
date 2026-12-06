@@ -122,8 +122,20 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                     val again = AgentRules.prompt(AgentTools.snapshot(context), messagesOf(chatId).dropLast(1), shown, LocalDate.now().toString(), clock, photo != null, extra)
                     turn = AgentRules.parse(FoodPhotoAi.ask(context, again, jpeg, true), ::newId)
                 }
+                // Every action is checked against the app first (does the entry, habit or category exist?). If something is wrong the
+                // model gets one chance to fix it; whatever still fails is shown as a failed card instead of a confirm card.
+                var problems = turn.actions.mapNotNull { a -> AgentTools.validate(context, a)?.let { a to it } }
+                if (problems.isNotEmpty()) {
+                    val note = problems.joinToString("\n") { (a, why) -> "- ${a.tool} ${a.args}: $why" }
+                    val fixPrompt = AgentRules.prompt(AgentTools.snapshot(context), messagesOf(chatId).dropLast(1), shown, LocalDate.now().toString(), clock, photo != null, "", note)
+                    turn = AgentRules.parse(FoodPhotoAi.ask(context, fixPrompt, jpeg, strong), ::newId)
+                    problems = turn.actions.mapNotNull { a -> AgentTools.validate(context, a)?.let { a to it } }
+                }
+                val bad = problems.associate { it.first.id to it.second }
                 // Meals go to the food reader now, so the card can show the calories before you confirm.
-                val prepared = turn.actions.map { if (it.tool == "food_log") AgentTools.prepareFood(context, it, jpeg) else it }
+                val prepared = turn.actions.map { if (it.id in bad) it.copy(status = AgentAction.FAILED, result = bad.getValue(it.id)) else it }.map {
+                    if (it.pending && it.tool == "food_log") AgentTools.prepareFood(context, it, jpeg) else it
+                }
                 val turn2 = turn.copy(actions = prepared)
                 val reply = turn2.reply.ifEmpty { if (turn2.actions.isEmpty()) "Done thinking, but I have nothing to do for that." else "Here is what I would do:" }
                 update(chatId) { it + ChatMessage(newId(), false, reply, System.currentTimeMillis(), actions = turn2.actions) }
