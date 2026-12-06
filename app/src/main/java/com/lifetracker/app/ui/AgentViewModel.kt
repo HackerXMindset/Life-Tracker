@@ -63,8 +63,14 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                 val prompt = AgentRules.prompt(
                     AgentTools.snapshot(context), list.value.dropLast(1), shown, LocalDate.now().toString(), clock, photo != null,
                 )
-                val answer = FoodPhotoAi.ask(context, prompt, jpeg, AgentRules.needsStrong(said, photo != null))
-                val turn = AgentRules.parse(answer, ::newId)
+                val strong = AgentRules.needsStrong(said, photo != null)
+                var turn = AgentRules.parse(FoodPhotoAi.ask(context, prompt, jpeg, strong), ::newId)
+                if (turn.lookups.isNotEmpty() && turn.actions.isEmpty()) {
+                    // It asked to see an older period: fetch the totals and let it answer once more, with the strong model.
+                    val extra = turn.lookups.map { AgentTools.lookup(context, it) }.joinToString("\n\n")
+                    val again = AgentRules.prompt(AgentTools.snapshot(context), list.value.dropLast(1), shown, LocalDate.now().toString(), clock, photo != null, extra)
+                    turn = AgentRules.parse(FoodPhotoAi.ask(context, again, jpeg, true), ::newId)
+                }
                 // Meals go to the food reader now, so the card can show the calories before you confirm.
                 val prepared = turn.actions.map { if (it.tool == "food_log") AgentTools.prepareFood(context, it, jpeg) else it }
                 val turn2 = turn.copy(actions = prepared)

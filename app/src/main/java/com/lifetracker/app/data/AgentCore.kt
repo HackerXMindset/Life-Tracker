@@ -40,7 +40,7 @@ data class ChatMessage(
 )
 
 /** What the model answered: words for you and the actions it proposes. [dropped] names tools it asked for that do not exist. */
-data class AgentTurn(val reply: String, val actions: List<AgentAction>, val dropped: List<String> = emptyList())
+data class AgentTurn(val reply: String, val actions: List<AgentAction>, val dropped: List<String> = emptyList(), val lookups: List<AgentLookup> = emptyList())
 
 /** The small rules of the assistant, free of Android so they can be tested. */
 object AgentRules {
@@ -110,7 +110,12 @@ object AgentRules {
             val summary = o.optString("summary").trim().takeIf { it.isNotEmpty() && it != "null" } ?: tool
             actions += AgentAction(newId(), tool, args, summary)
         }
-        return AgentTurn(reply, actions, dropped)
+        val asked = json.optJSONArray("lookup") ?: JSONArray()
+        val lookups = (0 until asked.length()).mapNotNull { i ->
+            val o = asked.optJSONObject(i) ?: return@mapNotNull null
+            AgentLookups.clean(AgentLookup(o.optString("what"), o.optString("from"), o.optString("to")))
+        }.distinct().take(3)
+        return AgentTurn(reply, actions, dropped, lookups)
     }
 
     /** The one item of [names] that [wanted] means: same name first, then one that contains it or is contained by it; null when unclear. */
@@ -144,7 +149,7 @@ object AgentRules {
      * The whole prompt: the rules, what the app holds right now ([snapshot]), the talk so far ([history]) and what you just said.
      * [today] is "2026-12-06", [clock] is "Sun 04:33".
      */
-    fun prompt(snapshot: String, history: List<ChatMessage>, userText: String, today: String, clock: String, hasPhoto: Boolean): String {
+    fun prompt(snapshot: String, history: List<ChatMessage>, userText: String, today: String, clock: String, hasPhoto: Boolean, extra: String = ""): String {
         val talk = history.takeLast(12).joinToString("\n") { m ->
             if (m.fromUser) "User: " + m.text.take(600)
             else buildString {
@@ -181,6 +186,7 @@ Rules:
 - AniList, MyAnimeList and Simkl can only be read for now (see "Recently read/watched" below). Never say you updated them; a show or chapter the user tells you about is logged on the Timeline.
 - Deleting is allowed but must be an explicit delete action; never delete unless the user asked for it.
 - If the user's last message corrects something under "not applied", propose the corrected action again (the old one is dropped).
+- If a question is about a period the data below does not cover (it only has this month and the latest entries), do not guess: answer with an empty reply, no actions and a lookup, e.g. {"reply":"","actions":[],"lookup":[{"what":"money"|"timeline"|"food"|"habits","from":"yyyy-MM-dd","to":"yyyy-MM-dd"}]}. You then get that period's totals and answer from them. Ask for at most three lookups, once.
 - Keep "reply" to one or two short sentences. "summary" is what the confirm card shows: include the amount, the name and the category or habit.
 
 Tools (args):
@@ -193,6 +199,7 @@ Conversation so far:
 $talk
 
 User now${if (hasPhoto) " (with a photo)" else ""}: $userText
+${if (extra.isBlank()) "" else "\nData you asked for (answer from it now; do not ask for another lookup):\n$extra"}
 """.trimIndent()
     }
 
