@@ -2,40 +2,6 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
-## 🧠 AI assistant: everything in Money
-- The assistant can now do everything the Money tab can: add and edit entries (person, who paid, accounts, transfers, tags, leave out of budget), create and rename people, make, change, switch and delete money books, edit and delete accounts, edit, hide, merge, reorder and delete categories, manage tags, delete budgets, save and change monthly or often items (and log or hide them) and change the Money settings.
-- "Create Haris as a person" now works: a person you add by name shows in the People tab and in the person picker even before any entry names them.
-- Deletes (people, books with all their entries, accounts, categories, tags, budgets, saved items) always ask with a red card. The assistant also sees your books, account balances, people, tags and saved items.
-- When the assistant changes a Money setting or opens another money book, the Money tab follows straight away.
-
-## 🧠 AI assistant: several chats
-
-- **Start a new chat** with the + in the assistant's header, and switch between chats from the name at the top (tap it to see your chats, open one or delete one). Each chat is separate, so a new one starts clean and the assistant only sees the chat you are in.
-- **Fixes from real use:** the assistant's header no longer fills the top of the screen (the chat name is one short line). Before a card is shown, the app checks that what it names exists (the entry, meal, habit, category or account); if not, the assistant gets one chance to fix it, and a card that still fails says why instead of a bare "could not find the entry #". It no longer says "updated" before you confirm, and it must keep your numbers exactly as you said them. A card with no summary is now described from its details. **Editing older money entries now works:** the assistant can search your entries (by name, note, category, amount or dates, up to a few months back) to get the right reference before it changes or deletes one; before, it only saw the latest 25 and sent an empty reference.
-- Chats are named from the first thing you say, kept newest first, and go into your backup. Cards still waiting for a yes in a chat you leave are dropped, since your data may have changed by the time you come back. The trash icon empties just the open chat.
-
-## 🧠 AI assistant: backups and older history
-
-- **The chat is now in your backup.** It travels with the rest of the app's settings, so restoring a backup brings the conversation back (restart the app after restoring). A chat from the first version is moved over automatically.
-- **It can look further back.** Ask "how much did I spend on food in October?" or "how many hours did I study last month?" and it asks the app for that period's totals (money, Timeline, food or habits) and answers from them, instead of only seeing this month.
-
-## 🧠 AI assistant: a chat that logs for you
-
-- **New AI tab** between Money and Stats (switch it off under Features). Tell it what you did, by typing, speaking (the mic) or with a photo, and it proposes what to log. It uses the same key and models as the food reader: the quick model for "I did X", the strong one for questions and summaries.
-- **It always asks first.** Every action shows as a card you Confirm or Skip, or **Confirm all**. Deletes get a red card. If it guessed wrong, just tell it ("make it 250"); the old card is dropped and a corrected one appears.
-- **Habits and water:** "I drank 2 glasses of water" updates the water habit and Food's water together; it can tick, undo or set a habit for a day, create a habit and delete one (deleted habits can still be restored in Settings).
-- **Money:** add an expense, income or transfer (it picks the category from yours), edit or delete an entry, make a category, an account or a monthly budget. It reads bill photos too. Entries go into the ledger that is open.
-- It answers in the language you write (Hinglish gets Hinglish); names it saves stay in English. It can answer questions and give advice from this month's money, your habits and today's water.
-- **Food:** say what you ate ("2 rotis and dal for lunch") or attach a photo of the meal. The assistant hands it to your own food AI (it never guesses calories itself), shows the calories and macros on the card, and logs the meal only after you confirm. It can delete a meal too.
-- **Timeline:** "I was studying from 2 to 4 pm" adds it to your Timeline with the right activity and times; it can also change or delete an entry, or add a new activity (with a daily goal if you want one).
-- **AniList, MyAnimeList and Simkl:** the assistant can see what the app recently noted from them and answer questions about it. It cannot write to those services (the app only reads from them), and it will not claim it did; a show or chapter you tell it about goes on the Timeline.
-- The chat is kept on the phone, with a trash button to clear it.
-
-## 💰 Money Stats, like BeeCount
-
-- **New Stats tab.** Day / Week / Month / Year / All across the top, a summary card (Expense / Income / Balance switch, the total, record count and the average with a "how it is calculated" note), and a trend chart of columns with a dashed average line. Tap a column to see its amount (and, in Week and Month, to narrow everything below to that day). ‹ and Next period move through time; the date opens a picker.
-- **Category share** (a ring that follows the category you tap in its list) and **Category Ranking** with sub-categories that open up. Tap a category to see its entries on Home. **Top places** is still there, and so are Paid by others and To decide.
-- Balance shows Income and Expenses side by side. The Month view keeps its Calendar button.
 
 ## 💰 Money Home, like BeeCount
 
