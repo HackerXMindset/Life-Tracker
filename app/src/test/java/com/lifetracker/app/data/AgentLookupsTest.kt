@@ -89,7 +89,7 @@ class AgentLookupsTest {
         val all = AgentLookups.entriesReport(rows, { if (it == "m") "Other" else "Food" }, { null }, "2026-10-01", "2026-12-06", "")
         assertTrue(all, "2 found" in all && "Old lunch" !in all)
         val hit = AgentLookups.entriesReport(rows, { "Other" }, { null }, "2026-10-01", "2026-12-06", "missing")
-        assertTrue(hit, "Missing money 500 [Other]" in hit && "Lunch" !in hit && hit.contains("#"))
+        assertTrue(hit, "500 Missing money [Other]" in hit && "Lunch" !in hit && hit.contains("#"))
         val byAmount = AgentLookups.entriesReport(rows, { "Food" }, { null }, "2026-10-01", "2026-12-06", "120")
         assertTrue(byAmount, "Lunch" in byAmount && "Missing" !in byAmount)
         assertTrue("none" in AgentLookups.entriesReport(rows, { "x" }, { null }, "2026-10-01", "2026-12-06", "zzz"))
