@@ -121,7 +121,15 @@ data class PhotoFood(
 }
 
 /** [busy] marks a model whose free allowance is used up, so the next model can be tried at once. */
-class PhotoAiException(message: String, val offline: Boolean = false, val busy: Boolean = false) : IOException(message)
+class PhotoAiException(
+    message: String,
+    val offline: Boolean = false,
+    val busy: Boolean = false,
+    /** The model did not answer in time. */
+    val slow: Boolean = false,
+    /** The provider had a problem of its own (a 5xx) that outlasted the retries. */
+    val server: Boolean = false,
+) : IOException(message)
 
 /**
  * Asks Google's Gemini what is in a food photo. The method is the one the open-source calorie apps (Fud AI, CalorieMate) use:
@@ -405,6 +413,9 @@ object FoodPhotoAi {
     suspend fun ask(context: Context, prompt: String, jpeg: ByteArray?, strong: Boolean): String =
         withContext(Dispatchers.IO) { send(context, jpeg, strong, { _, _ -> prompt }, { text, _ -> text }, withFoodNotes = false) }
 
+    /** Whether another model should be tried after [e]. A slow answer only moves a bigger model to the quicker one, never the other way round. */
+    fun shouldTryOther(e: PhotoAiException, strong: Boolean): Boolean = e.busy || e.server || (e.slow && strong)
+
     /** The models to try, the chosen one first, then the other one (when it is a different model) in case the free allowance of the first is used up. */
     fun modelOrder(chosen: String, other: String): List<String> =
         listOf(chosen, other).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
@@ -430,8 +441,8 @@ object FoodPhotoAi {
             try {
                 return callOne(provider, key, model, jpeg, prompt, fields, parser, fallbackReady = index < models.lastIndex)
             } catch (e: PhotoAiException) {
-                // The free allowance of this model is used up: the other model is tried at once instead of waiting.
-                if (!e.busy) throw e
+                // The free allowance is used up, the provider is having a problem, or the big model is too slow: the other model gets a go.
+                if (!shouldTryOther(e, strong) || index == models.lastIndex) throw e
                 lastFailure = e
             }
         }
@@ -471,7 +482,7 @@ object FoodPhotoAi {
             } catch (e: IOException) {
                 AppLog.e("FoodAi", "Request to ${provider.company} failed: " + e.javaClass.simpleName + " " + e.message)
                 if (e is java.net.SocketTimeoutException) {
-                    throw PhotoAiException("${provider.company} took too long to answer. The bigger model can be slow with a long chat: try again, or send a shorter message.", offline = true)
+                    throw PhotoAiException("${provider.company} took too long to answer. The bigger model can be slow with a long chat: try again, or send a shorter message.", offline = true, slow = true)
                 }
                 // A dropped connection often works a moment later, so try once more before giving up.
                 if (netRetry < 1) {
@@ -487,7 +498,10 @@ object FoodPhotoAi {
                 (code == 429 || code == 503 || code == 500) && attempt < delays.size -> {
                     delay(delays[attempt]); attempt++
                 }
-                else -> throw failure(provider, code, body, model)
+                else -> {
+                    val f = failure(provider, code, body, model)
+                    throw if (code >= 500) PhotoAiException(f.message.orEmpty(), server = true) else f
+                }
             }
         }
     }

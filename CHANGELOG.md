@@ -3,6 +3,11 @@
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
 
+## 🧠 AI assistant: steadier and remembers you
+- If the model it chose is busy, has a problem of its own, or (for the big model) is too slow, the assistant now tries the other model instead of just failing. No internet still says so straight away.
+- Long chats no longer lose their beginning: once a chat grows past about 14 messages, the older ones are folded into a short summary (written by the quick model) that the assistant reads along with the newest messages.
+- About you: a short list of notes the assistant reads every time (nicknames, usual meals, units). Open it from the chat list → About you. The assistant can suggest a note when you tell it something lasting; you confirm it like any other action, and a note can be forgotten with a red card. Notes are kept in the backup.
+
 ## 🧠 AI assistant: find, change many, undo
 - Real search: the assistant can find entries by person ("any" = anyone named on an entry), income or expense, category, tag, account, amount, words and any dates (all time by default). It sees how many it found, what they add up to, and up to 200 of them with person and tags.
 - It can look things up several times in a row before answering, and if it only says "let me look it up" and does nothing, the app now sends it back to actually do it instead of leaving you with "Done thinking".

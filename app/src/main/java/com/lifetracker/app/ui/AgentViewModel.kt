@@ -112,9 +112,14 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                 val jpeg = photo?.let { FoodPhotoAi.prepare(context, it) }
                 val now = LocalDateTime.now()
                 val clock = now.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH) + " " + "%02d:%02d".format(now.hour, now.minute)
-                val prompt = AgentRules.prompt(
-                    AgentTools.snapshot(context), messagesOf(chatId).dropLast(1), shown, LocalDate.now().toString(), clock, photo != null,
+                val past = messagesOf(chatId).dropLast(1)
+                val sum = AgentHistory.summary(context, chatId)
+                // Always the same: what the app holds now, the chat (older part as a summary), and what this turn adds.
+                suspend fun promptFor(extra: String = "", problems: String = "", left: Int = 0) = AgentRules.prompt(
+                    AgentTools.snapshot(context), AgentRules.historyFor(past, sum.upTo), shown, LocalDate.now().toString(), clock, photo != null,
+                    extra, problems, left, sum.text,
                 )
+                val prompt = promptFor()
                 val strong = AgentRules.needsStrong(said, photo != null)
                 var turn = AgentRules.parse(FoodPhotoAi.ask(context, prompt, jpeg, strong), ::newId)
                 // It may ask to see more first (an older period, or entries found by person, tag, amount...): the app fetches what it asked
@@ -127,12 +132,12 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                     if (turn.lookups.isNotEmpty() && turn.actions.isEmpty() && left > 0) {
                         rounds += 1
                         extra = (extra + "\n\n" + turn.lookups.map { AgentTools.lookup(context, it) }.joinToString("\n\n")).trim().take(24000)
-                        val again = AgentRules.prompt(AgentTools.snapshot(context), messagesOf(chatId).dropLast(1), shown, LocalDate.now().toString(), clock, photo != null, extra, "", left - 1)
+                        val again = promptFor(extra, "", left - 1)
                         turn = AgentRules.parse(FoodPhotoAi.ask(context, again, jpeg, true), ::newId)
                     } else if (!nudged && turn.actions.isEmpty() && turn.lookups.isEmpty() && AgentRules.promises(turn.reply)) {
                         nudged = true
                         val note = "- You wrote \"${turn.reply.take(160)}\" but returned no actions and no lookup, so nothing happened. Do it now: return the actions (or the lookup), or say plainly why you cannot."
-                        val again = AgentRules.prompt(AgentTools.snapshot(context), messagesOf(chatId).dropLast(1), shown, LocalDate.now().toString(), clock, photo != null, extra, note, left.coerceAtLeast(0))
+                        val again = promptFor(extra, note, left.coerceAtLeast(0))
                         turn = AgentRules.parse(FoodPhotoAi.ask(context, again, jpeg, true), ::newId)
                     } else break
                 }
@@ -146,7 +151,7 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                     val entries = if (problems.any { it.first.tool.startsWith("money_") }) {
                         AgentTools.lookup(context, AgentLookup("entries", LocalDate.now().minusDays(90).toString(), LocalDate.now().toString()))
                     } else ""
-                    val fixPrompt = AgentRules.prompt(AgentTools.snapshot(context), messagesOf(chatId).dropLast(1), shown, LocalDate.now().toString(), clock, photo != null, entries.ifEmpty { extra }, note)
+                    val fixPrompt = promptFor(entries.ifEmpty { extra }, note)
                     turn = AgentRules.parse(FoodPhotoAi.ask(context, fixPrompt, jpeg, strong), ::newId)
                     problems = turn.actions.mapNotNull { a -> AgentTools.validate(context, a)?.let { a to it } }
                 }
@@ -159,6 +164,7 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                 val turn2 = turn.copy(actions = prepared)
                 val reply = turn2.reply.ifEmpty { if (turn2.actions.isEmpty()) "I could not work that out. Tell me a bit more, for example a name, an amount or a date." else "Here is what I would do:" }
                 update(chatId) { it + ChatMessage(newId(), false, reply, System.currentTimeMillis(), actions = turn2.actions) }
+                foldHistory(chatId)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: PhotoAiException) {
@@ -168,6 +174,23 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                 update(chatId) { it + ChatMessage(newId(), false, "Something went wrong: " + (e.message ?: e.javaClass.simpleName), System.currentTimeMillis(), error = true) }
             } finally {
                 working.value = false
+            }
+        }
+    }
+
+    /** When a chat has grown long, the older messages are folded into a short summary (by the quick model); a failure just tries again next time. */
+    private fun foldHistory(chatId: String) {
+        viewModelScope.launch {
+            try {
+                val sum = AgentHistory.summary(context, chatId)
+                val fold = AgentRules.toFold(messagesOf(chatId), sum.upTo)
+                if (fold.isEmpty()) return@launch
+                val text = AgentRules.parseSummary(FoodPhotoAi.ask(context, AgentRules.summaryPrompt(sum.text, fold), null, false))
+                if (text.isNotBlank()) AgentHistory.saveSummary(context, chatId, AgentHistory.Summary(fold.last().id, text))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.e("Agent", "Could not summarize a chat: " + e.javaClass.simpleName + " " + e.message)
             }
         }
     }

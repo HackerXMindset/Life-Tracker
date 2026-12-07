@@ -49,7 +49,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lifetracker.app.R
+import com.lifetracker.app.data.AgentAbout
 import com.lifetracker.app.data.AgentAction
+import com.lifetracker.app.data.AgentException
 import com.lifetracker.app.data.ChatMessage
 import com.lifetracker.app.ui.theme.LocalPaper
 import com.lifetracker.app.ui.theme.PaperButton
@@ -70,6 +72,7 @@ fun AgentScreen(vm: AgentViewModel = viewModel()) {
     var photo by remember { mutableStateOf<Uri?>(null) }
     var askClear by remember { mutableStateOf(false) }
     var showChats by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
     var deleteChatId by remember { mutableStateOf<String?>(null) }
     val chats by vm.chats.collectAsState()
     val openId by vm.currentId.collectAsState()
@@ -261,7 +264,48 @@ fun AgentScreen(vm: AgentViewModel = viewModel()) {
                         )
                     }
                 }
+                PaperButton("About you", { showChats = false; showAbout = true }, style = PaperButtonStyle.Ghost, small = true)
             }
+        }
+    }
+
+    if (showAbout) {
+        var facts by remember { mutableStateOf(AgentAbout.list(context)) }
+        var note by remember { mutableStateOf("") }
+        PaperDialog(title = "About you", onDismiss = { showAbout = false }, dismissText = "Close") {
+            Text(
+                "Short notes the assistant reads every time: nicknames, usual meals, units. It can also suggest notes; you confirm each one.",
+                fontSize = 13.sp, color = p.ink2,
+            )
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (facts.isEmpty()) Text("No notes yet.", fontSize = 13.sp, color = p.ink2)
+                facts.forEach { f ->
+                    Row(modifier = Modifier.fillMaxWidth().border(1.dp, p.line, Wobble.Small).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(f, fontSize = 14.sp, color = p.ink, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
+                        Icon(
+                            painterResource(R.drawable.lc_trash), contentDescription = "Remove this note", tint = p.ink2,
+                            modifier = Modifier.size(40.dp).clickable {
+                                facts = AgentAbout.without(facts, f).first
+                                AgentAbout.save(context, facts)
+                            }.padding(10.dp),
+                        )
+                    }
+                }
+            }
+            PaperField(value = note, onValueChange = { note = it }, label = "New note", placeholder = "e.g. Haris bhai sends me pocket money", singleLine = true)
+            PaperButton(
+                "Add note",
+                {
+                    try {
+                        facts = AgentAbout.with(facts, note)
+                        AgentAbout.save(context, facts)
+                        note = ""
+                    } catch (e: AgentException) {
+                        Toast.makeText(context, e.message, Toast.LENGTH_SHORT).show()
+                    }
+                },
+                small = true, enabled = note.isNotBlank(),
+            )
         }
     }
 
