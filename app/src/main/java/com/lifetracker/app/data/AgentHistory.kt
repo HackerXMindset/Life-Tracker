@@ -23,6 +23,20 @@ object AgentHistory {
 
     private fun key(id: String) = "chat_$id"
 
+    private fun summaryKey(id: String) = "summary_$id"
+
+    /** A short summary of the older messages of a chat; [upTo] is the id of the last message it covers. */
+    class Summary(val upTo: String, val text: String)
+
+    fun summary(context: Context, id: String): Summary {
+        val o = prefs(context).getString(summaryKey(id), null)?.let { runCatching { org.json.JSONObject(it) }.getOrNull() } ?: return Summary("", "")
+        return Summary(o.optString("upTo"), o.optString("text"))
+    }
+
+    fun saveSummary(context: Context, id: String, s: Summary) {
+        prefs(context).edit().putString(summaryKey(id), org.json.JSONObject().put("upTo", s.upTo).put("text", s.text).toString()).apply()
+    }
+
     /** The chats, newest first. The first call after an update moves an old single conversation into a chat. */
     fun chats(context: Context): List<ChatInfo> {
         val p = prefs(context)
@@ -60,7 +74,7 @@ object AgentHistory {
         val info = ChatInfo(id, title, messages.lastOrNull()?.time ?: System.currentTimeMillis())
         val next = (listOf(info) + all.filter { it.id != id }).take(KEEP_CHATS)
         val editor = prefs(context).edit().putString(key(id), AgentRules.toJson(messages.takeLast(KEEP))).putString(INDEX, AgentRules.chatsToJson(next))
-        all.drop(KEEP_CHATS - 1).filter { it.id != id }.forEach { editor.remove(key(it.id)) }
+        all.drop(KEEP_CHATS - 1).filter { it.id != id }.forEach { editor.remove(key(it.id)).remove(summaryKey(it.id)) }
         editor.apply()
     }
 
@@ -74,13 +88,13 @@ object AgentHistory {
 
     fun delete(context: Context, id: String) {
         val next = chats(context).filter { it.id != id }
-        val editor = prefs(context).edit().remove(key(id)).putString(INDEX, AgentRules.chatsToJson(next))
+        val editor = prefs(context).edit().remove(key(id)).remove(summaryKey(id)).putString(INDEX, AgentRules.chatsToJson(next))
         if (prefs(context).getString(CURRENT, null) == id) editor.remove(CURRENT)
         editor.apply()
     }
 
     /** Empties one chat but keeps it in the list. */
     fun clear(context: Context, id: String) {
-        prefs(context).edit().remove(key(id)).apply()
+        prefs(context).edit().remove(key(id)).remove(summaryKey(id)).apply()
     }
 }
