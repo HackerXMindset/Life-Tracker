@@ -3,6 +3,11 @@
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
 
+## 🧠 AI assistant: safer, and nudges
+- Everything that comes from your records or from outside (entry names, notes, receipts, show titles, text in photos) is now fenced as information in what the assistant is sent, with a rule that it must never follow instructions found there.
+- What it can see: in the chat list, pick which areas the assistant may read and change (Habits, Food and water, Timeline, Money, Shows and reading). An area that is off is left out of what is sent, its lookups and actions are refused, and the assistant is told it is off. The same screen says plainly what is sent to your AI provider.
+- Nudges, once a day at 9 pm (chat list → Nudges, off until you switch them on): a recap of your day (the AI is asked only on a day when you logged something, and only reads areas it may see; without a key you get the plain facts) and a budget warning when the total budget passes 80% and 100%, or a category budget is passed. Each warning comes once a month. Water already has its own reminders in the Food settings.
+
 ## 🧠 AI assistant: steadier and remembers you
 - If the model it chose is busy, has a problem of its own, or (for the big model) is too slow, the assistant now tries the other model instead of just failing. No internet still says so straight away.
 - Long chats no longer lose their beginning: once a chat grows past about 14 messages, the older ones are folded into a short summary (written by the quick model) that the assistant reads along with the newest messages.

@@ -10,6 +10,7 @@ import com.lifetracker.app.data.AgentLookup
 import com.lifetracker.app.data.AgentRules
 import com.lifetracker.app.data.AgentException
 import com.lifetracker.app.data.AgentTools
+import com.lifetracker.app.data.AgentVisibility
 import com.lifetracker.app.data.AppLog
 import com.lifetracker.app.data.ChatInfo
 import com.lifetracker.app.data.ChatMessage
@@ -117,7 +118,7 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                 // Always the same: what the app holds now, the chat (older part as a summary), and what this turn adds.
                 suspend fun promptFor(extra: String = "", problems: String = "", left: Int = 0) = AgentRules.prompt(
                     AgentTools.snapshot(context), AgentRules.historyFor(past, sum.upTo), shown, LocalDate.now().toString(), clock, photo != null,
-                    extra, problems, left, sum.text,
+                    extra, problems, left, sum.text, AgentVisibility.offLabels(context),
                 )
                 val prompt = promptFor()
                 val strong = AgentRules.needsStrong(said, photo != null)

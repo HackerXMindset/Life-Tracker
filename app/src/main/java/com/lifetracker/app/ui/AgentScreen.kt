@@ -51,6 +51,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lifetracker.app.R
 import com.lifetracker.app.data.AgentAbout
 import com.lifetracker.app.data.AgentAction
+import com.lifetracker.app.data.AgentArea
+import com.lifetracker.app.data.AgentNudgeScheduler
+import com.lifetracker.app.data.AgentNudgeSettings
+import com.lifetracker.app.data.AgentVisibility
 import com.lifetracker.app.data.AgentException
 import com.lifetracker.app.data.ChatMessage
 import com.lifetracker.app.ui.theme.LocalPaper
@@ -58,6 +62,7 @@ import com.lifetracker.app.ui.theme.PaperButton
 import com.lifetracker.app.ui.theme.PaperButtonStyle
 import com.lifetracker.app.ui.theme.PaperDialog
 import com.lifetracker.app.ui.theme.PaperField
+import com.lifetracker.app.ui.theme.PaperToggle
 import com.lifetracker.app.ui.theme.Wobble
 import java.io.File
 
@@ -73,6 +78,8 @@ fun AgentScreen(vm: AgentViewModel = viewModel()) {
     var askClear by remember { mutableStateOf(false) }
     var showChats by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
+    var showSee by remember { mutableStateOf(false) }
+    var showNudges by remember { mutableStateOf(false) }
     var deleteChatId by remember { mutableStateOf<String?>(null) }
     val chats by vm.chats.collectAsState()
     val openId by vm.currentId.collectAsState()
@@ -265,6 +272,57 @@ fun AgentScreen(vm: AgentViewModel = viewModel()) {
                     }
                 }
                 PaperButton("About you", { showChats = false; showAbout = true }, style = PaperButtonStyle.Ghost, small = true)
+                PaperButton("What it can see", { showChats = false; showSee = true }, style = PaperButtonStyle.Ghost, small = true)
+                PaperButton("Nudges", { showChats = false; showNudges = true }, style = PaperButtonStyle.Ghost, small = true)
+            }
+        }
+    }
+
+    if (showSee) {
+        val on = remember { mutableStateOf(AgentArea.values().associateWith { AgentVisibility.isOn(context, it) }) }
+        PaperDialog(title = "What it can see", onDismiss = { showSee = false }, dismissText = "Close") {
+            Text(
+                "Each message sends the text of the areas below to your AI provider (Google or OpenRouter) with your key, so it can answer. " +
+                    "An area that is off is left out and the assistant cannot change it. Photos are sent only when you attach one.",
+                fontSize = 13.sp, color = p.ink2,
+            )
+            AgentArea.values().forEach { area ->
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(area.label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = p.ink)
+                        Text(area.hint, fontSize = 12.sp, color = p.ink2)
+                    }
+                    PaperToggle(on.value.getValue(area), { v ->
+                        AgentVisibility.set(context, area, v)
+                        on.value = on.value + (area to v)
+                    })
+                }
+            }
+        }
+    }
+
+    if (showNudges) {
+        var recap by remember { mutableStateOf(AgentNudgeSettings.recap(context)) }
+        var budget by remember { mutableStateOf(AgentNudgeSettings.budget(context)) }
+        PaperDialog(title = "Nudges", onDismiss = { showNudges = false }, dismissText = "Close") {
+            Text(
+                "Once a day at 9 pm. The recap asks the AI only on a day when you logged something, and only reads the areas it may see. " +
+                    "For water, use the water reminders in Food settings.",
+                fontSize = 13.sp, color = p.ink2,
+            )
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Daily recap", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = p.ink)
+                    Text("Two sentences about your day", fontSize = 12.sp, color = p.ink2)
+                }
+                PaperToggle(recap, { recap = it; AgentNudgeSettings.setRecap(context, it); AgentNudgeScheduler.rearmAll(context) })
+            }
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Budget warning", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = p.ink)
+                    Text("When a budget passes 80% or 100%", fontSize = 12.sp, color = p.ink2)
+                }
+                PaperToggle(budget, { budget = it; AgentNudgeSettings.setBudget(context, it); AgentNudgeScheduler.rearmAll(context) })
             }
         }
     }

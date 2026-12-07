@@ -209,6 +209,10 @@
         <receiver
             android:name=".data.FoodReminderReceiver"
             android:exported="false" />
+        <!-- The assistant's daily nudges (recap and budget warnings): the alarm. Set again together with the other reminders. -->
+        <receiver
+            android:name=".data.AgentNudgeReceiver"
+            android:exported="false" />
         <receiver
             android:name=".data.HabitReminderBootReceiver"
             android:exported="true">
