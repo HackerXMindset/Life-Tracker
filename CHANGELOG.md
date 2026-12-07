@@ -3,6 +3,14 @@
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
 
+## 🧠 AI assistant: edits what it could not touch before
+- Habits: change a habit (name, daily goal, step, unit, icon, category, description), archive or bring one back, and add a note to a habit.
+- Food: change a meal (amount, meal type, time, date, name; the calories follow the amount), set the daily calorie and macro goal (only the numbers you name change), set the water goal and glass size, log or delete a weigh-in, and mark a supplement as taken.
+- Timeline: change an activity (name, daily goal, icon, colour) and archive or restore one; its entries stay.
+- Money: move an entry to another book, give a category a colour or icon (its sub-categories follow), and put the accounts in the order you say.
+- Cards for a meal, habit, food goal, weight and book move are written by the app from the real thing ("Change Roti: amount 100 g → 150 g (450 kcal)"). Meal changes, weigh-ins and book moves can be undone from the chat.
+- The food and Timeline lookups now list the newest entries with their refs, so older meals and Timeline entries can be found, changed or deleted.
+
 ## 🧠 AI assistant: sees everything, analyzes anything
 - It can now read steps, sleep (with your usual bedtime and wake-up), phone use (screen time, top apps, longest stretch), calls, charging, places (time per place, latest visits), trips (by way of travel), your Rules (what each does, whether it is on, what ran), place goals and where they stand, weight, fasts, supplements, food goals and focus sessions.
 - Ask about one whole day ("what did I do on 3 Dec?") and it gets steps, sleep, screen time, calls, places, trips, food, water, money, habits and the Timeline for that date in one go.

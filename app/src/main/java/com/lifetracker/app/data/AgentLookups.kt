@@ -94,6 +94,10 @@ object AgentLookups {
         val days = rows.map { it.date }.distinct().size
         val out = StringBuilder("TIMELINE $from to $to: ${rows.size} entries on $days days\n")
         if (byType.isNotEmpty()) out.append("Time per activity: " + byType.joinToString(", ") { "${it.key} ${num(it.value / 60.0)} h (${num(it.value / 60.0 / days)} h a logged day)" } + "\n")
+        out.append("Newest entries (ref date start-end activity: title):\n")
+        rows.sortedWith(compareByDescending<EntryEntity> { it.date }.thenByDescending { it.startMinute }).take(40).forEach { e ->
+            out.append("#t${e.id} ${e.date} ${AgentFood.clock(e.startMinute)}${e.endMinute?.let { "-" + AgentFood.clock(it) } ?: ""} ${typeName(e.category)}: ${e.title}\n")
+        }
         return out.toString().trimEnd()
     }
 
@@ -105,6 +109,10 @@ object AgentLookups {
         val out = StringBuilder("FOOD $from to $to: ${rows.size} meals on $days logged days. Average per logged day: ${avg { it.kcal }} kcal, protein ${avg { it.protein }} g, carbs ${avg { it.carbs }} g, fat ${avg { it.fat }} g\n")
         val common = rows.groupBy { it.name }.mapValues { it.value.size }.entries.sortedByDescending { it.value }.take(10)
         out.append("Most eaten: " + common.joinToString(", ") { "${it.key} x${it.value}" } + "\n")
+        out.append("Newest meals (ref date time type name grams kcal):\n")
+        rows.sortedWith(compareByDescending<MealEntity> { it.date }.thenByDescending { it.minuteOfDay }).take(40).forEach { m ->
+            out.append("#${AgentRules.shortRef(m.id)} ${m.date} ${AgentFood.clock(m.minuteOfDay)} ${m.mealType} ${m.name} ${num(m.grams)} g ${num(Math.round(m.kcal).toDouble())} kcal\n")
+        }
         return out.toString().trimEnd()
     }
 

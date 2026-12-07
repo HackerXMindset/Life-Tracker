@@ -156,6 +156,7 @@ object AgentTools {
                     null
                 }
                 "timeline_add" -> { activityFor(db, a.text("activity")); null }
+                in AgentEdits.TOOLS -> AgentEdits.validate(context, action.tool, a)
                 "about_add" -> { AgentAbout.with(AgentAbout.list(context), a.text("fact")); null }
                 "about_delete" -> if (AgentAbout.without(AgentAbout.list(context), a.text("fact")).second == null) "There is no note like \"${a.text("fact")}\"." else null
                 else -> AgentMoney.validate(context, action.tool, a)
@@ -215,6 +216,7 @@ object AgentTools {
         // What changes is found by comparing before and after, so every way of changing an entry can be undone the same way.
         val moneyBefore = if (action.tool in AgentUndo.MONEY_ENTRY_TOOLS) db.moneyDao().allEntries().associateBy { it.id } else null
         val mealsBefore = if (action.tool in AgentUndo.MEAL_TOOLS) db.foodDao().allMeals().associateBy { it.id } else null
+        AgentEdits.captureBefore(context, action.tool, a, u)
         when (action.tool) {
             "habit_check", "habit_undo", "habit_set" -> runCatching {
                 val h = habitFor(db.habitDao(), a.text("habit"))
@@ -264,6 +266,7 @@ object AgentTools {
                 AgentAbout.save(context, rest)
                 "Forgot: $gone"
             }
+            in AgentEdits.TOOLS -> AgentEdits.run(context, action.tool, a)
             else -> AgentMoney.run(context, action.tool, a) ?: throw AgentException("I cannot do \"${action.tool}\" yet.")
         }
         if (moneyBefore != null) AgentUndo.diffEntries(db.moneyDao(), moneyBefore, u)
@@ -282,6 +285,7 @@ object AgentTools {
         "food_log" -> prepareFood(context, action, jpeg)
         "money_bulk_edit", "money_bulk_delete" -> AgentBulk.prepare(context, action)
         "money_edit", "money_delete" -> try { checkedCard(context, action) } catch (e: AgentException) { action }
+        "food_edit", "habit_edit", "food_goal_set", "weight_log", "weight_delete", "money_entry_move" -> AgentEdits.checkedCard(context, action)
         else -> action
     }
 

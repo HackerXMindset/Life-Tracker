@@ -11,8 +11,8 @@ import org.json.JSONObject
  */
 object AgentUndo {
     /** The tools whose changes to money entries are found by comparing the entries before and after. */
-    val MONEY_ENTRY_TOOLS = setOf("money_add", "money_edit", "money_delete", "money_bulk_edit", "money_bulk_delete", "money_item_log")
-    val MEAL_TOOLS = setOf("food_log", "food_delete")
+    val MONEY_ENTRY_TOOLS = setOf("money_add", "money_edit", "money_delete", "money_bulk_edit", "money_bulk_delete", "money_item_log", "money_entry_move")
+    val MEAL_TOOLS = setOf("food_log", "food_delete", "food_edit")
 
     class Builder {
         private val root = JSONObject()
@@ -31,6 +31,13 @@ object AgentUndo {
             val o = JSONObject().put("h", habitId).put("d", date)
             if (before != null) o.put("row", completionJson(before))
             list("co").put(o)
+        }
+
+        /** The weigh-in of one day as it was ([before] null: there was none). */
+        fun weight(date: String, before: WeightEntity?) {
+            val o = JSONObject().put("d", date)
+            if (before != null) o.put("kg", before.kg)
+            list("wt").put(o)
         }
 
         /** The water of one day as it was (0 when none was logged). */
@@ -83,6 +90,14 @@ object AgentUndo {
                 val row = c.optJSONObject("row")
                 if (row == null) db.habitDao().deleteCompletion(habitId, date) else db.habitDao().upsertCompletion(completionFrom(row))
                 HabitSyncState(context).stamp(habitId)
+                put += 1
+            }
+        }
+        o.optJSONArray("wt")?.let { a ->
+            (0 until a.length()).forEach {
+                val w = a.getJSONObject(it)
+                val d = w.getString("d")
+                if (w.has("kg")) db.foodExtrasDao().setWeight(WeightEntity(d, w.getDouble("kg"))) else db.foodExtrasDao().deleteWeight(d)
                 put += 1
             }
         }
