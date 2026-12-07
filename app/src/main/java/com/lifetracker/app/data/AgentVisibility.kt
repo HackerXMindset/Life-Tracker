@@ -9,6 +9,9 @@ enum class AgentArea(val key: String, val label: String, val hint: String) {
     TIMELINE("timeline", "Timeline", "What you did and when"),
     MONEY("money", "Money", "Entries, people, books, budgets, saved items"),
     MEDIA("media", "Shows and reading", "Recently watched and read titles (read only)"),
+    DEVICE("phone", "Steps, sleep and phone", "Steps, sleep, screen time, calls and charging (read only)"),
+    PLACES("places", "Places and trips", "Where you were, trips and place goals (read only)"),
+    RULES("rules", "Rules", "The rules that run by themselves (read only)"),
 }
 
 object AgentVisibility {
@@ -42,7 +45,7 @@ object AgentVisibility {
         "timeline" -> AgentArea.TIMELINE
         "food" -> AgentArea.FOOD
         "habits" -> AgentArea.HABITS
-        else -> null
+        else -> AgentSenses.areaOfLookup(what)
     }
 
     fun offMessage(area: AgentArea) = "${area.label} is turned off for the assistant (chat list → What it can see)."
