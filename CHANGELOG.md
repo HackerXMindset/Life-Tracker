@@ -3,6 +3,12 @@
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
 
+## 🧠 AI assistant: sees everything, analyzes anything
+- It can now read steps, sleep (with your usual bedtime and wake-up), phone use (screen time, top apps, longest stretch), calls, charging, places (time per place, latest visits), trips (by way of travel), your Rules (what each does, whether it is on, what ran), place goals and where they stand, weight, fasts, supplements, food goals and focus sessions.
+- Ask about one whole day ("what did I do on 3 Dec?") and it gets steps, sleep, screen time, calls, places, trips, food, water, money, habits and the Timeline for that date in one go.
+- Real analysis: ask how things relate or change ("does less sleep mean I spend more?", "which weekday do I walk most?", "am I improving?", "compare this month and last"). It picks up to six measures (steps, sleep, screen time, one app, calls, spending, one category, calories, protein, water, weight, focus, one habit, one Timeline activity, time at one place, trip distance...). The app works out the averages, lowest and highest days, weekday pattern, trend and how each pair moves together (also with the next day), so the numbers are exact; the assistant only explains them, says how strong a link is and that a link is not proof of a cause.
+- What it can see has three new switches: Steps, sleep and phone; Places and trips; Rules. Switched-off areas are closed to analysis too.
+
 ## 🧠 AI assistant: safer, and nudges
 - Everything that comes from your records or from outside (entry names, notes, receipts, show titles, text in photos) is now fenced as information in what the assistant is sent, with a rule that it must never follow instructions found there.
 - What it can see: in the chat list, pick which areas the assistant may read and change (Habits, Food and water, Timeline, Money, Shows and reading). An area that is off is left out of what is sent, its lookups and actions are refused, and the assistant is told it is off. The same screen says plainly what is sent to your AI provider.

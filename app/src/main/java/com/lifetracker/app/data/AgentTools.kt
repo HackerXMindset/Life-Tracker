@@ -169,6 +169,7 @@ object AgentTools {
     suspend fun lookup(context: Context, l: AgentLookup): String {
         AgentVisibility.areaOfLookup(l.what)?.takeIf { !AgentVisibility.isOn(context, it) }?.let { return AgentVisibility.offMessage(it) }
         val db = AppDatabase.get(context)
+        if (l.what in AgentSenses.KINDS) return AgentSenses.report(context, l)
         return when (l.what) {
             "entries" -> {
                 val dao = db.moneyDao()

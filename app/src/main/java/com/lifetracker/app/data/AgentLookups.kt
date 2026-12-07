@@ -5,11 +5,15 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** A period the assistant wants to see that its normal view does not hold: [what] is money, timeline, food or habits. */
-data class AgentLookup(val what: String, val from: String, val to: String, val query: String = "", val filter: EntryFilter = EntryFilter())
+data class AgentLookup(
+    val what: String, val from: String, val to: String, val query: String = "", val filter: EntryFilter = EntryFilter(),
+    /** For a "series" analysis: the metrics to compare (see [AgentSenses.METRIC_HELP]). */
+    val metrics: List<String> = emptyList(),
+)
 
 /** Totals for a stretch of time, written as text for the assistant. Pure, so it can be tested. */
 object AgentLookups {
-    val KINDS = setOf("money", "timeline", "food", "habits", "entries")
+    val KINDS = setOf("money", "timeline", "food", "habits", "entries") + AgentSenses.KINDS
     const val MAX_DAYS = 800L
 
     /** The lookup if it names a known kind and a sane date range; null otherwise. An "entries" search may leave the dates out (all time). */
@@ -22,10 +26,17 @@ object AgentLookups {
             if (to.isBefore(from)) return null
             return AgentLookup(what, from.toString(), to.toString(), l.query.trim().take(60), l.filter.copy(from = "", to = "", query = ""))
         }
+        if (what == "day" || what == "goals") {
+            // One date (a day), or none at all (goals are as of now).
+            val d = runCatching { LocalDate.parse(l.from.trim()) }.getOrNull() ?: if (what == "goals") today else return null
+            return AgentLookup(what, d.toString(), d.toString())
+        }
         val from = runCatching { LocalDate.parse(l.from.trim()) }.getOrNull() ?: return null
         val to = runCatching { LocalDate.parse(l.to.trim()) }.getOrNull() ?: return null
         if (to.isBefore(from) || ChronoUnit.DAYS.between(from, to) > MAX_DAYS) return null
-        return AgentLookup(what, from.toString(), to.toString(), l.query.trim().take(60))
+        val metrics = if (what == "series") l.metrics.map { it.trim().take(60) }.filter { it.isNotEmpty() }.distinct().take(AgentAnalysis.MAX_METRICS) else emptyList()
+        if (what == "series" && metrics.isEmpty()) return null
+        return AgentLookup(what, from.toString(), to.toString(), l.query.trim().take(60), metrics = metrics)
     }
 
     private fun num(n: Double): String = if (n == Math.rint(n) && Math.abs(n) < 1e9) n.toLong().toString() else String.format(Locale.ROOT, "%.1f", n)
