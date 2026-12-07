@@ -303,7 +303,7 @@ private fun MessageItem(m: ChatMessage, vm: AgentViewModel) {
     val p = LocalPaper.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Bubble(m.text, m.fromUser, m.error, m.hasPhoto)
-        m.actions.forEach { a -> ActionCard(a, onConfirm = { vm.confirm(m.id, a.id) }, onSkip = { vm.skip(m.id, a.id) }) }
+        m.actions.forEach { a -> ActionCard(a, onConfirm = { vm.confirm(m.id, a.id) }, onSkip = { vm.skip(m.id, a.id) }, onUndo = { vm.undo(m.id, a.id) }) }
         val waiting = m.actions.count { it.pending }
         if (waiting >= 2) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -315,12 +315,12 @@ private fun MessageItem(m: ChatMessage, vm: AgentViewModel) {
 }
 
 @Composable
-private fun ActionCard(a: AgentAction, onConfirm: () -> Unit, onSkip: () -> Unit) {
+private fun ActionCard(a: AgentAction, onConfirm: () -> Unit, onSkip: () -> Unit, onUndo: () -> Unit) {
     val p = LocalPaper.current
     val red = a.destructive
     val shape = Wobble.Small
     val edge = if (red) p.bad else p.pen
-    val faded = a.status == AgentAction.SKIPPED || a.status == AgentAction.REPLACED
+    val faded = a.status == AgentAction.SKIPPED || a.status == AgentAction.REPLACED || a.status == AgentAction.UNDONE
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -338,7 +338,11 @@ private fun ActionCard(a: AgentAction, onConfirm: () -> Unit, onSkip: () -> Unit
                 PaperButton(if (red) "Delete" else "Confirm", onConfirm, Modifier.weight(1f), style = if (red) PaperButtonStyle.Danger else PaperButtonStyle.Dark, small = true)
                 PaperButton("Skip", onSkip, Modifier.weight(1f), style = PaperButtonStyle.Ghost, small = true)
             }
-            AgentAction.DONE -> Text("✓ " + a.result, fontSize = 13.sp, color = p.ink2)
+            AgentAction.DONE -> {
+                Text("✓ " + a.result, fontSize = 13.sp, color = p.ink2)
+                if (a.undoable) PaperButton("Undo", onUndo, style = PaperButtonStyle.Ghost, small = true)
+            }
+            AgentAction.UNDONE -> Text("↩ " + a.result, fontSize = 13.sp, color = p.ink2)
             AgentAction.FAILED -> Text("Could not do it: " + a.result, fontSize = 13.sp, color = p.bad)
             AgentAction.SKIPPED -> Text("Skipped", fontSize = 13.sp, color = p.ink2)
             else -> Text("Replaced by your next message", fontSize = 13.sp, color = p.ink2)

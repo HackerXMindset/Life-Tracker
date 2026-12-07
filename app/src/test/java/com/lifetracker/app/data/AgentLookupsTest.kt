@@ -80,19 +80,37 @@ class AgentLookupsTest {
         assertTrue("lookup" in AgentRules.prompt("x", emptyList(), "q", "2026-12-06", "Sun 10:00", false))
     }
 
+    private val names = MoneyNames({ if (it == "m") "Other" else "Food" }, { "" }, { null })
+
     @Test fun entriesComeWithRefsAndCanBeSearched() {
         val rows = listOf(
             money("2026-11-20", KIND_EXPENSE, "m", "Missing money", 500.0),
             money("2026-11-21", KIND_EXPENSE, "f", "Lunch", 120.0),
             money("2026-08-01", KIND_EXPENSE, "f", "Old lunch", 90.0),
         )
-        val all = AgentLookups.entriesReport(rows, { if (it == "m") "Other" else "Food" }, { null }, "2026-10-01", "2026-12-06", "")
+        val all = AgentLookups.entriesReport(rows, names, EntryFilter(from = "2026-10-01", to = "2026-12-06"))
         assertTrue(all, "2 found" in all && "Old lunch" !in all)
-        val hit = AgentLookups.entriesReport(rows, { "Other" }, { null }, "2026-10-01", "2026-12-06", "missing")
+        val hit = AgentLookups.entriesReport(rows, names, EntryFilter(from = "2026-10-01", to = "2026-12-06", query = "missing"))
         assertTrue(hit, "500 Missing money [Other]" in hit && "Lunch" !in hit && hit.contains("#"))
-        val byAmount = AgentLookups.entriesReport(rows, { "Food" }, { null }, "2026-10-01", "2026-12-06", "120")
+        val byAmount = AgentLookups.entriesReport(rows, names, EntryFilter(query = "120"))
         assertTrue(byAmount, "Lunch" in byAmount && "Missing" !in byAmount)
-        assertTrue("none" in AgentLookups.entriesReport(rows, { "x" }, { null }, "2026-10-01", "2026-12-06", "zzz"))
-        assertEquals("missing", AgentLookups.clean(AgentLookup("entries", "2026-10-01", "2026-12-06", " missing "))!!.query)
+        assertTrue("none" in AgentLookups.entriesReport(rows, names, EntryFilter(query = "zzz")))
+    }
+
+    @Test fun anEntriesSearchWithoutDatesLooksAtAllTime() {
+        val cleaned = AgentLookups.clean(AgentLookup("entries", "", "", " missing ", EntryFilter(person = "any")), java.time.LocalDate.of(2026, 12, 7))!!
+        assertEquals("2000-01-01", cleaned.from)
+        assertEquals("2026-12-07", cleaned.to)
+        assertEquals("missing", cleaned.query)
+        assertEquals("any", cleaned.filter.person)
+    }
+
+    @Test fun anEntriesLookupCarriesItsFilters() {
+        val turn = AgentRules.parse("""{"reply":"","actions":[],"lookup":[{"what":"entries","kind":"income","person":"any","not_person":["nanu"],"min":100}]}""") { "id" }
+        val f = turn.lookups.single().filter
+        assertEquals("income", f.kind)
+        assertEquals("any", f.person)
+        assertEquals(listOf("nanu"), f.notPerson)
+        assertEquals(100.0, f.min!!, 0.0)
     }
 }
