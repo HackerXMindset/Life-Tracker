@@ -160,10 +160,11 @@ object AgentTools {
         return when (l.what) {
             "entries" -> {
                 val dao = db.moneyDao()
-                val cats = dao.allCategories().associate { it.id to it.name }
+                val cats = dao.allCategories().associateBy { it.id }
                 val accs = dao.allAccounts().associate { it.id to it.name }
+                val names = MoneyNames({ cats[it]?.name ?: "?" }, { id -> cats[id]?.parentId?.let { cats[it]?.name }.orEmpty() }, { accs[it] })
                 val ledger = MoneySettings(context).currentLedger
-                AgentLookups.entriesReport(dao.allEntries().filter { it.ledgerId == ledger }, { cats[it] ?: "?" }, { accs[it] }, l.from, l.to, l.query)
+                AgentLookups.entriesReport(dao.allEntries().filter { it.ledgerId == ledger }, names, l.filter.copy(from = l.from, to = l.to, query = l.query))
             }
             "money" -> {
                 val dao = db.moneyDao()
@@ -190,12 +191,39 @@ object AgentTools {
     // ---- what the assistant does ----
 
     /** Runs one confirmed action and returns a line saying what happened. Throws [AgentException] when it cannot. */
-    suspend fun run(context: Context, action: AgentAction): String {
+    /** What a confirmed action did, in words, and what it takes to undo it ("" when it cannot be undone). */
+    class Done(val result: String, val undo: String = "")
+
+    suspend fun run(context: Context, action: AgentAction): Done {
         val a = action.args
-        return when (action.tool) {
+        val db = AppDatabase.get(context)
+        val u = AgentUndo.Builder()
+        // What changes is found by comparing before and after, so every way of changing an entry can be undone the same way.
+        val moneyBefore = if (action.tool in AgentUndo.MONEY_ENTRY_TOOLS) db.moneyDao().allEntries().associateBy { it.id } else null
+        val mealsBefore = if (action.tool in AgentUndo.MEAL_TOOLS) db.foodDao().allMeals().associateBy { it.id } else null
+        when (action.tool) {
+            "habit_check", "habit_undo", "habit_set" -> runCatching {
+                val h = habitFor(db.habitDao(), a.text("habit"))
+                val key = dateOf(a).toString()
+                u.completion(h.id, key, db.habitDao().completion(h.id, key))
+            }
+            "water_add" -> runCatching {
+                val key = dateOf(a).toString()
+                u.water(key, db.foodDao().water(key)?.ml ?: 0)
+                if (FoodSettings.waterLinked(context)) {
+                    WaterLink.pick(db.habitDao().allHabits().filter { it.deletedAt == 0L }, FoodSettings.waterHabit(context))?.let { h ->
+                        u.completion(h.id, key, db.habitDao().completion(h.id, key))
+                    }
+                }
+            }
+            "timeline_edit", "timeline_delete" -> runCatching { u.putTimeline(entryOf(db, a)) }
+        }
+        val result = when (action.tool) {
             "money_add" -> moneyAdd(context, a)
             "money_edit" -> moneyEdit(context, a)
             "money_delete" -> moneyDelete(context, a)
+            "money_bulk_edit" -> AgentBulk.run(context, a, delete = false)
+            "money_bulk_delete" -> AgentBulk.run(context, a, delete = true)
             "money_category_add" -> categoryAdd(context, a)
             "money_account_add" -> accountAdd(context, a)
             "money_budget_set" -> budgetSet(context, a)
@@ -207,12 +235,49 @@ object AgentTools {
             "habit_delete" -> habitDelete(context, a)
             "food_log" -> foodLog(context, a)
             "food_delete" -> foodDelete(context, a)
-            "timeline_add" -> timelineAdd(context, a)
+            "timeline_add" -> timelineAdd(context, a, u)
             "timeline_edit" -> timelineEdit(context, a)
             "timeline_delete" -> timelineDelete(context, a)
             "activity_add" -> activityAdd(context, a)
             else -> AgentMoney.run(context, action.tool, a) ?: throw AgentException("I cannot do \"${action.tool}\" yet.")
         }
+        if (moneyBefore != null) AgentUndo.diffEntries(db.moneyDao(), moneyBefore, u)
+        if (mealsBefore != null) AgentUndo.diffMeals(db.foodDao(), mealsBefore, u)
+        return Done(result, u.build())
+    }
+
+    /** Takes a done action back. */
+    suspend fun undo(context: Context, action: AgentAction): String = AgentUndo.apply(context, action.undo)
+
+    /**
+     * Last look before a card is shown: meals go to the food reader, bulk changes find their entries, and single entry changes get a card
+     * written from the real entry (its name, amount and date), not from the assistant's words.
+     */
+    suspend fun prepare(context: Context, action: AgentAction, jpeg: ByteArray?): AgentAction = when (action.tool) {
+        "food_log" -> prepareFood(context, action, jpeg)
+        "money_bulk_edit", "money_bulk_delete" -> AgentBulk.prepare(context, action)
+        "money_edit", "money_delete" -> try { checkedCard(context, action) } catch (e: AgentException) { action }
+        else -> action
+    }
+
+    private suspend fun checkedCard(context: Context, action: AgentAction): AgentAction {
+        val dao = AppDatabase.get(context).moneyDao()
+        val a = action.args
+        val e = entryByRef(dao, a)
+        val cats = dao.allCategories().associate { it.id to it.name }
+        val what = "${e.name} ${num(e.amount)} (${EntryFilter.shortDate(e.date)})"
+        if (action.tool == "money_delete") return action.copy(summary = "Delete $what" + if (e.kind == KIND_TRANSFER) "" else ", ${cats[e.categoryId] ?: "?"}")
+        val changes = ArrayList<String>()
+        a.number("amount")?.let { changes += "amount ${num(e.amount)} → ${num(it)}" }
+        if (a.text("name").isNotEmpty()) changes += "name → ${a.text("name")}"
+        if (a.text("date").isNotEmpty()) changes += "date → ${EntryFilter.shortDate(a.text("date"))}"
+        if (a.text("category").isNotEmpty()) changes += "category ${cats[e.categoryId] ?: "?"} → ${a.text("category")}"
+        listOf("kind", "account", "to_account", "person", "source", "paid_by", "note").forEach { k ->
+            if (a.has(k) && k != "ref") changes += "${k.replace('_', ' ')} → ${a.text(k).ifEmpty { "none" }}"
+        }
+        if (a.has("tags")) changes += "tags → ${a.list("tags").joinToString(", ").ifEmpty { "none" }}"
+        a.flag("exclude_from_budget")?.let { changes += if (it) "leave out of budget" else "count in budget" }
+        return if (changes.isEmpty()) action else action.copy(summary = "Change $what: ${changes.joinToString(", ")}")
     }
 
     // ---- money ----
@@ -243,7 +308,7 @@ object AgentTools {
     }
 
     /** Gives every tag that has no row of its own a row with the next colour, as the Money screen does. */
-    private suspend fun ensureTags(dao: MoneyDao, names: List<String>) {
+    internal suspend fun ensureTags(dao: MoneyDao, names: List<String>) {
         if (names.isEmpty()) return
         val known = dao.allTags()
         var order = dao.maxTagOrder()
@@ -559,7 +624,7 @@ object AgentTools {
             ?: throw AgentException("There is no activity called \"$name\".")
     }
 
-    private suspend fun timelineAdd(context: Context, a: JSONObject): String {
+    private suspend fun timelineAdd(context: Context, a: JSONObject, u: AgentUndo.Builder): String {
         val db = AppDatabase.get(context)
         val type = activityFor(db, a.text("activity"))
         val date = dateOf(a)
@@ -567,7 +632,8 @@ object AgentTools {
         val end = minuteArg(a, "end")
         if (end != null && end <= start) throw AgentException("The end must be after the start (a stretch cannot cross midnight; split it in two).")
         val title = a.text("title").ifEmpty { type.name }
-        db.entryDao().insert(EntryEntity(date = date.toString(), startMinute = start, endMinute = end, category = type.id, title = title, note = a.text("note")))
+        val id = db.entryDao().insert(EntryEntity(date = date.toString(), startMinute = start, endMinute = end, category = type.id, title = title, note = a.text("note")))
+        u.delTimeline(id)
         return "Added to the Timeline: ${type.name} · $title ${AgentFood.clock(start)}${end?.let { "-" + AgentFood.clock(it) } ?: ""} ($date)"
     }
 

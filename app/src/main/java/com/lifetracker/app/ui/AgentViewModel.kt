@@ -117,12 +117,26 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                 )
                 val strong = AgentRules.needsStrong(said, photo != null)
                 var turn = AgentRules.parse(FoodPhotoAi.ask(context, prompt, jpeg, strong), ::newId)
-                if (turn.lookups.isNotEmpty() && turn.actions.isEmpty()) {
-                    // It asked to see an older period: fetch the totals and let it answer once more, with the strong model.
-                    val extra = turn.lookups.map { AgentTools.lookup(context, it) }.joinToString("\n\n")
-                    val again = AgentRules.prompt(AgentTools.snapshot(context), messagesOf(chatId).dropLast(1), shown, LocalDate.now().toString(), clock, photo != null, extra)
-                    turn = AgentRules.parse(FoodPhotoAi.ask(context, again, jpeg, true), ::newId)
+                // It may ask to see more first (an older period, or entries found by person, tag, amount...): the app fetches what it asked
+                // for and lets it answer again, up to three times. A reply that only promises ("let me look it up") is sent back once.
+                var extra = ""
+                var rounds = 0
+                var nudged = false
+                while (true) {
+                    val left = AgentRules.MAX_LOOKUPS - rounds
+                    if (turn.lookups.isNotEmpty() && turn.actions.isEmpty() && left > 0) {
+                        rounds += 1
+                        extra = (extra + "\n\n" + turn.lookups.map { AgentTools.lookup(context, it) }.joinToString("\n\n")).trim().take(24000)
+                        val again = AgentRules.prompt(AgentTools.snapshot(context), messagesOf(chatId).dropLast(1), shown, LocalDate.now().toString(), clock, photo != null, extra, "", left - 1)
+                        turn = AgentRules.parse(FoodPhotoAi.ask(context, again, jpeg, true), ::newId)
+                    } else if (!nudged && turn.actions.isEmpty() && turn.lookups.isEmpty() && AgentRules.promises(turn.reply)) {
+                        nudged = true
+                        val note = "- You wrote \"${turn.reply.take(160)}\" but returned no actions and no lookup, so nothing happened. Do it now: return the actions (or the lookup), or say plainly why you cannot."
+                        val again = AgentRules.prompt(AgentTools.snapshot(context), messagesOf(chatId).dropLast(1), shown, LocalDate.now().toString(), clock, photo != null, extra, note, left.coerceAtLeast(0))
+                        turn = AgentRules.parse(FoodPhotoAi.ask(context, again, jpeg, true), ::newId)
+                    } else break
                 }
+                if (turn.actions.isEmpty() && AgentRules.promises(turn.reply)) turn = turn.copy(reply = turn.reply + "\n(Nothing was changed. Tell me exactly what to do, or try again.)")
                 // Every action is checked against the app first (does the entry, habit or category exist?). If something is wrong the
                 // model gets one chance to fix it; whatever still fails is shown as a failed card instead of a confirm card.
                 var problems = turn.actions.mapNotNull { a -> AgentTools.validate(context, a)?.let { a to it } }
@@ -132,17 +146,18 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                     val entries = if (problems.any { it.first.tool.startsWith("money_") }) {
                         AgentTools.lookup(context, AgentLookup("entries", LocalDate.now().minusDays(90).toString(), LocalDate.now().toString()))
                     } else ""
-                    val fixPrompt = AgentRules.prompt(AgentTools.snapshot(context), messagesOf(chatId).dropLast(1), shown, LocalDate.now().toString(), clock, photo != null, entries, note)
+                    val fixPrompt = AgentRules.prompt(AgentTools.snapshot(context), messagesOf(chatId).dropLast(1), shown, LocalDate.now().toString(), clock, photo != null, entries.ifEmpty { extra }, note)
                     turn = AgentRules.parse(FoodPhotoAi.ask(context, fixPrompt, jpeg, strong), ::newId)
                     problems = turn.actions.mapNotNull { a -> AgentTools.validate(context, a)?.let { a to it } }
                 }
                 val bad = problems.associate { it.first.id to it.second }
-                // Meals go to the food reader now, so the card can show the calories before you confirm.
+                // Last look at each card: meals go to the food reader (calories before you confirm), bulk changes find their entries, and
+                // single entry changes are described from the real entry.
                 val prepared = turn.actions.map { if (it.id in bad) it.copy(status = AgentAction.FAILED, result = bad.getValue(it.id)) else it }.map {
-                    if (it.pending && it.tool == "food_log") AgentTools.prepareFood(context, it, jpeg) else it
+                    if (it.pending) AgentTools.prepare(context, it, jpeg) else it
                 }
                 val turn2 = turn.copy(actions = prepared)
-                val reply = turn2.reply.ifEmpty { if (turn2.actions.isEmpty()) "Done thinking, but I have nothing to do for that." else "Here is what I would do:" }
+                val reply = turn2.reply.ifEmpty { if (turn2.actions.isEmpty()) "I could not work that out. Tell me a bit more, for example a name, an amount or a date." else "Here is what I would do:" }
                 update(chatId) { it + ChatMessage(newId(), false, reply, System.currentTimeMillis(), actions = turn2.actions) }
             } catch (e: CancellationException) {
                 throw e
@@ -157,18 +172,18 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun setAction(chatId: String, messageId: String, actionId: String, status: String, result: String) {
+    private fun setAction(chatId: String, messageId: String, actionId: String, status: String, result: String, undo: String = "") {
         update(chatId) { all ->
             all.map { m ->
-                if (m.id != messageId) m else m.copy(actions = m.actions.map { if (it.id == actionId) it.copy(status = status, result = result) else it })
+                if (m.id != messageId) m else m.copy(actions = m.actions.map { if (it.id == actionId) it.copy(status = status, result = result, undo = undo) else it })
             }
         }
     }
 
     private suspend fun runOne(chatId: String, messageId: String, action: AgentAction): Boolean {
         return try {
-            val result = AgentTools.run(context, action)
-            setAction(chatId, messageId, action.id, AgentAction.DONE, result)
+            val done = AgentTools.run(context, action)
+            setAction(chatId, messageId, action.id, AgentAction.DONE, done.result, done.undo)
             true
         } catch (e: CancellationException) {
             throw e
@@ -195,6 +210,22 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
         val chatId = openId.value
         viewModelScope.launch {
             for (a in actions) if (!runOne(chatId, messageId, a)) break
+        }
+    }
+
+    /** Takes back something the assistant did (a money entry, a meal, a Timeline entry, a habit check or water). */
+    fun undo(messageId: String, actionId: String) {
+        val action = list.value.firstOrNull { it.id == messageId }?.actions?.firstOrNull { it.id == actionId && it.undoable } ?: return
+        val chatId = openId.value
+        viewModelScope.launch {
+            try {
+                val result = AgentTools.undo(context, action)
+                setAction(chatId, messageId, action.id, AgentAction.UNDONE, result)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                setAction(chatId, messageId, action.id, AgentAction.FAILED, "Could not undo it: " + (e.message ?: e.javaClass.simpleName))
+            }
         }
     }
 

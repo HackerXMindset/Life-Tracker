@@ -5,17 +5,23 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** A period the assistant wants to see that its normal view does not hold: [what] is money, timeline, food or habits. */
-data class AgentLookup(val what: String, val from: String, val to: String, val query: String = "")
+data class AgentLookup(val what: String, val from: String, val to: String, val query: String = "", val filter: EntryFilter = EntryFilter())
 
 /** Totals for a stretch of time, written as text for the assistant. Pure, so it can be tested. */
 object AgentLookups {
     val KINDS = setOf("money", "timeline", "food", "habits", "entries")
     const val MAX_DAYS = 800L
 
-    /** The lookup if it names a known kind and a sane date range; null otherwise. */
-    fun clean(l: AgentLookup): AgentLookup? {
+    /** The lookup if it names a known kind and a sane date range; null otherwise. An "entries" search may leave the dates out (all time). */
+    fun clean(l: AgentLookup, today: LocalDate = LocalDate.now()): AgentLookup? {
         val what = l.what.trim().lowercase(Locale.ROOT)
         if (what !in KINDS) return null
+        if (what == "entries") {
+            val from = if (l.from.isBlank()) LocalDate.of(2000, 1, 1) else runCatching { LocalDate.parse(l.from.trim()) }.getOrNull() ?: return null
+            val to = if (l.to.isBlank()) today else runCatching { LocalDate.parse(l.to.trim()) }.getOrNull() ?: return null
+            if (to.isBefore(from)) return null
+            return AgentLookup(what, from.toString(), to.toString(), l.query.trim().take(60), l.filter.copy(from = "", to = "", query = ""))
+        }
         val from = runCatching { LocalDate.parse(l.from.trim()) }.getOrNull() ?: return null
         val to = runCatching { LocalDate.parse(l.to.trim()) }.getOrNull() ?: return null
         if (to.isBefore(from) || ChronoUnit.DAYS.between(from, to) > MAX_DAYS) return null
@@ -43,25 +49,29 @@ object AgentLookups {
         return out.toString().trimEnd()
     }
 
-    /** Money entries with their refs, so the assistant can edit or delete an older one. [query] narrows by name, note, category or amount. */
-    fun entriesReport(
-        entries: List<MoneyEntryEntity>, categoryName: (String) -> String, accountName: (String) -> String?,
-        from: String, to: String, query: String,
-    ): String {
-        val q = TrackerMigration.fold(query)
-        val rows = entries.filter { inRange(it.date, from, to) }.filter { e ->
-            q.isEmpty() || TrackerMigration.fold(e.name + " " + e.note + " " + categoryName(e.categoryId)).contains(q) || num(e.amount) == query.trim()
-        }.sortedWith(compareByDescending<MoneyEntryEntity> { it.date }.thenByDescending { it.id })
-        if (rows.isEmpty()) return "ENTRIES $from to $to" + (if (q.isEmpty()) "" else " matching \"$query\"") + ": none."
-        val out = StringBuilder("ENTRIES $from to $to" + (if (q.isEmpty()) "" else " matching \"$query\"") + " (ref date kind amount name [category] {account}), ${rows.size} found:\n")
-        rows.take(40).forEach { e ->
+    const val MAX_ROWS = 200
+
+    /**
+     * Money entries that match [filter], with their refs so the assistant can change or delete them: how many there are, what they add up to,
+     * and the newest [MAX_ROWS] of them.
+     */
+    fun entriesReport(entries: List<MoneyEntryEntity>, names: MoneyNames, filter: EntryFilter): String {
+        val rows = entries.filter { filter.matches(it, names) }.sortedWith(compareByDescending<MoneyEntryEntity> { it.date }.thenByDescending { it.id })
+        val label = filter.describe()
+        if (rows.isEmpty()) return "ENTRIES ($label): none."
+        val income = rows.filter { it.kind == KIND_INCOME }.sumOf { it.amount }
+        val spent = rows.filter { it.kind == KIND_EXPENSE }.sumOf { it.amount }
+        val out = StringBuilder("ENTRIES ($label): ${rows.size} found, income ${num(income)}, spent ${num(spent)} (ref date kind amount name [category] {account} person tags):\n")
+        rows.take(MAX_ROWS).forEach { e ->
             val kind = when (e.kind) { KIND_INCOME -> "income"; KIND_TRANSFER -> "transfer"; else -> "expense" }
             out.append("#${AgentRules.shortRef(e.id)} ${e.date} $kind ${num(e.amount)} ${e.name}")
-            if (e.kind != KIND_TRANSFER) out.append(" [${categoryName(e.categoryId)}]")
-            accountName(e.accountId)?.let { out.append(" {$it}") }
+            if (e.kind != KIND_TRANSFER) out.append(" [${names.category(e.categoryId)}]")
+            names.account(e.accountId)?.let { out.append(" {$it}") }
+            if (e.person.isNotBlank()) out.append(" person:${e.person}")
+            if (e.tags.isNotBlank()) out.append(" tags:${e.tags}")
             out.append('\n')
         }
-        if (rows.size > 40) out.append("(only the newest 40 are shown; narrow the dates or the query)\n")
+        if (rows.size > MAX_ROWS) out.append("(only the newest $MAX_ROWS are shown; narrow the filter or the dates)\n")
         return out.toString().trimEnd()
     }
 

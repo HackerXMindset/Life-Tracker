@@ -44,9 +44,14 @@ object AgentMoney {
         val inBook = every.filter { it.ledgerId == open }
         val people = MoneyStats.people(inBook, settings.knownPeople).take(30)
         if (people.isNotEmpty()) {
-            out.append("People (open book; received / spent of their money): " + people.joinToString(", ") {
-                it.name + " " + num(it.received) + "/" + num(it.spent)
+            out.append("People, all time in the open book (entries, received / spent of their money): " + people.joinToString(", ") { p ->
+                p.name + " " + inBook.count { MoneyStats.samePerson(it.person, p.name) } + " entries, " + num(p.received) + "/" + num(p.spent)
             } + "\n")
+        }
+        if (inBook.isNotEmpty()) {
+            val cats = dao.allCategories().associateBy { it.id }
+            val perCategory = inBook.groupingBy { cats[it.categoryId]?.name ?: "(transfer)" }.eachCount().entries.sortedByDescending { it.value }.take(15)
+            out.append("Open book: ${inBook.size} entries since ${inBook.minOf { it.date }}. Entries per category, all time: " + perCategory.joinToString(", ") { it.key + " " + it.value } + "\n")
         }
 
         val counts = MoneyTags.counts(every)

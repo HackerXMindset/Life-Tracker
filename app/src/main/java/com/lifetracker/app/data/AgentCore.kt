@@ -15,9 +15,12 @@ data class AgentAction(
     val summary: String,
     val status: String = PENDING,
     val result: String = "",
+    /** What it takes to take this action back (see [AgentUndo]); "" when it cannot be undone. */
+    val undo: String = "",
 ) {
     val destructive: Boolean get() = AgentRules.isDestructive(tool)
     val pending: Boolean get() = status == PENDING
+    val undoable: Boolean get() = status == DONE && undo.isNotEmpty()
 
     companion object {
         const val PENDING = "pending"
@@ -25,6 +28,7 @@ data class AgentAction(
         const val SKIPPED = "skipped"
         const val FAILED = "failed"
         const val REPLACED = "replaced"
+        const val UNDONE = "undone"
     }
 }
 
@@ -52,6 +56,8 @@ object AgentRules {
         "money_add" to """{kind:"expense"|"income"|"transfer", amount:number, name:text, category:existing category name (a sub-category name is fine), date:"yyyy-MM-dd" (default today), account:account name or "", to_account:for transfers, tags:[text], note:text, person:text (who it came from, or whose money it was spent from), source:"mine"|"other"|"unsure" (expenses: whose money paid; "other" with paid_by:name), exclude_from_budget:true|false}""",
         "money_edit" to """{ref:entry ref from the list, then only the fields that change: amount, name, kind:"expense"|"income" (needs category too), category, date, account, to_account (transfers), tags:[text], note, person, source, paid_by, exclude_from_budget}""",
         "money_delete" to """{ref:entry ref}""",
+        "money_bulk_edit" to """{filter:{kind:"income"|"expense"|"transfer", person:name or "any", not_person:[names], category, tag, account, query:words, min, max, from:"yyyy-MM-dd", to:"yyyy-MM-dd"} (at least one; all of them must match), set:{category, person (empty text clears it), account, tags_add:[text], tags_remove:[text], exclude_from_budget:true|false, note}} (changes every matching entry of the open book at once; no refs needed)""",
+        "money_bulk_delete" to """{filter:{same as money_bulk_edit}} (deletes every matching entry of the open book; no refs needed)""",
         "money_category_add" to """{name:text, kind:"expense"|"income", parent:main category name or ""}""",
         "money_account_add" to """{name:text, type:"cash"|"bank"|"card"|"wallet"|"other", balance:number}""",
         "money_budget_set" to """{category:main expense category name, or "" for the total monthly budget, amount:number}""",
@@ -94,9 +100,27 @@ object AgentRules {
         "activity_add" to """{name:text, goal_minutes:number a day (optional), goal:"at_least"|"at_most" (optional)}""",
     )
 
+    /** The most actions one answer may propose. */
+    const val MAX_ACTIONS = 10
+
+    /** How many times the assistant may ask for more data before it has to answer. */
+    const val MAX_LOOKUPS = 3
+
+    /** Whether a reply promises something ("let me look that up", "I'll change it") that it did not do: the app then asks again. */
+    fun promises(reply: String): Boolean {
+        val t = reply.trim().lowercase(Locale.ROOT)
+        if (t.isEmpty() || t.endsWith("?")) return false
+        val said = listOf(
+            "let me ", "i'll ", "i will ", "i am going to", "i'm going to", "looking up", "one moment", "give me a moment", "let's look",
+            "dekhta hu", "dekhta hoon", "check karta", "kar deta", "karta hu", "karta hoon",
+        )
+        return said.any { it in t }
+    }
+
     val TOOL_NAMES: Set<String> get() = TOOLS.map { it.first }.toSet()
 
     private val LABELS = mapOf(
+        "money_bulk_edit" to "Change many money entries", "money_bulk_delete" to "Delete many money entries",
         "money_add" to "Add a money entry", "money_edit" to "Change a money entry", "money_delete" to "Delete a money entry",
         "money_category_add" to "Add a money category", "money_account_add" to "Add an account", "money_budget_set" to "Set a budget",
         "money_person_add" to "Add a person", "money_person_rename" to "Rename a person", "money_person_delete" to "Remove a person",
@@ -166,12 +190,18 @@ object AgentRules {
             val summary = o.optString("summary").trim().takeIf { it.isNotEmpty() && it != "null" } ?: describe(tool, args)
             actions += AgentAction(newId(), tool, args, summary)
         }
+        // A bad answer cannot flood the app: exact repeats are dropped and only the first few actions are shown.
+        val unique = actions.distinctBy { it.tool + it.args.toString() }
+        val shown = unique.take(MAX_ACTIONS)
+        val cut = if (unique.size > shown.size) "\n(I showed only the first $MAX_ACTIONS actions. Ask again for the rest.)" else ""
+        actions.clear()
+        actions.addAll(shown)
         val asked = json.optJSONArray("lookup") ?: JSONArray()
         val lookups = (0 until asked.length()).mapNotNull { i ->
             val o = asked.optJSONObject(i) ?: return@mapNotNull null
-            AgentLookups.clean(AgentLookup(o.optString("what"), o.optString("from"), o.optString("to"), o.optString("query")))
+            AgentLookups.clean(AgentLookup(o.text("what"), o.text("from"), o.text("to"), o.text("query"), EntryFilter.fromJson(o)))
         }.distinct().take(3)
-        return AgentTurn(reply, actions, dropped, lookups)
+        return AgentTurn(reply + cut, actions, dropped, lookups)
     }
 
     /** The one item of [names] that [wanted] means: same name first, then one that contains it or is contained by it; null when unclear. */
@@ -207,7 +237,7 @@ object AgentRules {
      */
     fun prompt(
         snapshot: String, history: List<ChatMessage>, userText: String, today: String, clock: String, hasPhoto: Boolean,
-        extra: String = "", problems: String = "",
+        extra: String = "", problems: String = "", lookupsLeft: Int = 0,
     ): String {
         val talk = history.takeLast(12).joinToString("\n") { m ->
             if (m.fromUser) "User: " + m.text.take(600)
@@ -220,6 +250,7 @@ object AgentRules {
                             AgentAction.SKIPPED -> "user skipped"
                             AgentAction.FAILED -> "failed: " + a.result
                             AgentAction.REPLACED -> "not applied, the user corrected it"
+                            AgentAction.UNDONE -> "done, then the user undid it"
                             else -> "not applied yet"
                         },
                     ).append("] ").append(a.summary.take(200))
@@ -247,7 +278,8 @@ Rules:
 - You can do everything the Money tab can: entries (with person, who paid, accounts, transfers, tags, budget exclusion), people, money books, accounts, categories and sub-categories (add, rename, move, hide, merge, delete, reorder), tags, budgets, saved monthly/often items and the Money settings. Use the matching tool; use only names from the data below, or create them first in the same answer.
 - A person is whoever is named on entries or added with money_person_add. "Create X as a person" means money_person_add with the name as the user said it; if they also give an amount or a day, add the entry with person set too. Entries go into the open book (see "Books"): to use another book, money_ledger_switch comes first, then the entries.
 - If the user's last message corrects something under "not applied", propose the corrected action again (the old one is dropped).
-- If a question is about a period the data below does not cover (it only has this month and the latest entries), do not guess: answer with an empty reply, no actions and a lookup, e.g. {"reply":"","actions":[],"lookup":[{"what":"money"|"timeline"|"food"|"habits"|"entries","from":"yyyy-MM-dd","to":"yyyy-MM-dd","query":"optional words or amount, for entries"}]}. You then get that period's totals and answer from them. Ask for at most three lookups, once. Use "entries" (not "money") to find a money entry that is not in the latest list, with its ref, before you change or delete it. Prefer a lookup over asking the user for details you can search for yourself (a person's name, an amount, a month).
+- When you need data the lists below do not hold (an older period, or finding entries), do not guess: return an empty "reply", no actions and a lookup, e.g. {"reply":"","actions":[],"lookup":[{"what":"money"|"timeline"|"food"|"habits"|"entries","from":"yyyy-MM-dd","to":"yyyy-MM-dd"}]}. For "entries" every filter is optional and the dates default to all time: query (words in the name, note, category, person or tags, or an amount), person (a name, or "any" for entries that name somebody), not_person:[names], kind:"income"|"expense"|"transfer", category, tag, account, min, max, from, to. You get the matches with their refs, how many there are and their total. You may ask up to three times in a row, up to three lookups each. Never write "let me look it up" or "I'll do it" without returning the lookup or the actions in the same answer.
+- To change or delete SEVERAL entries (everything from one person, one category, one tag...) use ONE money_bulk_edit or money_bulk_delete with a filter, never one action per entry, and no refs are needed: the app finds the entries and shows the user how many before they confirm. Example, "change all income from people except nanu to Gift": {"tool":"money_bulk_edit","args":{"filter":{"kind":"income","person":"any","not_person":["nanu"]},"set":{"category":"Gift"}}}. If the user asks how many first, use a lookup.
 - Nothing has happened yet when you reply, so never say it is done ("updated", "logged", "added"): say what you will do or what you propose ("I'll change it to 285"). Use the user's own numbers exactly as they said them; never change or invent an amount, a date or a name.
 - To change or delete an entry, copy its ref (like #a1b2c3) from the lists above. If you cannot tell which entry the user means, or it is not in the lists, do not guess: say so in "reply" and ask, with no action. Never propose an action with an empty ref.
 - Keep "reply" to one or two short sentences. "summary" is what the confirm card shows: include the amount, the name and the category or habit.
@@ -262,7 +294,7 @@ Conversation so far:
 $talk
 
 User now${if (hasPhoto) " (with a photo)" else ""}: $userText
-${if (extra.isBlank()) "" else "\nData you asked for (answer from it now; do not ask for another lookup):\n$extra"}
+${if (extra.isBlank()) "" else "\nData you asked for (" + (if (lookupsLeft > 0) "answer from it now; if it is not enough you may ask for another lookup, $lookupsLeft left" else "answer from it now; do not ask for another lookup") + "):\n$extra"}
 ${if (problems.isBlank()) "" else "\nProblems with your last answer (fix the actions using only refs, names and amounts that exist above, or drop them and explain in words):\n$problems"}
 """.trimIndent()
     }
@@ -301,7 +333,7 @@ ${if (problems.isBlank()) "" else "\nProblems with your last answer (fix the act
             val o = JSONObject().put("id", m.id).put("user", m.fromUser).put("text", m.text).put("time", m.time).put("photo", m.hasPhoto).put("error", m.error)
             val acts = JSONArray()
             m.actions.forEach { a ->
-                acts.put(JSONObject().put("id", a.id).put("tool", a.tool).put("args", a.args).put("summary", a.summary).put("status", a.status).put("result", a.result))
+                acts.put(JSONObject().put("id", a.id).put("tool", a.tool).put("args", a.args).put("summary", a.summary).put("status", a.status).put("result", a.result).put("undo", a.undo))
             }
             if (acts.length() > 0) o.put("actions", acts)
             arr.put(o)
@@ -319,7 +351,7 @@ ${if (problems.isBlank()) "" else "\nProblems with your last answer (fix the act
                     val x = a.optJSONObject(j) ?: return@mapNotNull null
                     AgentAction(
                         x.optString("id"), x.optString("tool"), x.optJSONObject("args") ?: JSONObject(), x.optString("summary"),
-                        x.optString("status", AgentAction.PENDING), x.optString("result"),
+                        x.optString("status", AgentAction.PENDING), x.optString("result"), x.optString("undo"),
                     )
                 }
             }.orEmpty()

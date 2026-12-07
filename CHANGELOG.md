@@ -3,6 +3,15 @@
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
 
+## 🧠 AI assistant: find, change many, undo
+- Real search: the assistant can find entries by person ("any" = anyone named on an entry), income or expense, category, tag, account, amount, words and any dates (all time by default). It sees how many it found, what they add up to, and up to 200 of them with person and tags.
+- It can look things up several times in a row before answering, and if it only says "let me look it up" and does nothing, the app now sends it back to actually do it instead of leaving you with "Done thinking".
+- Change or delete many entries with one card ("all income from these people except nanu → Gift"). The app finds the entries itself, writes the card from what it found (how many, what they add up to, a few examples) and changes exactly those. Up to 500 at once; deleting is a red card.
+- Every card for changing or deleting one entry now shows the real entry (name, amount, date), not the assistant's own words.
+- At most 10 actions per answer, and exact repeats are dropped.
+- Undo: money entries, meals, Timeline entries, habit checks and water done by the assistant get an Undo button on their card (a bulk change is undone in one tap). Changes to books, accounts and categories can't be undone from the chat.
+- The assistant now sees how many entries each person and category has, all time.
+
 ## 💰 Money Home, like BeeCount
 
 - **BeeCount's floating bar inside Money.** Home, Stats, Record, Assets and Mine. Record opens the Add screen. The app's own bar steps aside while you are in Money; **Mine → Back to Kairos** (or the Back button on Home) takes you out.
