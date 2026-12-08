@@ -44,8 +44,10 @@ object AgentNav {
 
     /** The screen a name means, or null. "the Money tab", "Rules" and "rules page" all work. */
     fun resolve(name: String): Target? {
-        val words = name.trim().lowercase(Locale.ROOT).split(Regex("""\s+""")).filter { it.isNotEmpty() && it !in noise }
-        val key = words.joinToString(" ")
+        val whole = name.trim().lowercase(Locale.ROOT).replace(Regex("""\s+"""), " ")
+        if (whole.isEmpty()) return null
+        (pages[whole] ?: tabs[whole])?.let { return it }
+        val key = whole.split(' ').filter { it.isNotEmpty() && it !in noise }.joinToString(" ")
         if (key.isEmpty()) return null
         return pages[key] ?: tabs[key]
     }

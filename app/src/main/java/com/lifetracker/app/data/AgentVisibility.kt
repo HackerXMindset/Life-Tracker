@@ -10,8 +10,8 @@ enum class AgentArea(val key: String, val label: String, val hint: String) {
     MONEY("money", "Money", "Entries, people, books, budgets, saved items"),
     MEDIA("media", "Shows and reading", "Recently watched and read titles (read only)"),
     DEVICE("phone", "Steps, sleep and phone", "Steps, sleep, screen time, calls and charging (read only)"),
-    PLACES("places", "Places and trips", "Where you were, trips and place goals (read only)"),
-    RULES("rules", "Rules", "The rules that run by themselves (read only)"),
+    PLACES("places", "Places and trips", "Where you were, trips and place goals; it can also add places and goals"),
+    RULES("rules", "Rules", "The rules that run by themselves; it can also make, switch and delete them"),
 }
 
 object AgentVisibility {
@@ -36,6 +36,8 @@ object AgentVisibility {
         tool.startsWith("habit_") -> AgentArea.HABITS
         tool.startsWith("food_") || tool.startsWith("water_") || tool.startsWith("weight_") || tool == "supplement_taken" -> AgentArea.FOOD
         tool.startsWith("timeline_") || tool.startsWith("activity_") -> AgentArea.TIMELINE
+        tool.startsWith("place_") || tool.startsWith("goal_") -> AgentArea.PLACES
+        tool.startsWith("rule_") -> AgentArea.RULES
         else -> null
     }
 
