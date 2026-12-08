@@ -29,7 +29,13 @@ class AgentSafetyTest {
         assertTrue("turned these areas off for you: Money, Timeline" in p)
     }
 
+    /** Tools that touch no area of data: they only open a screen, set a reminder or switch the app itself. */
+    private val NO_AREA = setOf("screen_open", "reminder_set", "reminder_delete", "feature_set", "nudges_set")
+
     @Test fun everyToolBelongsToTheRightAreaOrNone() {
+        assertEquals(AgentArea.PLACES, AgentVisibility.areaOf("place_add"))
+        assertEquals(AgentArea.PLACES, AgentVisibility.areaOf("goal_edit"))
+        assertEquals(AgentArea.RULES, AgentVisibility.areaOf("rule_add"))
         assertEquals(AgentArea.MONEY, AgentVisibility.areaOf("money_bulk_edit"))
         assertEquals(AgentArea.MONEY, AgentVisibility.areaOf("money_person_add"))
         assertEquals(AgentArea.HABITS, AgentVisibility.areaOf("habit_check"))
@@ -39,7 +45,7 @@ class AgentSafetyTest {
         assertEquals(AgentArea.TIMELINE, AgentVisibility.areaOf("activity_add"))
         assertNull(AgentVisibility.areaOf("about_add"))
         AgentRules.TOOL_NAMES.forEach { tool ->
-            assertTrue("$tool has no clear area", AgentVisibility.areaOf(tool) != null || tool.startsWith("about_"))
+            assertTrue("$tool has no clear area", AgentVisibility.areaOf(tool) != null || tool.startsWith("about_") || tool in NO_AREA)
         }
     }
 
