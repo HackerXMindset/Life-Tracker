@@ -3,6 +3,11 @@
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
 
+## 🧠 AI assistant: speaks up by itself
+- Check-ins (switch in the chat list → Nudges): at 11:00, 15:00 and 19:00 the assistant looks at your day and speaks only when something is off: habits left in the evening, no food logged by mid-afternoon (only if you usually log food), little water by evening (only if you usually log it), or spending far above a usual day. Free, no AI is asked, three a day at most, never the same thing twice, and only areas the assistant may see.
+- Scheduled tasks: tell it in plain words ("every morning at 8 tell me my plan", "every Sunday at 20:00 review my week", "weekdays at 18:00 tell me if I overspent"). At that time it wakes up, asks the AI with your words (it may look things up), and sends a notification. Changes it proposes wait as confirm cards; nothing is ever done without your OK. A task with a condition stays silent when the condition is not met. Each run uses your AI key, so it only happens for tasks you asked for. See and delete them under Nudges, or ask the assistant.
+- Everything it says on its own lands in a chat called "Check-ins and tasks"; tapping the notification opens it, and you can reply there.
+
 ## 🧠 AI assistant: does things
 - Open any screen from the chat ("show me my stats", "open Rules", "take me to sleep"): the tab or page opens when you confirm.
 - One-off reminders: "remind me at 18:30 to call mom" or "in 20 minutes"; they ring as a notification, survive a restart, and show in what the assistant knows so it can delete them.

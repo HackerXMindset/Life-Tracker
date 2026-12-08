@@ -74,6 +74,18 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
         open(AgentHistory.create(context).id)
     }
 
+    /** Opens a chat the assistant wrote into while you were away (or reloads it when it is already open). */
+    fun showChat(id: String) {
+        if (working.value || AgentHistory.chats(context).none { it.id == id }) return
+        if (id == openId.value) {
+            list.value = AgentHistory.load(context, id)
+            chatList.value = AgentHistory.chats(context)
+        } else {
+            expirePending(openId.value)
+            open(id)
+        }
+    }
+
     fun openChat(id: String) {
         if (working.value || id == openId.value || chatList.value.none { it.id == id }) return
         expirePending(openId.value)

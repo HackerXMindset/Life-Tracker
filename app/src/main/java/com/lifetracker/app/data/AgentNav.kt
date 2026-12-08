@@ -59,5 +59,20 @@ object AgentNav {
 
     fun open(target: Target) { flow.value = target }
 
+    /** The extra a notification carries to open one chat of the assistant. */
+    const val EXTRA_CHAT = "agent_chat"
+
+    private val chatFlow = MutableStateFlow<String?>(null)
+
+    /** A chat to open in the assistant tab (from a notification); the tab clears it with [consumeChat]. */
+    val chatRequests: StateFlow<String?> = chatFlow
+
+    fun openChat(id: String) {
+        chatFlow.value = id
+        resolve("assistant")?.let { open(it) }
+    }
+
+    fun consumeChat() { chatFlow.value = null }
+
     fun consume() { flow.value = null }
 }
