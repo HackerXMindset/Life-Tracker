@@ -1,6 +1,9 @@
 package com.lifetracker.app.data
 
+import android.content.Context
 import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
 import org.json.JSONObject
 
 /**
@@ -13,6 +16,32 @@ object AgentSteps {
 
     /** The most days one habit_set_many may change. */
     const val MAX_DAYS = 62
+
+    private fun shortDate(d: String): String =
+        runCatching { LocalDate.parse(d).let { "${it.dayOfMonth} ${it.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)}" } }.getOrDefault(d)
+
+    /** A lookup in words, for the steps shown above an answer ("your Timeline, 1 Nov to 7 Dec"). */
+    fun lookupLabel(l: AgentLookup): String {
+        val range = when {
+            l.from.isBlank() -> ""
+            l.to.isBlank() || l.to == l.from -> shortDate(l.from)
+            else -> shortDate(l.from) + " to " + shortDate(l.to)
+        }
+        val what = when (l.what) {
+            "series" -> "the numbers of " + l.metrics.joinToString(", ")
+            "entries" -> "money entries" + l.query.takeIf { it.isNotBlank() }?.let { " matching \"${it.take(40)}\"" }.orEmpty()
+            "money" -> "your money"
+            "timeline" -> "your Timeline"
+            "food" -> "your food log"
+            "habits" -> "your habits"
+            "day" -> "everything on one day"
+            "sleep" -> "your sleep"
+            "steps" -> "your steps"
+            "phone" -> "your phone use"
+            else -> l.what
+        }
+        return if (range.isEmpty()) what else "$what, $range"
+    }
 
     /** What the assistant is told when it is asked again after its actions ran. */
     fun continuation(m: ChatMessage): String {
@@ -60,4 +89,11 @@ object AgentSteps {
         val shown = days.take(6).joinToString(", ") { (d, v) -> "${LocalDate.parse(d).let { it.dayOfMonth.toString() + " " + it.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH) }} ${n(v)}" }
         return "Set $habit for ${days.size} day${if (days.size == 1) "" else "s"}: $shown" + if (days.size > 6) ", and ${days.size - 6} more" else ""
     }
+}
+
+/** Autopilot: with it on, steps that delete nothing run without asking and the job goes on by itself. Off unless the user turns it on. */
+object AgentAutopilot {
+    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("agent_steps", Context.MODE_PRIVATE)
+    fun on(context: Context) = prefs(context).getBoolean("autopilot", false)
+    fun set(context: Context, on: Boolean) = prefs(context).edit().putBoolean("autopilot", on).apply()
 }

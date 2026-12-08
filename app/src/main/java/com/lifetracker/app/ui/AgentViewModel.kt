@@ -5,6 +5,8 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.lifetracker.app.data.AgentAction
+import com.lifetracker.app.data.AgentAutopilot
+import com.lifetracker.app.data.AgentTurn
 import com.lifetracker.app.data.AgentHistory
 import com.lifetracker.app.data.AgentLookup
 import com.lifetracker.app.data.AgentRules
@@ -38,7 +40,11 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
     val chats: StateFlow<List<ChatInfo>> = chatList
     val currentId: StateFlow<String> = openId
     private val working = MutableStateFlow(false)
+
+    /** The steps of the turn that is running now, shown while you wait. */
+    private val live = MutableStateFlow<List<String>>(emptyList())
     val busy: StateFlow<Boolean> = working
+    val liveSteps: StateFlow<List<String>> = live
 
     private fun newId() = UUID.randomUUID().toString()
 
@@ -133,6 +139,12 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
         working.value = true
         viewModelScope.launch {
             var made: ChatMessage? = null
+            val trace = ArrayList<String>()
+            fun note(step: String) {
+                trace += step
+                live.value = trace.toList()
+            }
+            live.value = if (continuation) listOf("Next step: " + said.take(80)) else emptyList()
             try {
                 if (!ready()) throw PhotoAiException("Add your AI key first (Settings → AI). The assistant uses the same key as the food reader.")
                 val jpeg = photo?.let { FoodPhotoAi.prepare(context, it) }
@@ -147,7 +159,16 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                 )
                 val prompt = promptFor()
                 val strong = continuation || AgentRules.needsStrong(said, photo != null)
-                var turn = AgentRules.parse(FoodPhotoAi.ask(context, prompt, jpeg, strong), ::newId)
+                // An answer that cannot be read is asked for again once; it is never shown as code.
+                suspend fun askTurn(text: String, useStrong: Boolean): AgentTurn {
+                    var t = AgentRules.parse(FoodPhotoAi.ask(context, text, jpeg, useStrong), ::newId)
+                    if (t.broken) {
+                        note("Its answer was garbled, asking again")
+                        t = AgentRules.parse(FoodPhotoAi.ask(context, text + AgentRules.BROKEN_NOTE, jpeg, true), ::newId)
+                    }
+                    return if (t.broken) AgentTurn("I could not read my own answer just now. Please say it again, or a bit shorter.", emptyList()) else t
+                }
+                var turn = askTurn(prompt, strong)
                 // It may ask to see more first (an older period, or entries found by person, tag, amount...): the app fetches what it asked
                 // for and lets it answer again, up to three times. A reply that only promises ("let me look it up") is sent back once.
                 var extra = ""
@@ -157,14 +178,16 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                     val left = AgentRules.MAX_LOOKUPS - rounds
                     if (turn.lookups.isNotEmpty() && turn.actions.isEmpty() && left > 0) {
                         rounds += 1
+                        turn.lookups.forEach { note("Looked up " + AgentSteps.lookupLabel(it)) }
                         extra = (extra + "\n\n" + turn.lookups.map { AgentTools.lookup(context, it) }.joinToString("\n\n")).trim().take(24000)
                         val again = promptFor(extra, "", left - 1)
-                        turn = AgentRules.parse(FoodPhotoAi.ask(context, again, jpeg, true), ::newId)
+                        turn = askTurn(again, true)
                     } else if (!nudged && turn.actions.isEmpty() && turn.lookups.isEmpty() && AgentRules.promises(turn.reply)) {
                         nudged = true
+                        note("It only promised, so asking it to do it")
                         val note = "- You wrote \"${turn.reply.take(160)}\" but returned no actions and no lookup, so nothing happened. Do it now: return the actions (or the lookup), or say plainly why you cannot."
                         val again = promptFor(extra, note, left.coerceAtLeast(0))
-                        turn = AgentRules.parse(FoodPhotoAi.ask(context, again, jpeg, true), ::newId)
+                        turn = askTurn(again, true)
                     } else break
                 }
                 if (turn.actions.isEmpty() && AgentRules.promises(turn.reply)) turn = turn.copy(reply = turn.reply + "\n(Nothing was changed. Tell me exactly what to do, or try again.)")
@@ -172,13 +195,14 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                 // model gets one chance to fix it; whatever still fails is shown as a failed card instead of a confirm card.
                 var problems = turn.actions.mapNotNull { a -> AgentTools.validate(context, a)?.let { a to it } }
                 if (problems.isNotEmpty()) {
+                    note("Fixing: " + problems.first().second.take(90))
                     val note = problems.joinToString("\n") { (a, why) -> "- ${a.tool} ${a.args}: $why" }
                     // For a money entry it could not find, hand over the last 90 days of entries with their refs.
                     val entries = if (problems.any { it.first.tool.startsWith("money_") }) {
                         AgentTools.lookup(context, AgentLookup("entries", LocalDate.now().minusDays(90).toString(), LocalDate.now().toString()))
                     } else ""
                     val fixPrompt = promptFor(entries.ifEmpty { extra }, note)
-                    turn = AgentRules.parse(FoodPhotoAi.ask(context, fixPrompt, jpeg, strong), ::newId)
+                    turn = askTurn(fixPrompt, strong)
                     problems = turn.actions.mapNotNull { a -> AgentTools.validate(context, a)?.let { a to it } }
                 }
                 val bad = problems.associate { it.first.id to it.second }
@@ -189,7 +213,8 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 val turn2 = turn.copy(actions = prepared, next = if (prepared.isEmpty()) "" else turn.next)
                 val reply = turn2.reply.ifEmpty { if (turn2.actions.isEmpty()) "I could not work that out. Tell me a bit more, for example a name, an amount or a date." else "Here is what I would do:" }
-                val message = ChatMessage(newId(), false, reply, System.currentTimeMillis(), actions = turn2.actions, next = turn2.next)
+                if (turn2.actions.isNotEmpty()) note("Prepared ${turn2.actions.size} card${if (turn2.actions.size == 1) "" else "s"}")
+                val message = ChatMessage(newId(), false, reply, System.currentTimeMillis(), actions = turn2.actions, next = turn2.next, trace = trace.toList())
                 update(chatId) { it + message }
                 made = message
                 foldHistory(chatId)
@@ -202,6 +227,7 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                 update(chatId) { it + ChatMessage(newId(), false, "Something went wrong: " + (e.message ?: e.javaClass.simpleName), System.currentTimeMillis(), error = true) }
             } finally {
                 working.value = false
+                live.value = emptyList()
             }
             made?.let { afterTurn(chatId, it) }
         }
@@ -209,7 +235,7 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
 
     /** With "do all steps" on, a step with nothing destructive runs by itself and the job goes on; anything else waits for you. */
     private suspend fun afterTurn(chatId: String, m: ChatMessage) {
-        if (!autoRun) return
+        if (!autoRun && !AgentAutopilot.on(context)) return
         val todo = m.actions.filter { it.pending }
         if (todo.any { it.destructive }) {
             autoRun = false
