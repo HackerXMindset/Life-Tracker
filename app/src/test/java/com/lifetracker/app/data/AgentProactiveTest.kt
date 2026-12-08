@@ -154,8 +154,9 @@ class AgentProactiveTest {
             assertTrue("$tool is not a tool", tool in AgentRules.TOOL_NAMES)
             assertTrue("$tool has no label", AgentRules.describe(tool, JSONObject()) != tool)
             assertTrue(tool in AgentDo.TOOLS)
-            assertFalse(AgentRules.isDestructive(tool))
         }
+        assertFalse(AgentRules.isDestructive("task_add"))
+        assertTrue(AgentRules.isDestructive("task_delete"))
         val p = AgentRules.prompt("snap", emptyList(), "hi", "2026-12-08", "Tue 10:00", false)
         assertTrue(p.contains("- task_add "))
         assertTrue(p.contains("checkins"))
