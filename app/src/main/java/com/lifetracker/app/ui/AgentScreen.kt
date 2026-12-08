@@ -84,6 +84,10 @@ fun AgentScreen(vm: AgentViewModel = viewModel()) {
     val chats by vm.chats.collectAsState()
     val openId by vm.currentId.collectAsState()
     val listState = rememberLazyListState()
+    val chatRequest by com.lifetracker.app.data.AgentNav.chatRequests.collectAsState()
+    LaunchedEffect(chatRequest) {
+        chatRequest?.let { vm.showChat(it); com.lifetracker.app.data.AgentNav.consumeChat() }
+    }
 
     fun cameraUri(): Uri {
         val dir = File(context.cacheDir, "food-photos").apply { mkdirs() }
@@ -304,9 +308,11 @@ fun AgentScreen(vm: AgentViewModel = viewModel()) {
     if (showNudges) {
         var recap by remember { mutableStateOf(AgentNudgeSettings.recap(context)) }
         var budget by remember { mutableStateOf(AgentNudgeSettings.budget(context)) }
+        var checkins by remember { mutableStateOf(com.lifetracker.app.data.AgentProactiveSettings.checkins(context)) }
+        var tasks by remember { mutableStateOf(com.lifetracker.app.data.AgentProactiveSettings.tasks(context)) }
         PaperDialog(title = "Nudges", onDismiss = { showNudges = false }, dismissText = "Close") {
             Text(
-                "Once a day at 9 pm. The recap asks the AI only on a day when you logged something, and only reads the areas it may see. " +
+                "The recap and budget warning come once a day at 9 pm. The recap asks the AI only on a day when you logged something, and only reads the areas it may see. " +
                     "For water, use the water reminders in Food settings.",
                 fontSize = 13.sp, color = p.ink2,
             )
@@ -323,6 +329,29 @@ fun AgentScreen(vm: AgentViewModel = viewModel()) {
                     Text("When a budget passes 80% or 100%", fontSize = 12.sp, color = p.ink2)
                 }
                 PaperToggle(budget, { budget = it; AgentNudgeSettings.setBudget(context, it); AgentNudgeScheduler.rearmAll(context) })
+            }
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Check-ins", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = p.ink)
+                    Text("At 11:00, 15:00 and 19:00, only when something is off (habits left, no food logged, little water, high spending). Free, no AI. Three a day at most; they land in the chat \"Check-ins and tasks\".", fontSize = 12.sp, color = p.ink2)
+                }
+                PaperToggle(checkins, { checkins = it; com.lifetracker.app.data.AgentProactiveSettings.setCheckins(context, it); AgentNudgeScheduler.rearmAll(context) })
+            }
+            Text("Scheduled tasks", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = p.ink)
+            Text(
+                "Ask in the chat: \"every morning at 8 tell me my plan\". Each run asks the AI with your key. Changes it proposes wait for your OK.",
+                fontSize = 12.sp, color = p.ink2,
+            )
+            if (tasks.isEmpty()) Text("No scheduled tasks.", fontSize = 13.sp, color = p.ink2)
+            tasks.forEach { t ->
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(com.lifetracker.app.data.AgentTaskRules.line(t), fontSize = 13.sp, color = p.ink, modifier = Modifier.weight(1f))
+                    PaperButton("Delete", {
+                        com.lifetracker.app.data.AgentProactiveSettings.setTasks(context, tasks.filter { it.id != t.id })
+                        tasks = com.lifetracker.app.data.AgentProactiveSettings.tasks(context)
+                        AgentNudgeScheduler.rearmAll(context)
+                    }, style = PaperButtonStyle.Ghost, small = true)
+                }
             }
         }
     }

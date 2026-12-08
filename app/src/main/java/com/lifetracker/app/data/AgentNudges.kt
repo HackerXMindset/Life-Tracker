@@ -111,6 +111,7 @@ object AgentNudgeScheduler {
     fun rearmAll(context: Context) {
         val app = context.applicationContext
         runCatching { AgentReminders.rearm(app) }
+        runCatching { AgentProactive.rearm(app) }
         val p = pending(app)
         if (anyOn(app)) {
             HabitReminderScheduler.setAlarm(app, FoodReminderRules.nextDaily(AgentNudgeSettings.MINUTE, LocalDateTime.now()), p)
@@ -203,16 +204,18 @@ object AgentNudgeNotifier {
     private const val ID = 6101
 
     @SuppressLint("MissingPermission")
-    fun post(context: Context, tag: String, title: String, text: String) {
+    fun post(context: Context, tag: String, title: String, text: String, chatId: String? = null) {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         NotificationManagerCompat.from(context).createNotificationChannel(
             NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_DEFAULT)
                 .setName("Assistant nudges")
-                .setDescription("A recap of your day and budget warnings, once a day at most")
+                .setDescription("The assistant's recap, budget warnings, check-ins and scheduled tasks")
                 .build(),
         )
+        val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (chatId != null) intent.putExtra(AgentNav.EXTRA_CHAT, chatId)
         val open = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            context, if (chatId == null) 0 else 1, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val n = NotificationCompat.Builder(context, CHANNEL)
@@ -232,12 +235,16 @@ object AgentNudgeNotifier {
 class AgentNudgeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
-        if (action != AgentNudgeScheduler.ACTION_RING && action != AgentReminders.ACTION) return
+        if (action != AgentNudgeScheduler.ACTION_RING && action != AgentReminders.ACTION && action != AgentProactive.ACTION) return
         val app = context.applicationContext
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                if (action == AgentReminders.ACTION) AgentReminders.ring(app) else AgentNudgeScheduler.ring(app)
+                when (action) {
+                    AgentReminders.ACTION -> AgentReminders.ring(app)
+                    AgentProactive.ACTION -> AgentProactive.ring(app)
+                    else -> AgentNudgeScheduler.ring(app)
+                }
             } catch (e: Exception) {
                 AppLog.e("Agent", "Nudge failed: ${e.message}")
             } finally {

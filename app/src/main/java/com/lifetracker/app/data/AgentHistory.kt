@@ -86,6 +86,14 @@ object AgentHistory {
         return info
     }
 
+    /** Makes a chat with a name of its own (the assistant's check-ins and tasks go there) without opening it. */
+    fun createNamed(context: Context, title: String): ChatInfo {
+        val info = ChatInfo(UUID.randomUUID().toString(), title, System.currentTimeMillis())
+        val next = (listOf(info) + chats(context)).take(KEEP_CHATS)
+        prefs(context).edit().putString(INDEX, AgentRules.chatsToJson(next)).apply()
+        return info
+    }
+
     fun delete(context: Context, id: String) {
         val next = chats(context).filter { it.id != id }
         val editor = prefs(context).edit().remove(key(id)).remove(summaryKey(id)).putString(INDEX, AgentRules.chatsToJson(next))

@@ -14,7 +14,7 @@ import org.json.JSONObject
 object AgentDo {
     val TOOLS = setOf(
         "screen_open", "reminder_set", "reminder_delete", "rule_add", "rule_enable", "rule_delete", "place_add", "place_rename", "place_archive",
-        "place_delete", "goal_add", "goal_edit", "goal_delete", "feature_set", "nudges_set",
+        "place_delete", "goal_add", "goal_edit", "goal_delete", "feature_set", "nudges_set", "task_add", "task_delete",
     )
 
     private fun fold(s: String) = TrackerMigration.fold(s)
@@ -73,15 +73,33 @@ object AgentDo {
                     null
                 }
                 "nudges_set" -> {
-                    if (!a.has("recap") && !a.has("budget")) throw AgentException("It did not say which nudge.")
+                    if (!a.has("recap") && !a.has("budget") && !a.has("checkins")) throw AgentException("It did not say which nudge.")
                     null
                 }
+                "task_add" -> { taskFrom(context, a); null }
+                "task_delete" -> { taskFor(context, a.text("task")); null }
                 else -> null
             }
         } catch (e: AgentException) {
             e.message
         }
     }
+
+    // ---- scheduled tasks ----
+
+    /** The task the assistant described, checked, or an [AgentException] saying what is wrong. */
+    fun taskFrom(context: Context, a: JSONObject): AgentTask {
+        val prompt = a.text("prompt")
+        if (prompt.isEmpty()) throw AgentException("The task has no words.")
+        if (prompt.length > AgentTaskRules.MAX_PROMPT) throw AgentException("The task is too long (more than ${AgentTaskRules.MAX_PROMPT} letters). Make it shorter.")
+        val minute = AgentFood.minuteOf(a.text("time")) ?: throw AgentException("A task needs a time like 08:00 (24-hour).")
+        val days = AgentTaskRules.parseDays(a.text("days"))
+        if (AgentProactiveSettings.tasks(context).size >= AgentTaskRules.MAX) throw AgentException("There are already ${AgentTaskRules.MAX} scheduled tasks. Delete one first.")
+        return AgentTask("k" + UUID.randomUUID().toString().take(8), prompt, minute, days)
+    }
+
+    private fun taskFor(context: Context, text: String): AgentTask =
+        AgentRules.match(AgentProactiveSettings.tasks(context), text) { it.prompt } ?: throw AgentException("There is no scheduled task like \"$text\".")
 
     // ---- lookups ----
 
@@ -250,6 +268,11 @@ object AgentDo {
                     val at = java.time.Instant.ofEpochMilli(reminderMs(a)).atZone(java.time.ZoneId.systemDefault())
                     action.copy(summary = "Remind you on ${at.toLocalDate()} at ${"%02d:%02d".format(at.hour, at.minute)}: ${a.text("text")}")
                 }
+                "task_add" -> {
+                    val t = taskFrom(context, a)
+                    action.copy(summary = "Schedule a task, ${AgentTaskRules.line(t)} (asks the AI each time)")
+                }
+                "task_delete" -> action.copy(summary = "Delete the scheduled task: " + AgentTaskRules.line(taskFor(context, a.text("task"))))
                 "feature_set" -> {
                     val f = feature(a.text("feature"))!!
                     val on = a.flag("on") != false
@@ -351,11 +374,24 @@ object AgentDo {
                 Features.set(context, f, on)
                 "${f.title} is ${if (on) "on" else "off"}"
             }
+            "task_add" -> {
+                val t = taskFrom(context, a)
+                AgentProactiveSettings.setTasks(context, AgentProactiveSettings.tasks(context) + t)
+                AgentProactive.rearm(context)
+                "Scheduled: ${AgentTaskRules.line(t)}"
+            }
+            "task_delete" -> {
+                val t = taskFor(context, a.text("task"))
+                AgentProactiveSettings.setTasks(context, AgentProactiveSettings.tasks(context).filter { it.id != t.id })
+                AgentProactive.rearm(context)
+                "Deleted the scheduled task: ${t.prompt}"
+            }
             "nudges_set" -> {
                 if (a.has("recap")) AgentNudgeSettings.setRecap(context, a.flag("recap") != false)
                 if (a.has("budget")) AgentNudgeSettings.setBudget(context, a.flag("budget") != false)
+                if (a.has("checkins")) AgentProactiveSettings.setCheckins(context, a.flag("checkins") != false)
                 AgentNudgeScheduler.rearmAll(context)
-                "Nudges: daily recap ${if (AgentNudgeSettings.recap(context)) "on" else "off"}, budget warnings ${if (AgentNudgeSettings.budget(context)) "on" else "off"}"
+                "Nudges: daily recap ${if (AgentNudgeSettings.recap(context)) "on" else "off"}, budget warnings ${if (AgentNudgeSettings.budget(context)) "on" else "off"}, check-ins ${if (AgentProactiveSettings.checkins(context)) "on" else "off"}"
             }
             else -> throw AgentException("I cannot do \"$tool\" yet.")
         }

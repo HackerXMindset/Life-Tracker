@@ -35,6 +35,10 @@ object AgentTools {
         val reminders = AgentReminderRules.lines(AgentReminders.list(context), java.time.ZoneId.systemDefault())
         if (reminders.isNotEmpty()) out.append("REMINDERS you set for the user (each rings once as a notification):\n" + reminders.joinToString("\n") { "- $it" } + "\n\n")
 
+        val tasks = AgentProactiveSettings.tasks(context)
+        if (tasks.isNotEmpty()) out.append("SCHEDULED TASKS you run for the user (they wake you at that time):\n" + tasks.joinToString("\n") { "- " + AgentTaskRules.line(it) } + "\n\n")
+        if (AgentProactiveSettings.checkins(context)) out.append("CHECK-INS are on (free, at 11:00, 15:00 and 19:00, only when something is off).\n\n")
+
         val habits = if (AgentVisibility.isOn(context, AgentArea.HABITS)) db.habitDao().allHabits().filter { it.deletedAt == 0L && !it.archived }.take(80) else emptyList()
         if (AgentVisibility.isOn(context, AgentArea.HABITS)) out.append("HABITS (today):\n")
         if (habits.isEmpty() && AgentVisibility.isOn(context, AgentArea.HABITS)) out.append("(none)\n")
@@ -290,7 +294,7 @@ object AgentTools {
         "money_bulk_edit", "money_bulk_delete" -> AgentBulk.prepare(context, action)
         "money_edit", "money_delete" -> try { checkedCard(context, action) } catch (e: AgentException) { action }
         "food_edit", "habit_edit", "food_goal_set", "weight_log", "weight_delete", "money_entry_move" -> AgentEdits.checkedCard(context, action)
-        "rule_add", "reminder_set", "feature_set" -> AgentDo.checkedCard(context, action)
+        "rule_add", "reminder_set", "feature_set", "task_add", "task_delete" -> AgentDo.checkedCard(context, action)
         else -> action
     }
 

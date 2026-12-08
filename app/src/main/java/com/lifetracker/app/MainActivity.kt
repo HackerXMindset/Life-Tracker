@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import com.lifetracker.app.data.AgentNav
 import com.lifetracker.app.data.ComickAuth
 import com.lifetracker.app.ui.LifeTrackerApp
 import com.lifetracker.app.ui.theme.PaperBackground
@@ -18,7 +19,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) handleSignIn(intent)
+        if (savedInstanceState == null) { handleSignIn(intent); handleNotification(intent) }
         setContent {
             LifeTrackerTheme {
                 PaperBackground {
@@ -32,6 +33,13 @@ class MainActivity : FragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleSignIn(intent)
+        handleNotification(intent)
+    }
+
+    /** A notification of the assistant opens the chat it wrote into. */
+    private fun handleNotification(intent: Intent?) {
+        intent?.getStringExtra(AgentNav.EXTRA_CHAT)?.let { AgentNav.openChat(it) }
+        intent?.removeExtra(AgentNav.EXTRA_CHAT)
     }
 
     /** Comick's sign-in comes back to the app as an address that starts with the app's own name. */
