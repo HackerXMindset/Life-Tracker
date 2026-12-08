@@ -3,6 +3,12 @@
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
 
+## 🧠 AI assistant: shows its work, never shows code, optional autopilot
+- If the AI's answer has a small slip (a missing quote, a trailing comma, cut off), the app mends it; if it still cannot be read, it asks again. You no longer see raw code in the chat, and no more "tap confirm" when there is no card.
+- The steps it takes are visible while you wait and stay above each answer ("Looked up your Timeline, 1 Nov to 7 Dec", "Fixing: ...", "Prepared 1 card").
+- Autopilot (Nudges dialog, off by default): steps that delete nothing run without asking and the assistant keeps going until the job is done (up to 8 steps). Everything stays visible and undoable; deletes always wait for your yes.
+- It now knows that habit_check adds and habit_set sets a day (it had added 2 hours on top of a logged day), checks the result after big changes, and lists everything it can do when asked.
+
 ## 🧠 AI assistant: keeps going until the job is done
 - Jobs of several steps ("put the sleep from the Timeline into the Sleep habit where it is missing"): after you confirm, the assistant sees what happened (done, failed, skipped) and carries on by itself with the next step, up to 8 steps. It stops when you skip something.
 - "Do all steps" on a card runs that step and the following ones without asking again. A step with a delete in it always stops and waits for you.

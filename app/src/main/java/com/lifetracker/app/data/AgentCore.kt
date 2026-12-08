@@ -43,13 +43,15 @@ data class ChatMessage(
     val error: Boolean = false,
     /** What the assistant said it will do after these actions ran (a job of several steps); "" when it is finished. */
     val next: String = "",
+    /** The steps the assistant took to get to this answer ("Looked up your Timeline, 1 Nov to 7 Dec"), shown above it. */
+    val trace: List<String> = emptyList(),
 )
 
 /** One conversation in the chat list. */
 data class ChatInfo(val id: String, val title: String, val updated: Long)
 
 /** What the model answered: words for you and the actions it proposes. [dropped] names tools it asked for that do not exist. */
-data class AgentTurn(val reply: String, val actions: List<AgentAction>, val dropped: List<String> = emptyList(), val lookups: List<AgentLookup> = emptyList(), val next: String = "")
+data class AgentTurn(val reply: String, val actions: List<AgentAction>, val dropped: List<String> = emptyList(), val lookups: List<AgentLookup> = emptyList(), val next: String = "", val broken: Boolean = false)
 
 /** The small rules of the assistant, free of Android so they can be tested. */
 object AgentRules {
@@ -130,7 +132,7 @@ object AgentRules {
         "goal_edit" to """{goal:goal name, then only what changes: name, target, place, period, days, direction, enabled:true|false}""",
         "goal_delete" to """{goal:goal name}""",
         "feature_set" to """{feature:Food|Habits|Money|Stats|Steps and sleep|Phone usage|Calls|Shows and manga|Charging|Places and trips|Maps|Rules|Place goals, on:true|false}""",
-        "habit_set_many" to """{habit:habit name, days:[{date:"yyyy-MM-dd", total:number for that day}] (up to 62 days; one card for many days, e.g. to fill in missing days)}""",
+        "habit_set_many" to """{"habit":"habit name","days":[{"date":"yyyy-MM-dd","total":6.5}]} (SETS the total of each day; up to 62 days on one card, e.g. to fill in missing days)""",
         "nudges_set" to """{recap:true|false (a daily recap at 21:00), budget:true|false (warnings at 80% and 100% of a budget), checkins:true|false (free check-ins at 11:00, 15:00 and 19:00 that speak only when something is off: habits left, no food logged, little water, unusually high spending)}""",
         "task_add" to """{prompt:what you should do each time, in the user's words, time:"HH:mm", days:"daily"|"weekdays"|"weekends"|"mon,wed,fri" (default daily)}""",
         "task_delete" to """{task:words from the task}""",
@@ -213,14 +215,59 @@ object AgentRules {
     /** The JSON object in the answer, even inside a code fence or with words around it. */
     fun extractJson(text: String): JSONObject? {
         val start = text.indexOf('{')
+        if (start < 0) return null
         val end = text.lastIndexOf('}')
-        if (start !in 0 until end) return null
-        return runCatching { JSONObject(text.substring(start, end + 1)) }.getOrNull()
+        val body = text.substring(start, if (end > start) end + 1 else text.length)
+        return runCatching { JSONObject(body) }.getOrNull() ?: repairJson(body)
     }
+
+    /**
+     * Mends the usual slips of a model writing JSON: a key whose closing quote is missing (`"total:2.5`), a comma before a closing bracket and an
+     * answer that was cut off. Only used when the answer is not valid as it is; null when it still cannot be read.
+     */
+    fun repairJson(body: String): JSONObject? {
+        val keyFixed = Regex(""""([A-Za-z_]+):(?=\s*(?:[-\d\[{"]|true|false|null))""").replace(body) { "\"" + it.groupValues[1] + "\":" }
+        val noCommas = Regex(""",\s*([}\]])""").replace(keyFixed) { it.groupValues[1] }
+        for (candidate in listOf(keyFixed, noCommas, closeOpen(noCommas))) {
+            runCatching { JSONObject(candidate) }.getOrNull()?.let { return it }
+        }
+        return null
+    }
+
+    /** Closes a string, arrays and objects that were left open at the end of a cut-off answer. */
+    fun closeOpen(text: String): String {
+        val stack = ArrayList<Char>()
+        var inString = false
+        var escaped = false
+        for (ch in text) {
+            if (inString) {
+                if (escaped) escaped = false else if (ch == '\\') escaped = true else if (ch == '"') inString = false
+            } else when (ch) {
+                '"' -> inString = true
+                '{' -> stack.add('}')
+                '[' -> stack.add(']')
+                '}', ']' -> if (stack.isNotEmpty()) stack.removeAt(stack.size - 1)
+            }
+        }
+        val out = StringBuilder(text.trimEnd().trimEnd(','))
+        if (inString) out.append('"')
+        while (stack.isNotEmpty()) out.append(stack.removeAt(stack.size - 1))
+        return out.toString()
+    }
+
+    /** Whether an answer that could not be read still looks like it was meant to be JSON (so it must not be shown as words). */
+    fun looksLikeJson(text: String): Boolean {
+        val t = text.trim().removePrefix("```json").removePrefix("```").trimStart()
+        return t.startsWith("{") || t.contains("\"actions\"") || t.contains("\"reply\"")
+    }
+
+    /** The note added when the AI is asked again because its answer could not be read. */
+    const val BROKEN_NOTE = "\n\nYOUR PREVIOUS ANSWER COULD NOT BE READ because it was not valid JSON. Answer again with ONE valid JSON object: every key and every text in double quotes, no text outside the object."
 
     /** Reads the model's answer. A reply that is not JSON at all is shown as plain words with no actions. */
     fun parse(text: String, newId: () -> String): AgentTurn {
-        val json = extractJson(text) ?: return AgentTurn(text.trim().ifEmpty { "I did not get an answer. Try again." }, emptyList())
+        val json = extractJson(text) ?: return if (looksLikeJson(text)) AgentTurn("", emptyList(), broken = true)
+        else AgentTurn(text.trim().ifEmpty { "I did not get an answer. Try again." }, emptyList())
         val reply = json.optString("reply").trim().takeIf { it != "null" }.orEmpty()
         val list = json.optJSONArray("actions") ?: JSONArray()
         val actions = ArrayList<AgentAction>()
@@ -384,6 +431,9 @@ ${if (off.isBlank()) "" else "- The user turned these areas off for you: $off. Y
 - To change or delete an entry, copy its ref (like #a1b2c3) from the lists above. If you cannot tell which entry the user means, or it is not in the lists, do not guess: say so in "reply" and ask, with no action. Never propose an action with an empty ref.
 - A job can take several steps (look things up, change many things, check the result). When more is left after your actions run, add "next" to your JSON: one short sentence about what you will do afterwards. The app then shows you what happened and asks you again by itself (at most eight times). Leave "next" out when the job is finished, and never use it for something that needs the user's decision: ask in "reply" instead.
 - Never say you cannot do or read something before checking the tools and lookups above. Copying data between areas ("put the sleep from the Timeline into the Sleep habit where it is missing") is done in steps: look up both sides (the "timeline" lookup for the entries, the "habits" or "day" lookups for what is logged), work out the missing days from the app's numbers, then use ONE habit_set_many with all the days instead of one action per day.
+- habit_check ADDS an amount to what is already logged for the day; habit_set SETS the day's total (and habit_set_many sets many days). To fill in or correct a day, always use habit_set or habit_set_many, never habit_check.
+- After a change of many things (a batch of days, a bulk edit), set "next" to "check the result" so you look the data up once more and tell the user whether it came out right.
+- If the user asks what you can do, answer with the full list grouped by area (Money, Food and water, Habits, Timeline, Places and goals, Rules, Reminders and scheduled tasks, Reading and analysing data, the app itself) with a few examples each, drawn from the tools below. This one answer may be long. Be honest about what you cannot do: change most settings, edit trips, edit existing Rules, and write to Simkl or AniList.
 - Keep "reply" to one or two short sentences. "summary" is what the confirm card shows: include the amount, the name and the category or habit.
 
 Tools (args):
@@ -432,7 +482,7 @@ ${if (problems.isBlank()) "" else "\nProblems with your last answer (fix the act
     fun toJson(messages: List<ChatMessage>): String {
         val arr = JSONArray()
         messages.forEach { m ->
-            val o = JSONObject().put("id", m.id).put("user", m.fromUser).put("text", m.text).put("time", m.time).put("photo", m.hasPhoto).put("error", m.error).put("next", m.next)
+            val o = JSONObject().put("id", m.id).put("user", m.fromUser).put("text", m.text).put("time", m.time).put("photo", m.hasPhoto).put("error", m.error).put("next", m.next).put("trace", JSONArray(m.trace))
             val acts = JSONArray()
             m.actions.forEach { a ->
                 acts.put(JSONObject().put("id", a.id).put("tool", a.tool).put("args", a.args).put("summary", a.summary).put("status", a.status).put("result", a.result).put("undo", a.undo))
@@ -457,7 +507,7 @@ ${if (problems.isBlank()) "" else "\nProblems with your last answer (fix the act
                     )
                 }
             }.orEmpty()
-            ChatMessage(o.optString("id"), o.optBoolean("user"), o.optString("text"), o.optLong("time"), o.optBoolean("photo"), acts, o.optBoolean("error"), o.optString("next"))
+            ChatMessage(o.optString("id"), o.optBoolean("user"), o.optString("text"), o.optLong("time"), o.optBoolean("photo"), acts, o.optBoolean("error"), o.optString("next"), o.optJSONArray("trace")?.let { t -> (0 until t.length()).map { t.optString(it) } }.orEmpty())
         }
     }
 }

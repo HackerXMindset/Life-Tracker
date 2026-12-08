@@ -73,6 +73,7 @@ fun AgentScreen(vm: AgentViewModel = viewModel()) {
     val context = LocalContext.current
     val messages by vm.messages.collectAsState()
     val busy by vm.busy.collectAsState()
+    val liveSteps by vm.liveSteps.collectAsState()
     var draft by rememberSaveable { mutableStateOf("") }
     var photo by remember { mutableStateOf<Uri?>(null) }
     var askClear by remember { mutableStateOf(false) }
@@ -170,7 +171,7 @@ fun AgentScreen(vm: AgentViewModel = viewModel()) {
             } else {
                 LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
                     items(messages, key = { it.id }) { m -> MessageItem(m, vm) }
-                    if (busy) item(key = "typing") { Bubble("Thinking…", fromUser = false, error = false) }
+                    if (busy) item(key = "typing") { Working(liveSteps) }
                 }
             }
         }
@@ -309,6 +310,7 @@ fun AgentScreen(vm: AgentViewModel = viewModel()) {
         var recap by remember { mutableStateOf(AgentNudgeSettings.recap(context)) }
         var budget by remember { mutableStateOf(AgentNudgeSettings.budget(context)) }
         var checkins by remember { mutableStateOf(com.lifetracker.app.data.AgentProactiveSettings.checkins(context)) }
+        var autopilot by remember { mutableStateOf(com.lifetracker.app.data.AgentAutopilot.on(context)) }
         var tasks by remember { mutableStateOf(com.lifetracker.app.data.AgentProactiveSettings.tasks(context)) }
         PaperDialog(title = "Nudges", onDismiss = { showNudges = false }, dismissText = "Close") {
             Text(
@@ -336,6 +338,13 @@ fun AgentScreen(vm: AgentViewModel = viewModel()) {
                     Text("At 11:00, 15:00 and 19:00, only when something is off (habits left, no food logged, little water, high spending). Free, no AI. Three a day at most; they land in the chat \"Check-ins and tasks\".", fontSize = 12.sp, color = p.ink2)
                 }
                 PaperToggle(checkins, { checkins = it; com.lifetracker.app.data.AgentProactiveSettings.setCheckins(context, it); AgentNudgeScheduler.rearmAll(context) })
+            }
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Autopilot", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = p.ink)
+                    Text("On: the assistant runs steps that delete nothing without asking, and keeps going until the job is done (up to 8 steps). Every step stays visible and can be undone. Anything that deletes still waits for your yes. Off: it asks before every action.", fontSize = 12.sp, color = p.ink2)
+                }
+                PaperToggle(autopilot, { autopilot = it; com.lifetracker.app.data.AgentAutopilot.set(context, it) })
             }
             Text("Scheduled tasks", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = p.ink)
             Text(
@@ -429,10 +438,25 @@ private fun Bubble(text: String, fromUser: Boolean, error: Boolean, photo: Boole
     }
 }
 
+/** What the assistant is doing right now, one line per step, like a tool log. */
+@Composable
+private fun Working(steps: List<String>) {
+    val p = LocalPaper.current
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        steps.forEach { Text("▸ $it", fontSize = 12.sp, color = p.ink2) }
+        Bubble("Working…", fromUser = false, error = false)
+    }
+}
+
 @Composable
 private fun MessageItem(m: ChatMessage, vm: AgentViewModel) {
     val p = LocalPaper.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (m.trace.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                m.trace.forEach { Text("▸ $it", fontSize = 12.sp, color = p.ink2) }
+            }
+        }
         Bubble(m.text, m.fromUser, m.error, m.hasPhoto)
         m.actions.forEach { a -> ActionCard(a, onConfirm = { vm.confirm(m.id, a.id) }, onSkip = { vm.skip(m.id, a.id) }, onUndo = { vm.undo(m.id, a.id) }) }
         val waiting = m.actions.count { it.pending }
