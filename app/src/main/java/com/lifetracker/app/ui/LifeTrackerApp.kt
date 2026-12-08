@@ -94,6 +94,25 @@ fun LifeTrackerApp() {
         if (landing != tab.title) tab = Tab.entries.first { it.title == landing }
     }
 
+    // A screen the assistant was asked to open (from the chat).
+    val navRequest by com.lifetracker.app.data.AgentNav.requests.collectAsState()
+    LaunchedEffect(navRequest) {
+        val t = navRequest ?: return@LaunchedEffect
+        openTrip = null
+        openPlace = null
+        replayRange = null
+        if (t.page != null) {
+            val target = Page.entries.firstOrNull { it.name == t.page }
+            if (target != null) {
+                part = if (t.part == "settings") Part.Settings else Part.Data
+                page = target
+            }
+        } else {
+            Tab.entries.firstOrNull { it.title == t.tab }?.let { tab = it; page = null }
+        }
+        com.lifetracker.app.data.AgentNav.consume()
+    }
+
     // One automatic backup per day, the first time the app is opened.
     val context = LocalContext.current
     // Then pick up anything new from Streak and OpenNutriTracker. The backup comes first, so it holds the data from before the import.

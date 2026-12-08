@@ -110,6 +110,7 @@ object AgentNudgeScheduler {
     /** Sets the alarm from the settings as they are now, or takes it away when both nudges are off. */
     fun rearmAll(context: Context) {
         val app = context.applicationContext
+        runCatching { AgentReminders.rearm(app) }
         val p = pending(app)
         if (anyOn(app)) {
             HabitReminderScheduler.setAlarm(app, FoodReminderRules.nextDaily(AgentNudgeSettings.MINUTE, LocalDateTime.now()), p)
@@ -230,12 +231,13 @@ object AgentNudgeNotifier {
 /** Hears the daily alarm. */
 class AgentNudgeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != AgentNudgeScheduler.ACTION_RING) return
+        val action = intent.action
+        if (action != AgentNudgeScheduler.ACTION_RING && action != AgentReminders.ACTION) return
         val app = context.applicationContext
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                AgentNudgeScheduler.ring(app)
+                if (action == AgentReminders.ACTION) AgentReminders.ring(app) else AgentNudgeScheduler.ring(app)
             } catch (e: Exception) {
                 AppLog.e("Agent", "Nudge failed: ${e.message}")
             } finally {

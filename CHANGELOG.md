@@ -3,6 +3,13 @@
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
 
+## 🧠 AI assistant: does things
+- Open any screen from the chat ("show me my stats", "open Rules", "take me to sleep"): the tab or page opens when you confirm.
+- One-off reminders: "remind me at 18:30 to call mom" or "in 20 minutes"; they ring as a notification, survive a restart, and show in what the assistant knows so it can delete them.
+- Rules from plain words: say when it should happen (a time, arriving or leaving a place, charging, a habit ticked, steps, waking, sleeping, a trip ending), optional conditions (days, time window, a habit not done yet) and what to do (notify, tick a habit, add a Timeline entry, start a focus timer). The card shows the finished rule in words. It can also switch rules on and off and delete them.
+- Places: add one when you give its coordinates, rename it, stop or resume watching it, delete it (red card; old visits keep its name). Place goals: make, change and delete.
+- Switch app features (Food, Money, Steps and sleep, ...) on or off, and its own nudges (daily recap, budget warnings). It never switches itself off.
+
 ## 🧠 AI assistant: edits what it could not touch before
 - Habits: change a habit (name, daily goal, step, unit, icon, category, description), archive or bring one back, and add a note to a habit.
 - Food: change a meal (amount, meal type, time, date, name; the calories follow the amount), set the daily calorie and macro goal (only the numbers you name change), set the water goal and glass size, log or delete a weigh-in, and mark a supplement as taken.
