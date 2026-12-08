@@ -154,6 +154,7 @@ object AgentTools {
                 }
                 "timeline_edit", "timeline_delete" -> { entryOf(db, a); null }
                 "habit_check", "habit_undo", "habit_set", "habit_delete" -> { habitFor(db.habitDao(), a.text("habit")); null }
+                "habit_set_many" -> { habitFor(db.habitDao(), a.text("habit")); AgentSteps.habitDays(a, LocalDate.now()); null }
                 "money_add" -> {
                     if ((a.number("amount") ?: 0.0) <= 0) throw AgentException("The entry has no amount.")
                     val kind = kindOf(a.text("kind"))
@@ -230,6 +231,10 @@ object AgentTools {
                 val key = dateOf(a).toString()
                 u.completion(h.id, key, db.habitDao().completion(h.id, key))
             }
+            "habit_set_many" -> runCatching {
+                val h = habitFor(db.habitDao(), a.text("habit"))
+                AgentSteps.habitDays(a, LocalDate.now()).forEach { (key, _) -> u.completion(h.id, key, db.habitDao().completion(h.id, key)) }
+            }
             "water_add" -> runCatching {
                 val key = dateOf(a).toString()
                 u.water(key, db.foodDao().water(key)?.ml ?: 0)
@@ -253,6 +258,7 @@ object AgentTools {
             "habit_check" -> habitCheck(context, a)
             "habit_undo" -> habitUndo(context, a)
             "habit_set" -> habitSet(context, a)
+            "habit_set_many" -> habitSetMany(context, a)
             "water_add" -> waterAdd(context, a)
             "habit_create" -> habitCreate(context, a)
             "habit_delete" -> habitDelete(context, a)
@@ -293,9 +299,15 @@ object AgentTools {
         "food_log" -> prepareFood(context, action, jpeg)
         "money_bulk_edit", "money_bulk_delete" -> AgentBulk.prepare(context, action)
         "money_edit", "money_delete" -> try { checkedCard(context, action) } catch (e: AgentException) { action }
+        "habit_set_many" -> try { habitManyCard(context, action) } catch (e: AgentException) { action }
         "food_edit", "habit_edit", "food_goal_set", "weight_log", "weight_delete", "money_entry_move" -> AgentEdits.checkedCard(context, action)
         "rule_add", "reminder_set", "feature_set", "task_add", "task_delete" -> AgentDo.checkedCard(context, action)
         else -> action
+    }
+
+    private suspend fun habitManyCard(context: Context, action: AgentAction): AgentAction {
+        val h = habitFor(AppDatabase.get(context).habitDao(), action.args.text("habit"))
+        return action.copy(summary = AgentSteps.habitDaysLine(h.name, AgentSteps.habitDays(action.args, LocalDate.now())))
     }
 
     private suspend fun checkedCard(context: Context, action: AgentAction): AgentAction {
@@ -543,6 +555,18 @@ object AgentTools {
         if (next == null) dao.deleteCompletion(h.id, key) else dao.upsertCompletion(next)
         HabitSyncState(context).stamp(h.id)
         return progress(h, next?.count ?: 0.0) + if (date == LocalDate.now()) "" else " ($key)"
+    }
+
+    private suspend fun habitSetMany(context: Context, a: JSONObject): String {
+        val dao = AppDatabase.get(context).habitDao()
+        val h = habitFor(dao, a.text("habit"))
+        val days = AgentSteps.habitDays(a, LocalDate.now())
+        for ((key, total) in days) {
+            val next = HabitTicks.withTotal(dao.completion(h.id, key), h.id, key, total, nowMinute(LocalDate.parse(key)))
+            if (next == null) dao.deleteCompletion(h.id, key) else dao.upsertCompletion(next)
+        }
+        HabitSyncState(context).stamp(h.id)
+        return "Set ${h.name} for ${days.size} day${if (days.size == 1) "" else "s"}"
     }
 
     private suspend fun waterAdd(context: Context, a: JSONObject): String {

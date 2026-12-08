@@ -122,7 +122,7 @@ class AgentFindTest {
         val one = """{"tool":"water_add","args":{"ml":250}}"""
         val twice = AgentRules.parse("""{"reply":"ok","actions":[$one,$one]}""") { "id" + System.nanoTime() }
         assertEquals(1, twice.actions.size)
-        val many = (1..14).joinToString(",") { """{"tool":"water_add","args":{"ml":$it}}""" }
+        val many = (1..AgentRules.MAX_ACTIONS + 5).joinToString(",") { """{"tool":"water_add","args":{"ml":$it}}""" }
         val cut = AgentRules.parse("""{"reply":"ok","actions":[$many]}""") { "id" + System.nanoTime() }
         assertEquals(AgentRules.MAX_ACTIONS, cut.actions.size)
         assertTrue("first ${AgentRules.MAX_ACTIONS} actions" in cut.reply)

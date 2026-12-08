@@ -3,6 +3,12 @@
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
 
+## 🧠 AI assistant: keeps going until the job is done
+- Jobs of several steps ("put the sleep from the Timeline into the Sleep habit where it is missing"): after you confirm, the assistant sees what happened (done, failed, skipped) and carries on by itself with the next step, up to 8 steps. It stops when you skip something.
+- "Do all steps" on a card runs that step and the following ones without asking again. A step with a delete in it always stops and waits for you.
+- One card for many days: it can fill or fix a habit for up to 62 days at once ("Set Sleep for 14 days: 12 Nov 6, ...") and the whole batch can be undone.
+- It looks things up up to 8 times in a row (was 3), proposes up to 25 actions at once (was 10), and has to check the data before saying it cannot do something.
+
 ## 🧠 AI assistant: speaks up by itself
 - Check-ins (switch in the chat list → Nudges): at 11:00, 15:00 and 19:00 the assistant looks at your day and speaks only when something is off: habits left in the evening, no food logged by mid-afternoon (only if you usually log food), little water by evening (only if you usually log it), or spending far above a usual day. Free, no AI is asked, three a day at most, never the same thing twice, and only areas the assistant may see.
 - Scheduled tasks: tell it in plain words ("every morning at 8 tell me my plan", "every Sunday at 20:00 review my week", "weekdays at 18:00 tell me if I overspent"). At that time it wakes up, asks the AI with your words (it may look things up), and sends a notification. Changes it proposes wait as confirm cards; nothing is ever done without your OK. A task with a condition stays silent when the condition is not met. Each run uses your AI key, so it only happens for tasks you asked for. See and delete them under Nudges, or ask the assistant.
