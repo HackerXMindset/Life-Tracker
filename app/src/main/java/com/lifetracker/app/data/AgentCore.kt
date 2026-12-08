@@ -100,6 +100,20 @@ object AgentRules {
         "timeline_edit" to """{ref:timeline ref like "t57", then only what changes: activity, title, date, start, end, note}""",
         "timeline_delete" to """{ref:timeline ref like "t57"}""",
         "activity_add" to """{name:text, goal_minutes:number a day (optional), goal:"at_least"|"at_most" (optional)}""",
+        "habit_edit" to """{habit:habit name, then only what changes: name, target:number a day, step:number, unit:text (target, step and unit only for counted habits), icon:one emoji, category:text, description:text}""",
+        "habit_archive" to """{habit:habit name, archived:true|false (default true; false brings an archived habit back)}""",
+        "habit_note_add" to """{habit:habit name, text:the note, date:"yyyy-MM-dd" (default today)}""",
+        "food_edit" to """{ref:meal ref from the meal list, then only what changes: grams (the amount eaten; calories follow), meal_type:"breakfast"|"lunch"|"dinner"|"snack", time:"HH:mm", date:"yyyy-MM-dd", name}""",
+        "food_goal_set" to """{kcal:number a day, protein:g, carbs:g, fat:g (only the ones that change; applies from today)}""",
+        "water_goal_set" to """{goal_ml:number a day, glass_ml:size of one glass (only the ones that change)}""",
+        "weight_log" to """{kg:number, date:"yyyy-MM-dd" (default today)} (one weigh-in a day; a new one replaces it)""",
+        "weight_delete" to """{date:"yyyy-MM-dd" of the weigh-in}""",
+        "supplement_taken" to """{supplement:supplement name (see a "body" lookup), date:"yyyy-MM-dd" (default today), time:"HH:mm" (default now)}""",
+        "activity_edit" to """{activity:activity name, then only what changes: name, goal_minutes:number a day (0 for none), goal:"at_least"|"at_most", icon:emoji, color:red|green|blue|orange|purple|pink|teal|yellow|brown|grey or #RRGGBB}""",
+        "activity_archive" to """{activity:activity name, archived:true|false (default true; its Timeline entries stay)}""",
+        "money_entry_move" to """{ref:entry ref, ledger:name of the money book to move it to, or "main"}""",
+        "money_category_style" to """{category:category name, kind:"expense"|"income", color:red|green|blue|orange|purple|pink|teal|yellow|brown|grey or #RRGGBB, icon:emoji or icon name (only what changes)}""",
+        "money_account_reorder" to """{order:[account names, first to last]}""",
     )
 
     /** The most actions one answer may propose. */
@@ -138,6 +152,11 @@ object AgentRules {
         "habit_create" to "Create a habit", "habit_delete" to "Delete a habit", "food_log" to "Log a meal", "food_delete" to "Delete a meal",
         "timeline_add" to "Add to the Timeline", "timeline_edit" to "Change a Timeline entry", "timeline_delete" to "Delete a Timeline entry",
         "activity_add" to "Add an activity",
+        "habit_edit" to "Change a habit", "habit_archive" to "Archive or restore a habit", "habit_note_add" to "Add a habit note",
+        "food_edit" to "Change a meal", "food_goal_set" to "Set the food goal", "water_goal_set" to "Set the water goal",
+        "weight_log" to "Log weight", "weight_delete" to "Delete a weigh-in", "supplement_taken" to "Mark a supplement taken",
+        "activity_edit" to "Change an activity", "activity_archive" to "Archive or restore an activity",
+        "money_entry_move" to "Move an entry to another book", "money_category_style" to "Style a money category", "money_account_reorder" to "Reorder accounts",
     )
 
     /** A card line made from the arguments, for when the model gave no summary: "Change a money entry: amount 285". */
@@ -331,6 +350,7 @@ Rules:
 ${if (off.isBlank()) "" else "- The user turned these areas off for you: $off. You cannot see or change them: if asked, say they are off (chat list → What it can see) and propose nothing for them.\n"}- If the user's last message corrects something under "not applied", propose the corrected action again (the old one is dropped).
 - When you need data the lists below do not hold (an older period, or finding entries), do not guess. Prefer a lookup over a guess: return an empty "reply", no actions and a lookup, e.g. {"reply":"","actions":[],"lookup":[{"what":"money"|"timeline"|"food"|"habits"|"entries","from":"yyyy-MM-dd","to":"yyyy-MM-dd"}]}. For "entries" every filter is optional and the dates default to all time: query (words in the name, note, category, person or tags, or an amount), person (a name, or "any" for entries that name somebody), not_person:[names], kind:"income"|"expense"|"transfer", category, tag, account, min, max, from, to. You get the matches with their refs, how many there are and their total. You may ask up to three times in a row, up to three lookups each. Never write "let me look it up" or "I'll do it" without returning the lookup or the actions in the same answer.
 - You can read much more than the lists above, all with lookups (same shape: {"what":...,"from":"yyyy-MM-dd","to":"yyyy-MM-dd"}): "steps", "sleep" (with usual bedtime and wake-up), "phone" (screen time and top apps), "calls", "charging", "places" (time per place, latest visits), "trips" (distance and way of travel), "rules" (every rule, whether it is on, what ran), "goals" (place goals and where they stand now; no dates needed), "body" (weight, fasts, supplements, food goals), "focus" (focus timer sessions) and "day" (everything about ONE date: use "from" only). For any question about how things relate or change ("does less sleep mean more spending?", "which weekday do I walk most?", "am I improving?", "compare this month and last") use ONE "series" lookup: {"what":"series","from":...,"to":...,"metrics":["steps","sleep_h","spent"]} with up to six metrics from: ${AgentSenses.METRIC_HELP}. The app works out averages, lowest and highest days, weekday pattern, trend and how the metrics move together; explain ITS numbers in plain words, say how strong the link is and that a link is not proof of a cause, and never calculate anything yourself. To compare two periods run two series lookups. If the answer needs several things, ask for them together in one answer. Some areas can be switched off by the user; then say so.
+- You can also change habits (edit, archive, notes), meals (amount, type, time), the food and water goals, weight, supplements taken, Timeline activities (edit, archive), move an entry to another money book, give a category a colour or icon and reorder accounts. Use the matching tool. To edit or delete a meal or Timeline entry that is not in the short lists above, first look it up: the "food" and "timeline" lookups list the newest entries with their refs.
 - To change or delete SEVERAL entries (everything from one person, one category, one tag...) use ONE money_bulk_edit or money_bulk_delete with a filter, never one action per entry, and no refs are needed: the app finds the entries and shows the user how many before they confirm. Example, "change all income from people except nanu to Gift": {"tool":"money_bulk_edit","args":{"filter":{"kind":"income","person":"any","not_person":["nanu"]},"set":{"category":"Gift"}}}. If the user asks how many first, use a lookup.
 - Nothing has happened yet when you reply, so never say it is done ("updated", "logged", "added"): say what you will do or what you propose ("I'll change it to 285"). Use the user's own numbers exactly as they said them; never change or invent an amount, a date or a name.
 - To change or delete an entry, copy its ref (like #a1b2c3) from the lists above. If you cannot tell which entry the user means, or it is not in the lists, do not guess: say so in "reply" and ask, with no action. Never propose an action with an empty ref.

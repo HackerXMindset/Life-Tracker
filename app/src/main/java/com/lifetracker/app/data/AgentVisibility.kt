@@ -34,8 +34,8 @@ object AgentVisibility {
     fun areaOf(tool: String): AgentArea? = when {
         tool.startsWith("money_") -> AgentArea.MONEY
         tool.startsWith("habit_") -> AgentArea.HABITS
-        tool.startsWith("food_") || tool == "water_add" -> AgentArea.FOOD
-        tool.startsWith("timeline_") || tool == "activity_add" -> AgentArea.TIMELINE
+        tool.startsWith("food_") || tool.startsWith("water_") || tool.startsWith("weight_") || tool == "supplement_taken" -> AgentArea.FOOD
+        tool.startsWith("timeline_") || tool.startsWith("activity_") -> AgentArea.TIMELINE
         else -> null
     }
 
