@@ -436,6 +436,10 @@ private fun MessageItem(m: ChatMessage, vm: AgentViewModel) {
         Bubble(m.text, m.fromUser, m.error, m.hasPhoto)
         m.actions.forEach { a -> ActionCard(a, onConfirm = { vm.confirm(m.id, a.id) }, onSkip = { vm.skip(m.id, a.id) }, onUndo = { vm.undo(m.id, a.id) }) }
         val waiting = m.actions.count { it.pending }
+        if (m.next.isNotBlank() && waiting >= 1 && m.actions.none { it.pending && it.destructive }) {
+            Text("Next: " + m.next, fontSize = 12.sp, color = p.ink2)
+            PaperButton("Do all steps", { vm.confirmTask(m.id) }, Modifier.fillMaxWidth(), small = true)
+        }
         if (waiting >= 2) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 PaperButton("Confirm all ($waiting)", { vm.confirmAll(m.id) }, Modifier.weight(1f), small = true)

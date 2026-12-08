@@ -8,6 +8,7 @@ import com.lifetracker.app.data.AgentAction
 import com.lifetracker.app.data.AgentHistory
 import com.lifetracker.app.data.AgentLookup
 import com.lifetracker.app.data.AgentRules
+import com.lifetracker.app.data.AgentSteps
 import com.lifetracker.app.data.AgentException
 import com.lifetracker.app.data.AgentTools
 import com.lifetracker.app.data.AgentVisibility
@@ -118,14 +119,26 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
             old.map { m -> if (m.actions.any { it.pending }) m.copy(actions = m.actions.map { if (it.pending) it.copy(status = AgentAction.REPLACED) else it }) else m } +
                 ChatMessage(newId(), true, shown, System.currentTimeMillis(), hasPhoto = photo != null)
         }
+        steps = 0
+        autoRun = false
+        launchTurn(chatId, said, shown, photo, false)
+    }
+
+    /** How many automatic follow-up turns this job has had, and whether the user approved the whole task (see [confirmTask]). */
+    private var steps = 0
+    private var autoRun = false
+
+    /** One turn: asks the AI (with lookups, checks and cards) and adds its answer. [continuation]: not a message of the user but the next step of a job. */
+    private fun launchTurn(chatId: String, said: String, shown: String, photo: Uri?, continuation: Boolean) {
         working.value = true
         viewModelScope.launch {
+            var made: ChatMessage? = null
             try {
                 if (!ready()) throw PhotoAiException("Add your AI key first (Settings → AI). The assistant uses the same key as the food reader.")
                 val jpeg = photo?.let { FoodPhotoAi.prepare(context, it) }
                 val now = LocalDateTime.now()
                 val clock = now.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH) + " " + "%02d:%02d".format(now.hour, now.minute)
-                val past = messagesOf(chatId).dropLast(1)
+                val past = if (continuation) messagesOf(chatId) else messagesOf(chatId).dropLast(1)
                 val sum = AgentHistory.summary(context, chatId)
                 // Always the same: what the app holds now, the chat (older part as a summary), and what this turn adds.
                 suspend fun promptFor(extra: String = "", problems: String = "", left: Int = 0) = AgentRules.prompt(
@@ -133,7 +146,7 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                     extra, problems, left, sum.text, AgentVisibility.offLabels(context),
                 )
                 val prompt = promptFor()
-                val strong = AgentRules.needsStrong(said, photo != null)
+                val strong = continuation || AgentRules.needsStrong(said, photo != null)
                 var turn = AgentRules.parse(FoodPhotoAi.ask(context, prompt, jpeg, strong), ::newId)
                 // It may ask to see more first (an older period, or entries found by person, tag, amount...): the app fetches what it asked
                 // for and lets it answer again, up to three times. A reply that only promises ("let me look it up") is sent back once.
@@ -174,9 +187,11 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                 val prepared = turn.actions.map { if (it.id in bad) it.copy(status = AgentAction.FAILED, result = bad.getValue(it.id)) else it }.map {
                     if (it.pending) AgentTools.prepare(context, it, jpeg) else it
                 }
-                val turn2 = turn.copy(actions = prepared)
+                val turn2 = turn.copy(actions = prepared, next = if (prepared.isEmpty()) "" else turn.next)
                 val reply = turn2.reply.ifEmpty { if (turn2.actions.isEmpty()) "I could not work that out. Tell me a bit more, for example a name, an amount or a date." else "Here is what I would do:" }
-                update(chatId) { it + ChatMessage(newId(), false, reply, System.currentTimeMillis(), actions = turn2.actions) }
+                val message = ChatMessage(newId(), false, reply, System.currentTimeMillis(), actions = turn2.actions, next = turn2.next)
+                update(chatId) { it + message }
+                made = message
                 foldHistory(chatId)
             } catch (e: CancellationException) {
                 throw e
@@ -188,7 +203,45 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
             } finally {
                 working.value = false
             }
+            made?.let { afterTurn(chatId, it) }
         }
+    }
+
+    /** With "do all steps" on, a step with nothing destructive runs by itself and the job goes on; anything else waits for you. */
+    private suspend fun afterTurn(chatId: String, m: ChatMessage) {
+        if (!autoRun) return
+        val todo = m.actions.filter { it.pending }
+        if (todo.any { it.destructive }) {
+            autoRun = false
+            return
+        }
+        for (a in todo) if (!runOne(chatId, m.id, a)) break
+        continueIfNeeded(chatId, m.id)
+    }
+
+    /** After the actions of a message are settled: if the assistant named a next step, shows it what happened and asks again (a job of several steps). */
+    private fun continueIfNeeded(chatId: String, messageId: String) {
+        val m = messagesOf(chatId).firstOrNull { it.id == messageId } ?: return
+        if (m.next.isBlank() || m.actions.any { it.pending }) return
+        if (m.actions.any { it.status == AgentAction.SKIPPED || it.status == AgentAction.REPLACED }) {
+            autoRun = false
+            return
+        }
+        if (!AgentSteps.shouldContinue(m, steps)) {
+            autoRun = false
+            update(chatId) { it + ChatMessage(newId(), false, "I stopped after ${AgentSteps.MAX_STEPS} steps. Tell me to continue if there is more to do.", System.currentTimeMillis()) }
+            return
+        }
+        steps += 1
+        launchTurn(chatId, m.next, AgentSteps.continuation(m), null, true)
+    }
+
+    /** Runs the waiting actions and lets the assistant carry on with the rest of the job by itself, until it is finished (or something needs a yes). */
+    fun confirmTask(messageId: String) {
+        val m = list.value.firstOrNull { it.id == messageId } ?: return
+        if (m.actions.none { it.pending } || m.actions.any { it.pending && it.destructive }) return
+        autoRun = true
+        confirmAll(messageId)
     }
 
     /** When a chat has grown long, the older messages are folded into a short summary (by the quick model); a failure just tries again next time. */
@@ -236,7 +289,10 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
     fun confirm(messageId: String, actionId: String) {
         val action = list.value.firstOrNull { it.id == messageId }?.actions?.firstOrNull { it.id == actionId && it.pending } ?: return
         val chatId = openId.value
-        viewModelScope.launch { runOne(chatId, messageId, action) }
+        viewModelScope.launch {
+            runOne(chatId, messageId, action)
+            continueIfNeeded(chatId, messageId)
+        }
     }
 
     /** Runs every waiting action of a message in order, and stops at the first one that fails (later ones may need it). */
@@ -246,6 +302,7 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
         val chatId = openId.value
         viewModelScope.launch {
             for (a in actions) if (!runOne(chatId, messageId, a)) break
+            continueIfNeeded(chatId, messageId)
         }
     }
 
@@ -265,9 +322,13 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun skip(messageId: String, actionId: String) = setAction(openId.value, messageId, actionId, AgentAction.SKIPPED, "")
+    fun skip(messageId: String, actionId: String) {
+        autoRun = false
+        setAction(openId.value, messageId, actionId, AgentAction.SKIPPED, "")
+    }
 
     fun skipAll(messageId: String) {
+        autoRun = false
         update(openId.value) { all -> all.map { m -> if (m.id != messageId) m else m.copy(actions = m.actions.map { if (it.pending) it.copy(status = AgentAction.SKIPPED) else it }) } }
     }
 
