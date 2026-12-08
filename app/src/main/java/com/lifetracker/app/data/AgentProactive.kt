@@ -301,7 +301,7 @@ object AgentProactive {
         var rounds = 0
         while (turn.lookups.isNotEmpty() && turn.actions.isEmpty() && rounds < AgentRules.MAX_LOOKUPS) {
             rounds += 1
-            extra = (extra + "\n\n" + turn.lookups.joinToString("\n\n") { AgentTools.lookup(app, it) }).trim().take(24000)
+            extra = (extra + "\n\n" + turn.lookups.map { AgentTools.lookup(app, it) }.joinToString("\n\n")).trim().take(24000)
             turn = AgentRules.parse(FoodPhotoAi.ask(app, promptFor(extra, AgentRules.MAX_LOOKUPS - rounds), null, true), newId)
         }
         val actions = turn.actions.filter { AgentTools.validate(app, it) == null }.map { AgentTools.prepare(app, it, null) }
