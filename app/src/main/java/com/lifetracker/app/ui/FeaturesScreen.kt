@@ -18,8 +18,8 @@ import com.lifetracker.app.data.Features
 import com.lifetracker.app.ui.theme.LocalPaper
 
 /**
- * One switch for each part of the app. Off means it disappears from the tabs, Settings, the Timeline and Stats, and nothing
- * new is collected for it until you switch it on again. What was collected before is kept, and comes back with the switch.
+ * One switch for each part of the app. Off hides its tab and related settings; collection and background work pause where applicable.
+ * Previously saved data is kept and becomes available again when the feature is switched on.
  */
 @Composable
 fun FeaturesScreen(onBack: () -> Unit) {
@@ -36,8 +36,8 @@ fun FeaturesScreen(onBack: () -> Unit) {
         item { SettingsTop("Features", "Switch parts of the app off", onBack) }
         item {
             Text(
-                "Switch off what you do not use. It disappears from the tabs, Settings, the Timeline and Stats, and the app stops collecting for it " +
-                    "until you switch it on again. Nothing is deleted: what was collected before is kept and comes back with the switch.",
+                "Switch off what you do not use. Its tab and related settings disappear, and its collection or background work pauses where applicable. " +
+                    "Nothing is deleted: saved data is kept and becomes available again when you switch it on.",
                 fontSize = 13.sp,
                 color = paper.ink2,
             )
@@ -45,7 +45,8 @@ fun FeaturesScreen(onBack: () -> Unit) {
         item { PaperSection("Trackers you type into") }
         item {
             SetCard {
-                featureRow(context, Feature.FOOD, changed, first = true)
+                featureRow(context, Feature.TIMELINE, changed, first = true)
+                featureRow(context, Feature.FOOD, changed)
                 featureRow(context, Feature.HABITS, changed)
                 featureRow(context, Feature.MONEY, changed)
                 featureRow(context, Feature.STATS, changed)
@@ -70,9 +71,15 @@ fun FeaturesScreen(onBack: () -> Unit) {
                 featureRow(context, Feature.GOALS, changed)
             }
         }
+        item { PaperSection("Assistant") }
+        item {
+            SetCard {
+                featureRow(context, Feature.AGENT, changed, first = true)
+            }
+        }
         item {
             Text(
-                "Switching off Places and trips stops the position readings and the live map. Switching off Maps only stops map pictures and offline downloads: trips are then drawn on plain paper.",
+                "Timeline only hides the diary tab; other enabled trackers keep collecting. Switching off the AI assistant pauses its reminders and scheduled tasks but keeps your chats. Switching off Places and trips stops position readings and the live map. Switching off Maps only stops map pictures and offline downloads: trips are then drawn on plain paper.",
                 fontSize = 12.sp,
                 color = paper.ink2,
             )

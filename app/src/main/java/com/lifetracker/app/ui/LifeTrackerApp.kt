@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifetracker.app.R
 import com.lifetracker.app.data.BackupManager
+import com.lifetracker.app.data.Feature
 import com.lifetracker.app.data.FeatureRules
 import com.lifetracker.app.data.RulesWorker
 import com.lifetracker.app.data.Features
@@ -85,7 +86,7 @@ fun LifeTrackerApp() {
         page = target
     }
 
-    // If the tab you are on was switched off (on the Features page), go back to the Timeline.
+    // If the tab you are on was switched off, move to the first tab that is still available.
     val featuresChanged by Features.changes.collectAsState()
     val featureContext = LocalContext.current
     LaunchedEffect(featuresChanged) {
@@ -103,12 +104,22 @@ fun LifeTrackerApp() {
         replayRange = null
         if (t.page != null) {
             val target = Page.entries.firstOrNull { it.name == t.page }
-            if (target != null) {
+            val targetEnabled = target != null && when (target) {
+                Page.Timeline, Page.Activities -> Features.isOn(featureContext, Feature.TIMELINE)
+                else -> true
+            }
+            if (target != null && targetEnabled) {
                 part = if (t.part == "settings") Part.Settings else Part.Data
                 page = target
+            } else if (target != null) {
+                tab = Tab.Settings
+                page = null
             }
         } else {
-            Tab.entries.firstOrNull { it.title == t.tab }?.let { tab = it; page = null }
+            val visible = FeatureRules.tabNames { Features.isOn(featureContext, it) }
+            val requested = Tab.entries.firstOrNull { it.title == t.tab }?.takeIf { it.title in visible }
+            tab = requested ?: Tab.entries.first { it.title == visible.firstOrNull() }
+            page = null
         }
         com.lifetracker.app.data.AgentNav.consume()
     }
@@ -253,7 +264,15 @@ fun LifeTrackerApp() {
                         )
                         Tab.Habits -> HabitsScreen(onOpenGoals = { openPage(Page.Goals, Part.Settings) })
                         Tab.Food -> FoodScreen()
-                        Tab.Money -> MoneyScreen(onExit = { tab = Tab.Timeline })
+                        Tab.Money -> MoneyScreen(onExit = {
+                            val visible = FeatureRules.tabNames { Features.isOn(featureContext, it) }
+                            val fallback = if (Features.isOn(featureContext, Feature.TIMELINE)) {
+                                "Timeline"
+                            } else {
+                                visible.firstOrNull { it != "Money" } ?: "Settings"
+                            }
+                            tab = Tab.entries.first { it.title == fallback }
+                        })
                         Tab.Agent -> AgentScreen()
                         Tab.Stats -> StatsScreen(
                             onOpenPhone = { openPage(Page.Phone, Part.Data) },

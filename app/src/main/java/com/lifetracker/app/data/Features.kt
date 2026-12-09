@@ -9,14 +9,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * The parts of the app you can switch off. Off means it disappears from the tabs, Settings, the Timeline and Stats, and
- * nothing new is collected for it until you switch it on again. What was collected before is kept.
+ * The parts of the app you can switch off. Off hides its tab and related settings/views; collection or background work pauses
+ * where applicable. Timeline is a view, so its switch does not stop other enabled trackers from collecting. Saved data is kept.
  */
 enum class Feature(val id: String, val title: String, val hint: String, val tabName: String? = null) {
+    TIMELINE("timeline", "Timeline", "Your diary and its tab; other enabled trackers keep collecting", "Timeline"),
     FOOD("food", "Food", "Meals and calories, and the Food tab", "Food"),
     HABITS("habits", "Habits", "Habits, their reminders, the focus timer and the Habits tab", "Habits"),
     MONEY("money", "Money", "Spending and income, monthly items and the Money tab", "Money"),
-    AGENT("agent", "AI assistant", "The chat that logs and fixes things for you, and its tab", "AI"),
+    AGENT("agent", "AI assistant", "The chat, scheduled tasks and assistant reminders", "AI"),
     STATS("stats", "Stats", "The Stats tab", "Stats"),
     STEPS_SLEEP("steps", "Steps and sleep", "Steps, sleep and Health Connect"),
     PHONE_USAGE("phone", "Phone usage", "How long you use each app"),
@@ -31,12 +32,13 @@ enum class Feature(val id: String, val title: String, val hint: String, val tabN
 
 /** The small rules around the switches, free of Android so they can be tested. */
 object FeatureRules {
-    /** The tabs to show, in order: Timeline and Settings are always there. */
+    /** Only enabled feature tabs are shown; Settings is always there. */
     fun tabNames(isOn: (Feature) -> Boolean): List<String> =
-        listOf("Timeline") + Feature.entries.filter { it.tabName != null && isOn(it) }.map { it.tabName!! } + "Settings"
+        Feature.entries.filter { it.tabName != null && isOn(it) }.map { it.tabName!! } + "Settings"
 
-    /** [current] if it is still showing, otherwise the Timeline. */
-    fun landing(current: String, visible: List<String>): String = if (current in visible) current else "Timeline"
+    /** [current] if it is still showing, otherwise the first available tab (Settings if all features are off). */
+    fun landing(current: String, visible: List<String>): String =
+        if (current in visible) current else visible.firstOrNull() ?: "Settings"
 
     /** The ids of the features that are off, for the line under the Features row. */
     fun offTitles(isOn: (Feature) -> Boolean): List<String> = Feature.entries.filter { !isOn(it) }.map { it.title }
@@ -69,7 +71,13 @@ object Features {
         if (isOn(app, feature) == on) return
         prefs(app).edit { putBoolean("off_" + feature.id, !on) }
         tick.value = tick.value + 1
-        AppLog.i("Features", feature.title + (if (on) " switched on" else " switched off: nothing new is collected for it until it is switched on"))
+        val detail = when {
+            on -> " switched on"
+            feature == Feature.TIMELINE -> " switched off: its diary tab is hidden; other enabled trackers keep collecting"
+            feature == Feature.AGENT -> " switched off: chat and assistant reminders are paused"
+            else -> " switched off: nothing new is collected for it until it is switched on"
+        }
+        AppLog.i("Features", feature.title + detail)
         CoroutineScope(Dispatchers.IO).launch { runCatching { applyEffects(app, feature, on) } }
     }
 
@@ -97,6 +105,7 @@ object Features {
             }
             Feature.HABITS -> if (on) HabitReminderScheduler.rearmAll(context)
             Feature.FOOD -> SupplementReminderScheduler.rearmAll(context)
+            Feature.AGENT -> AgentNudgeScheduler.rearmAll(context)
             Feature.RULES -> RulesWorker.refresh(context)
             else -> Unit
         }

@@ -96,7 +96,7 @@ object AgentReminders {
     fun rearm(context: Context) {
         val app = context.applicationContext
         val p = pending(app)
-        val next = AgentReminderRules.next(list(app))
+        val next = if (Features.isOn(app, Feature.AGENT)) AgentReminderRules.next(list(app)) else null
         if (next == null) {
             runCatching { app.getSystemService(AlarmManager::class.java).cancel(p) }
             p.cancel()
@@ -110,10 +110,12 @@ object AgentReminders {
     fun ring(context: Context) {
         val app = context.applicationContext
         try {
-            val items = list(app)
-            val due = AgentReminderRules.due(items, System.currentTimeMillis() + 30_000L)
-            due.forEach { AgentNudgeNotifier.post(app, "reminder-${it.id}", "Reminder", it.text) }
-            if (due.isNotEmpty()) save(app, items.filter { i -> due.none { it.id == i.id } })
+            if (Features.isOn(app, Feature.AGENT)) {
+                val items = list(app)
+                val due = AgentReminderRules.due(items, System.currentTimeMillis() + 30_000L)
+                due.forEach { AgentNudgeNotifier.post(app, "reminder-${it.id}", "Reminder", it.text) }
+                if (due.isNotEmpty()) save(app, items.filter { i -> due.none { it.id == i.id } })
+            }
         } finally {
             rearm(app)
         }
