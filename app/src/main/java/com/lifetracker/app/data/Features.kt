@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * The parts of the app you can switch off. Off means it disappears from the tabs, Settings, the Timeline and Stats, and
- * nothing new is collected for it until you switch it on again. What was collected before is kept.
+ * The parts of the app you can switch off. Off hides its tab and related settings/views; collection or background work pauses
+ * where applicable. Timeline is a view, so its switch does not stop other enabled trackers from collecting. Saved data is kept.
  */
 enum class Feature(val id: String, val title: String, val hint: String, val tabName: String? = null) {
     TIMELINE("timeline", "Timeline", "Your diary and its tab; other enabled trackers keep collecting", "Timeline"),
