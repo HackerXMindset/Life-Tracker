@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifetracker.app.R
 import com.lifetracker.app.data.BackupManager
+import com.lifetracker.app.data.Feature
 import com.lifetracker.app.data.FeatureRules
 import com.lifetracker.app.data.RulesWorker
 import com.lifetracker.app.data.Features
