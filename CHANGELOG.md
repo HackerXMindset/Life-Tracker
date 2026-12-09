@@ -3,6 +3,10 @@
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
 
+## 🧠 AI assistant: one smart search over everything
+- New "find" lookup: one ranked search over money entries, meals, Timeline entries, habits, places and your past chats with the assistant. It tolerates typos ("biriyani" finds "Biryani") and word beginnings, counts names more than notes, prefers newer things, and understands `OR`, `-word` and "exact phrase".
+- The assistant uses it when you remember only a word or name ("when did I last pay Rahul?", "what did we decide about protein?") and before it ever says something does not exist. Only areas it may see are searched.
+
 ## 🧠 AI assistant: fills habits from the Timeline, changes the theme, says hello first
 - "Take my sleep from the Timeline and put it in the Sleep habit where it is empty": one card with the days and totals. The app adds up the Timeline time per day (hours or minutes by the habit's unit), so the numbers never pass through the AI, and the whole batch can be undone. It only touches days where the habit has nothing, unless you ask it to overwrite.
 - "Change the theme to dark" now changes the theme (it only opened the screen before).

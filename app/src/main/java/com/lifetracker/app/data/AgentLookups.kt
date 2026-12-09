@@ -13,7 +13,7 @@ data class AgentLookup(
 
 /** Totals for a stretch of time, written as text for the assistant. Pure, so it can be tested. */
 object AgentLookups {
-    val KINDS = setOf("money", "timeline", "food", "habits", "entries") + AgentSenses.KINDS
+    val KINDS = setOf("money", "timeline", "food", "habits", "entries", "find") + AgentSenses.KINDS
     const val MAX_DAYS = 800L
 
     /** The lookup if it names a known kind and a sane date range; null otherwise. An "entries" search may leave the dates out (all time). */
@@ -25,6 +25,15 @@ object AgentLookups {
             val to = if (l.to.isBlank()) today else runCatching { LocalDate.parse(l.to.trim()) }.getOrNull() ?: return null
             if (to.isBefore(from)) return null
             return AgentLookup(what, from.toString(), to.toString(), l.query.trim().take(60), l.filter.copy(from = "", to = "", query = ""))
+        }
+        if (what == "find") {
+            // Words to find across everything; the dates may be left out (all time).
+            val query = l.query.trim().take(120)
+            if (AgentSearch.parse(query).isEmpty) return null
+            val from = if (l.from.isBlank()) LocalDate.of(2000, 1, 1) else runCatching { LocalDate.parse(l.from.trim()) }.getOrNull() ?: return null
+            val to = if (l.to.isBlank()) today else runCatching { LocalDate.parse(l.to.trim()) }.getOrNull() ?: return null
+            if (to.isBefore(from)) return null
+            return AgentLookup(what, from.toString(), to.toString(), query)
         }
         if (what == "day" || what == "goals") {
             // One date (a day), or none at all (goals are as of now).
