@@ -44,6 +44,7 @@ fun SettingsScreen(onOpen: (Page) -> Unit) {
     // Reading this makes the page look again when a switch on the Features page changes.
     val changed by Features.changes.collectAsState()
     val featureOn = { f: Feature -> changed >= 0 && Features.isOn(context, f) }
+    val timelineFeature = featureOn(Feature.TIMELINE)
     val phoneFeature = featureOn(Feature.PHONE_USAGE)
     val stepsFeature = featureOn(Feature.STEPS_SLEEP)
     val placesFeature = featureOn(Feature.PLACES)
@@ -101,17 +102,12 @@ fun SettingsScreen(onOpen: (Page) -> Unit) {
             }
         }
 
-        item { PaperSection("Timeline") }
-        item {
+        if (timelineFeature) item { PaperSection("Timeline") }
+        if (timelineFeature) item {
             SettingsRow(R.drawable.ic_p_timeline, "Timeline", "Gaps, repeated opens and travel questions") { onOpen(Page.Timeline) }
         }
-        item {
+        if (timelineFeature) item {
             SettingsRow(R.drawable.ic_p_list, "Activities", "The kinds of activity you sort things into") { onOpen(Page.Activities) }
-        }
-        if (phoneFeature) {
-            item {
-                SettingsRow(R.drawable.ic_p_link, "Apps and categories", "Which category each app counts as") { onOpen(Page.Apps) }
-            }
         }
 
         item { PaperSection("Allowed on this phone") }
@@ -128,6 +124,9 @@ fun SettingsScreen(onOpen: (Page) -> Unit) {
                 R.drawable.ic_p_phone, "Phone and usage",
                 (if (usageOn) "" else "Not allowed yet · ") + "Short stretches and hidden apps",
             ) { onOpen(Page.Phone) }
+        }
+        if (phoneFeature) item {
+            SettingsRow(R.drawable.ic_p_link, "Apps and categories", "Which category each app counts as") { onOpen(Page.Apps) }
         }
         if (stepsFeature) item { SettingsRow(R.drawable.ic_p_moon, "Sleep and steps", "Health Connect and step counter") { onOpen(Page.Steps) } }
         if (placesFeature) item {
@@ -187,7 +186,7 @@ fun SettingsScreen(onOpen: (Page) -> Unit) {
         item {
             SettingsRow(R.drawable.ic_p_lock, "Lock", "Keep each screen private with your fingerprint, face or PIN") { onOpen(Page.Lock) }
         }
-        item { PaperSection("AI") }
+        item { PaperSection("AI reader") }
         item {
             SettingsRow(R.drawable.ic_p_camera, "AI reader", com.lifetracker.app.data.FoodAiSettings.summary(context) + " · reads food photos and words") { onOpen(Page.Ai) }
         }
