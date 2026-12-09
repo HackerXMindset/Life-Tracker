@@ -2,6 +2,10 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 💌 Gmail purchases: add accounts reliably
+- **Add a Gmail** explicitly opens Google's account chooser, so you can choose a different address instead of silently reusing the default account.
+- **Reconnect** remains tied to the address already listed. Each connected inbox keeps its own sync progress; the existing read-only syncing and purchase deduplication remain unchanged.
+
 
 ## 🧠 AI assistant: one smart search over everything
 - New "find" lookup: one ranked search over money entries, meals, Timeline entries, habits, places and your past chats with the assistant. It tolerates typos ("biriyani" finds "Biryani") and word beginnings, counts names more than notes, prefers newer things, and understands `OR`, `-word` and "exact phrase".
