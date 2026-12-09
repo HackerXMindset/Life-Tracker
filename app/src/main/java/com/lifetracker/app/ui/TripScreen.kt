@@ -25,6 +25,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
+import com.lifetracker.app.data.TravelAiSettings
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -67,6 +69,7 @@ fun TripScreen(
     vm: TripViewModel = viewModel(),
 ) {
     val paper = LocalPaper.current
+    val context = LocalContext.current
     val page by vm.page.collectAsState()
     val message by vm.message.collectAsState()
     LaunchedEffect(tripId) { vm.open(tripId) }
@@ -160,6 +163,9 @@ fun TripScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(TripModes.title(trip), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = paper.ink)
                         PaperButton("Choose how you travelled", { choosingMode = true }, style = PaperButtonStyle.Ghost, small = true)
+                        if (TravelAiSettings.enabled(context)) {
+                            PaperButton("✦ Guess how I travelled with AI", { vm.guessModeWithAi(trip, fixes, p.fromName, p.toName) }, style = PaperButtonStyle.Ghost, small = true)
+                        }
                         if (choosingMode) {
                             ModeSheet(
                                 trip = trip,
