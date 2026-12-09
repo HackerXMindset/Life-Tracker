@@ -18,11 +18,19 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 object GmailAuth {
     const val SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
 
-    fun request(email: String?): AuthorizationRequest {
+    /**
+     * [chooseAccount] is true only when adding an account. Reconnect supplies [email] and keeps using that address.
+     */
+    fun request(email: String?, chooseAccount: Boolean = false): AuthorizationRequest {
         val builder = AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(SCOPE)))
         if (email != null) builder.setAccount(Account(email, "com.google"))
+        if (chooseAccount) builder.setPrompt(accountSelectionPrompt(true))
         return builder.build()
     }
+
+    /** Kept separate so the add-vs-reconnect prompt policy can be tested without Android sign-in UI. */
+    internal fun accountSelectionPrompt(chooseAccount: Boolean): Int =
+        if (chooseAccount) AuthorizationRequest.Prompt.SELECT_ACCOUNT else AuthorizationRequest.Prompt.NOT_SET
 
     suspend fun <T> await(task: Task<T>): T = suspendCancellableCoroutine { cont ->
         task.addOnSuccessListener { cont.resume(it) }.addOnFailureListener { cont.resumeWithException(it) }

@@ -126,7 +126,8 @@ fun GmailSettingsScreen(onBack: () -> Unit) {
 
     fun connect(email: String?) {
         message = ""
-        Identity.getAuthorizationClient(context).authorize(GmailAuth.request(email))
+        // Add always asks Google to show its account chooser; Reconnect stays on the listed address.
+        Identity.getAuthorizationClient(context).authorize(GmailAuth.request(email, chooseAccount = email == null))
             .addOnSuccessListener { r ->
                 val pending = r.pendingIntent
                 if (r.hasResolution() && pending != null) {
@@ -177,7 +178,7 @@ fun GmailSettingsScreen(onBack: () -> Unit) {
                     PaperButton("Add a Gmail", { connect(null) }, small = true)
                     Text(
                         "Google asks you to allow Kairos. Because the app is your own and not reviewed by Google, it says \"Google hasn't verified this app\": press Advanced, then Go to Kairos. " +
-                            "You can add as many Gmail accounts as you like, one at a time. Removing an account only stops reading it; to take back Google's permission, remove Kairos in your Google account's security settings.",
+                            "Add a Gmail always asks Google to show its account chooser; Reconnect stays with the address shown above. You can add as many Gmail accounts as you like, one at a time. Removing an account only stops reading it; to take back Google's permission, remove Kairos in your Google account's security settings.",
                         fontSize = 12.sp, color = p.ink2,
                     )
                 }
