@@ -265,7 +265,11 @@ fun LifeTrackerApp() {
                         Tab.Food -> FoodScreen()
                         Tab.Money -> MoneyScreen(onExit = {
                             val visible = FeatureRules.tabNames { Features.isOn(featureContext, it) }
-                            val fallback = FeatureRules.landing("Timeline", visible)
+                            val fallback = if (Features.isOn(featureContext, Feature.TIMELINE)) {
+                                "Timeline"
+                            } else {
+                                visible.firstOrNull { it != "Money" } ?: "Settings"
+                            }
                             tab = Tab.entries.first { it.title == fallback }
                         })
                         Tab.Agent -> AgentScreen()
