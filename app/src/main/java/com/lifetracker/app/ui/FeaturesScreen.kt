@@ -79,7 +79,7 @@ fun FeaturesScreen(onBack: () -> Unit) {
         }
         item {
             Text(
-                "Timeline only hides the diary tab; other enabled trackers keep collecting. Switching off AI pauses assistant reminders and scheduled tasks but keeps your chats. Places and trips stops position readings and the live map. Maps only stops map pictures and offline downloads: trips are then drawn on plain paper.",
+                "Timeline only hides the diary tab; other enabled trackers keep collecting. Switching off the AI assistant pauses its reminders and scheduled tasks but keeps your chats. Switching off Places and trips stops position readings and the live map. Switching off Maps only stops map pictures and offline downloads: trips are then drawn on plain paper.",
                 fontSize = 12.sp,
                 color = paper.ink2,
             )
