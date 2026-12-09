@@ -131,7 +131,7 @@ object AgentRules {
         "goal_add" to """{measure:"hours_at"|"visits"|"hours_out"|"distance"|"hours_travel", target:number (hours, count or km), place:place name (hours_at, visits), mode:way of travel (distance, hours_travel; optional), period:"day"|"week"|"month"|"days" (default week), days:number (period "days"), direction:"least"|"most" (default least), name:text (optional)}""",
         "goal_edit" to """{goal:goal name, then only what changes: name, target, place, period, days, direction, enabled:true|false}""",
         "goal_delete" to """{goal:goal name}""",
-        "feature_set" to """{feature:Food|Habits|Money|Stats|Steps and sleep|Phone usage|Calls|Shows and manga|Charging|Places and trips|Maps|Rules|Place goals, on:true|false}""",
+        "feature_set" to """{feature:Timeline|Food|Habits|Money|Stats|Steps and sleep|Phone usage|Calls|Shows and manga|Charging|Places and trips|Maps|Rules|Place goals, on:true|false}""",
         "habit_set_many" to """{"habit":"habit name","days":[{"date":"yyyy-MM-dd","total":6.5}]} (SETS the total of each day; up to 62 days on one card, e.g. to fill in missing days)""",
         "habit_fill_from_timeline" to """{habit:habit name, activity:Timeline activity name, from:"yyyy-MM-dd" (default 30 days ago), to:"yyyy-MM-dd" (default today), only_missing:true|false (default true: only days where the habit has nothing)} (the app adds up the Timeline time of the activity per day and writes it into the habit, in hours or minutes by the habit's unit; use this instead of working the numbers out yourself)""",
         "theme_set" to """{mode:"light"|"dark"|"system"}""",
