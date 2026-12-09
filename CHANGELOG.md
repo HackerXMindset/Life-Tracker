@@ -2,6 +2,16 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 🍛 Food: all 1,014 dishes of the Indian Nutrient Databank, with the source shown
+
+- **Every dish of the Indian Nutrient Databank (INDB)** is now in the food list: curries, dals, rotis and parathas, rice dishes, snacks, sweets, drinks, baked things, 1,014 in all. Search by the English or the Hindi name ("khichdi", "garam chai", "palak"). They carry **the databank's own numbers**: calories, protein, carbs, fat, fibre, sugars, sodium, fat types, and vitamins and minerals, per 100 g. Nothing was estimated while adding them.
+- **A serving weight for most of them** (a bowl, a cup, a glass, a roti, a plate), worked out from the databank's own per-serving figures, so "1 bowl" logs the right grams.
+- **The food sheet says where the numbers come from**: Indian Nutrient Databank, IFCT 2017, a typical-recipe estimate, or the built-in table. Meals you logged earlier show the same line.
+- **In search, a food with measured numbers now comes before a hand-estimated one** with the same kind of match, so "gulab jamun" shows the databank's dish first.
+- The dishes were made with `tools/indb_to_tsv.py` from the databank's Excel file, so a newer version can be added by running it again.
+- Source: Vijayakumar A, Dubasi HB, Awasthi A, Jaacks LM. *Development of an Indian Food Composition Database.* Curr Dev Nutr 2024;8:103790 (Anuvaad Solutions, University of Edinburgh). The article is CC BY 4.0. The data files carry no licence text of their own, so they are used here for this private app only; ask the authors before sharing the app.
+- Not changed yet: the AI still estimates calories itself when you type or photograph a meal. Looking the food up in this list first comes next.
+
 ## 💌 Gmail purchases: add accounts reliably
 - **Add a Gmail** explicitly opens Google's account chooser, so you can choose a different address instead of silently reusing the default account.
 - **Reconnect** remains tied to the address already listed. Each connected inbox keeps its own sync progress; the existing read-only syncing and purchase deduplication remain unchanged.

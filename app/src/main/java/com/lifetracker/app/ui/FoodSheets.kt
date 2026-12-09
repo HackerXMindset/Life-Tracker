@@ -675,6 +675,7 @@ fun LogFoodSheet(
     val left = goal?.kcal?.takeIf { it > 0 }?.let { it - eatenToday - kcal }
     val starred = favs.any { it.foodId == food.ref }
     val ownEntity = own.firstOrNull { it.id == food.ref }
+    val libraryFood = remember(library, food.ref) { library?.byRef(food.ref) }
     val assetMicro = remember(library, food.ref) {
         if (FoodRef.isLibrary(food.ref)) library?.microOf(food.ref.removePrefix(FoodRef.LIBRARY)) ?: emptyMap() else emptyMap()
     }
@@ -689,6 +690,7 @@ fun LogFoodSheet(
                         kc(shown.per100.kcal) + " kcal in 100 " + shown.unit + if (shown.hasPortion) ", 1 ${shown.portion!!.one} is ${kc(shown.portionGrams)} ${shown.unit}" else "",
                         fontSize = 12.sp, color = p.ink2,
                     )
+                    libraryFood?.let { Text(it.source, fontSize = 11.sp, color = p.ink2) }
                 }
                 if (food.ref.isNotEmpty()) {
                     PaperIconButton(
