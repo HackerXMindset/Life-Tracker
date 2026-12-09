@@ -2,6 +2,16 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 🧮 Food: the calories of a typed or photographed meal now come from the food database
+
+- When you type, speak or photograph a meal, **the AI only decides what the foods are and how many grams**. The app then looks every food up in its database (Indian Nutrient Databank, IFCT 2017, the base list) and uses **the database's calories, protein, carbs, fat, fibre, sugar, sodium, fat types and vitamins** for those grams. The AI no longer invents the numbers for a food that is in the list.
+- **A food that is not in the list keeps the AI's estimate and says so.** The check screen shows "food database" or "AI estimate" next to each food, and a line saying whether the calories are all from the database, partly, or an AI estimate only. A meal that is entirely from the database is saved as "Food database numbers" instead of "AI guess".
+- For typed meals the AI is also given a short list of database foods that match your words (id, name, calories per 100 g) and picks from it. The app still checks the pick.
+- **Safety rules so the wrong row is never used:** raw food tables (IFCT) are never used for cooked food ("boiled rice" is not read from raw rice); a rice or dal with a cooked form is taken cooked; typical-recipe estimates are never called database; and if the database number is more than 2.5 times away from what the AI itself saw for that food (for example the databank's boiled egg, which is diluted by cooking water), the match is dropped and the AI's estimate is kept.
+- A cooked dish from the databank already has its recipe's oil in it, so the cooking oil the AI counted is only kept for the foods that were not found.
+- The assistant tab logs meals the same way and says on its card when the calories come from the database.
+- Not yet: your own corrections and your own foods are not searched first, photos without a note have no shortlist (the foods are matched by name only), and Pakistani tables, USDA and Open Food Facts search are still to come.
+
 ## 🍛 Food: all 1,014 dishes of the Indian Nutrient Databank, with the source shown
 
 - **Every dish of the Indian Nutrient Databank (INDB)** is now in the food list: curries, dals, rotis and parathas, rice dishes, snacks, sweets, drinks, baked things, 1,014 in all. Search by the English or the Hindi name ("khichdi", "garam chai", "palak"). They carry **the databank's own numbers**: calories, protein, carbs, fat, fibre, sugars, sodium, fat types, and vitamins and minerals, per 100 g. Nothing was estimated while adding them.

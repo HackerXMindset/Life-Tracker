@@ -539,7 +539,8 @@ fun QuickPhotoScreen(
                                 Column(Modifier.weight(1f)) {
                                     Text(item.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = p.ink, maxLines = 1, modifier = Modifier.markerSwipe(readToken, play, i * 160))
                                     Text(
-                                        (if (item.grams > 0) Math.round(item.grams).toString() + " $unit · " else "") + Math.round(item.kcal) + " kcal",
+                                        (if (item.grams > 0) Math.round(item.grams).toString() + " $unit · " else "") + Math.round(item.kcal) + " kcal" +
+                                            (if (item.fromDb) " · food database" else " · AI estimate"),
                                         fontSize = 12.sp, color = p.ink2,
                                     )
                                 }
@@ -554,6 +555,16 @@ fun QuickPhotoScreen(
                 }
             } else if (f.ingredients.isNotEmpty()) {
                 Text("Seen: " + f.ingredients.joinToString(", "), fontSize = 12.5.sp, color = p.ink2)
+            }
+            if (source != CheckSource.Label && source != CheckSource.Barcode) {
+                Text(
+                    when {
+                        f.fromDatabase -> "Calories come from the food database. The AI chose the foods and the amounts."
+                        f.dbShare > 0 -> "Part of the calories come from the food database; the rest is the AI's estimate."
+                        else -> "No match in the food database, so these numbers are the AI's estimate."
+                    },
+                    fontSize = 12.5.sp, color = p.ink2,
+                )
             }
 
             PaperCard(modifier = Modifier.fillMaxWidth(), padding = 14.dp, shadow = false) {
@@ -734,10 +745,11 @@ fun QuickPhotoScreen(
                     val photo = jpeg
                     val kept = keptFood
                     val tag = FoodSource.tag(
-                        when (source) {
-                            CheckSource.Label -> FoodSource.LABEL
-                            CheckSource.Barcode -> FoodSource.BARCODE
-                            is CheckSource.Text -> FoodSource.TEXT
+                        when {
+                            source == CheckSource.Label -> FoodSource.LABEL
+                            source == CheckSource.Barcode -> FoodSource.BARCODE
+                            food?.fromDatabase == true -> FoodSource.DATABASE
+                            source is CheckSource.Text -> FoodSource.TEXT
                             else -> FoodSource.PHOTO
                         },
                         edits.isNotEmpty(),

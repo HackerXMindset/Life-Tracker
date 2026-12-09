@@ -703,7 +703,8 @@ object AgentTools {
         val date = dateOf(a)
         val minute = AgentFood.minuteOf(a.text("time")) ?: LocalDateTime.now().let { it.hour * 60 + it.minute }
         val type = a.text("meal_type").lowercase(Locale.ROOT).takeIf { it in FoodLogic.MEAL_TYPES } ?: FoodLogic.mealTypeFor(minute)
-        AppDatabase.get(context).foodDao().upsertMeal(food.toMeal(food.name, type, date.toString(), minute))
+        val kind = if (food.fromDatabase) FoodSource.DATABASE else if (a.optBoolean("photo", false)) FoodSource.PHOTO else FoodSource.TEXT
+        AppDatabase.get(context).foodDao().upsertMeal(food.toMeal(food.name, type, date.toString(), minute).copy(source = FoodSource.tag(kind, false)))
         return "Logged ${food.name} · ${Math.round(food.kcal)} kcal ($type)"
     }
 

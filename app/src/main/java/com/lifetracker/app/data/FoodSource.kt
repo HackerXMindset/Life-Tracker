@@ -10,6 +10,9 @@ object FoodSource {
     const val LABEL = "label"
     const val TEXT = "text"
     const val BARCODE = "barcode"
+
+    /** The AI chose the foods and the grams; the calories come from the food database. */
+    const val DATABASE = "db"
     private const val EDITED = ":edited"
 
     /**
@@ -38,6 +41,7 @@ object FoodSource {
             TEXT -> (if (changed) "AI guess from your words, changed by you" else "AI guess from your words") + by
             LABEL -> (if (changed) "Read from the pack label, changed by you" else "Read from the pack label") + by
             BARCODE -> if (changed) "Open Food Facts, changed by you" else "Open Food Facts"
+            DATABASE -> (if (changed) "Food database numbers, changed by you" else "Food database numbers; the AI chose the foods and amounts") + by
             "gymmane" -> "Imported from GymMane"
             else -> when {
                 foodId.startsWith("a:") -> libraryRef(foodId)
