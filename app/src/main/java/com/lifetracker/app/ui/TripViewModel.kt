@@ -12,6 +12,7 @@ import com.lifetracker.app.data.Segment
 import com.lifetracker.app.data.TimelineEditEntity
 import com.lifetracker.app.data.TimelineEdits
 import com.lifetracker.app.data.TripAdjust
+import com.lifetracker.app.data.TravelModeAi
 import com.lifetracker.app.data.TripEditEntity
 import com.lifetracker.app.data.TripEditKind
 import com.lifetracker.app.data.TripEditRules
@@ -169,5 +170,20 @@ class TripViewModel(app: Application) : AndroidViewModel(app) {
     /** Your answer to "How did you travel?". */
     fun setMode(trip: TripEntity, mode: String) {
         viewModelScope.launch { TripAdjust.setMode(db, trip.id, mode, settings.strideM()) }
+    }
+
+    /** Explicit, one-shot AI guess; never runs automatically. */
+    fun guessModeWithAi(trip: TripEntity, points: List<TripPointEntity>, fromName: String, toName: String) {
+        viewModelScope.launch {
+            messageFlow.value = "Asking AI to analyse this trip…"
+            try {
+                val mode = TravelModeAi.guess(getApplication(), trip, points, fromName, toName)
+                db.tripDao().setMode(trip.id, mode, "ai")
+                TripAdjust.refresh(db, trip.id, settings.strideM())
+                messageFlow.value = "AI guess: " + com.lifetracker.app.data.TripModes.label(mode) + ". You can change it with Choose how you travelled."
+            } catch (e: Exception) {
+                messageFlow.value = e.message ?: "AI could not guess this trip. Check AI settings and try again."
+            }
+        }
     }
 }

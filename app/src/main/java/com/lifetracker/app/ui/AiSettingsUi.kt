@@ -254,6 +254,7 @@ fun AiSettingsScreen(onBack: () -> Unit) {
             }
         }
         item { CompareSettingsCard(draft) }
+        item { TravelModeAiSettingsCard() }
         item {
             Text(
                 "Only used when you press Camera, Gallery, Label or type a meal for the AI to read. What is sent is the photo or the words and your note, plus your own portion sizes and a few of your past corrections. " +
