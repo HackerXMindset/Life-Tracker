@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import com.lifetracker.app.data.AgentNav
+import com.lifetracker.app.data.AgentProactive
 import com.lifetracker.app.data.ComickAuth
 import com.lifetracker.app.ui.LifeTrackerApp
 import com.lifetracker.app.ui.theme.PaperBackground
@@ -20,6 +21,11 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) { handleSignIn(intent); handleNotification(intent) }
+        // The assistant's own wake-ups: make sure the next alarm is set, and say hello once.
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching { AgentProactive.rearm(applicationContext) }
+            runCatching { AgentProactive.welcome(applicationContext) }
+        }
         setContent {
             LifeTrackerTheme {
                 PaperBackground {
