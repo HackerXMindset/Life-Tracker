@@ -9,7 +9,7 @@ import org.junit.Test
 
 class FoodLibraryTest {
     private val assets = File("src/main/assets/food")
-    private val lib: FoodLibraryData by lazy { FoodLibrary.parse(FoodLibrary.join(File(assets, "foods.tsv").readText(), File(assets, "foods-india.tsv").readText(), File(assets, "foods-ifct.tsv").readText()), File(assets, "dishes.tsv").readText()) }
+    private val lib: FoodLibraryData by lazy { FoodLibrary.parse(FoodLibrary.join(File(assets, "foods.tsv").readText(), File(assets, "foods-india.tsv").readText(), File(assets, "foods-ifct.tsv").readText(), File(assets, "foods-indb.tsv").readText()), File(assets, "dishes.tsv").readText()) }
 
     @Test
     fun theBundledListHasEveryFoodAndEachHasAPhoto() {
@@ -17,7 +17,7 @@ class FoodLibraryTest {
         assertEquals(561 + extraRows(), lib.foods.map { it.id }.toSet().size)
         val mine = File(assets, "foods-india.tsv").readLines().drop(1).filter { it.isNotBlank() }.map { it.substringBefore('\t') }.toSet()
         // The Indian foods have no photos; the list from GymMane has one each (the IFCT foods only where it is the same plain food).
-        for (f in lib.foods.filter { it.id !in mine && !it.id.startsWith("ifct-") }) assertTrue("no photo for ${f.id}", File(assets, f.photoAsset.removePrefix("food/")).isFile)
+        for (f in lib.foods.filter { it.id !in mine && !it.id.startsWith("ifct-") && !it.id.startsWith("indb-") }) assertTrue("no photo for ${f.id}", File(assets, f.photoAsset.removePrefix("food/")).isFile)
     }
 
     @Test
@@ -138,7 +138,7 @@ class FoodLibraryTest {
         }
     }
 
-    private fun extraRows() = listOf("foods-india.tsv", "foods-ifct.tsv").sumOf { n -> File(assets, n).readLines().drop(1).count { it.isNotBlank() } }
+    private fun extraRows() = listOf("foods-india.tsv", "foods-ifct.tsv", "foods-indb.tsv").sumOf { n -> File(assets, n).readLines().drop(1).count { it.isNotBlank() } }
 
     @Test
     fun ifctFoodsCarryTheirMeasuredNumbers() {

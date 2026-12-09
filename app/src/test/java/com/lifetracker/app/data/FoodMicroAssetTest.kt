@@ -9,9 +9,9 @@ import org.junit.Test
 class FoodMicroAssetTest {
     private val assets = File("src/main/assets/food")
     private val lib = FoodLibrary.parse(
-        FoodLibrary.join(File(assets, "foods.tsv").readText(), File(assets, "foods-india.tsv").readText(), File(assets, "foods-ifct.tsv").readText()),
+        FoodLibrary.join(File(assets, "foods.tsv").readText(), File(assets, "foods-india.tsv").readText(), File(assets, "foods-ifct.tsv").readText(), File(assets, "foods-indb.tsv").readText()),
         File(assets, "dishes.tsv").readText(),
-        File(assets, "micro.tsv").readText(),
+        FoodLibrary.join(File(assets, "micro.tsv").readText(), File(assets, "micro-indb.tsv").readText()),
     )
     private val known = DefaultNutrients.list.map { it.id }.toSet()
 

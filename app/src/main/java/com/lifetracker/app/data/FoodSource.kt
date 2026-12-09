@@ -40,12 +40,23 @@ object FoodSource {
             BARCODE -> if (changed) "Open Food Facts, changed by you" else "Open Food Facts"
             "gymmane" -> "Imported from GymMane"
             else -> when {
-                foodId.startsWith("a:") -> "Built-in food table"
+                foodId.startsWith("a:") -> libraryRef(foodId)
                 foodId.startsWith("m:") -> "One of your own foods"
                 else -> "Typed by you"
             }
         }
     }
+
+    /** Where a built-in food's numbers come from: its [tag] from the food file, or what its id tells ("ifct-" foods are the IFCT tables). */
+    fun library(id: String, approx: Boolean, tag: String = ""): String = when {
+        tag == "INDB" || id.startsWith("indb-") -> "Indian Nutrient Databank (INDB)"
+        id.startsWith("ifct-") -> "IFCT 2017 (National Institute of Nutrition)"
+        approx -> "Typical recipe, an estimate"
+        else -> "Built-in food table"
+    }
+
+    /** The same for a stored reference such as "a:indb-asc001"; [approx] only matters for foods without a database tag. */
+    fun libraryRef(ref: String, approx: Boolean = false): String = library(ref.removePrefix(FoodRef.LIBRARY), approx)
 
     /** A copy of a meal is a new entry, so it counts as logged here and not as imported; a photo or label stays what it was. */
     fun forCopy(source: String): String = if (kind(source) in setOf(PHOTO, LABEL, TEXT, BARCODE)) source else APP
