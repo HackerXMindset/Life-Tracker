@@ -3,6 +3,11 @@
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
 
+## 🧠 AI assistant: fills habits from the Timeline, changes the theme, says hello first
+- "Take my sleep from the Timeline and put it in the Sleep habit where it is empty": one card with the days and totals. The app adds up the Timeline time per day (hours or minutes by the habit's unit), so the numbers never pass through the AI, and the whole batch can be undone. It only touches days where the habit has nothing, unless you ask it to overwrite.
+- "Change the theme to dark" now changes the theme (it only opened the screen before).
+- Check-ins are on by default now (switch them off under Nudges). The first time the AI key is set, the assistant messages you by itself in the "Check-ins and tasks" chat and offers two scheduled tasks as confirm cards: a morning plan at 08:00 and an evening review at 21:30.
+
 ## 🧠 AI assistant: shows its work, never shows code, optional autopilot
 - If the AI's answer has a small slip (a missing quote, a trailing comma, cut off), the app mends it; if it still cannot be read, it asks again. You no longer see raw code in the chat, and no more "tap confirm" when there is no card.
 - The steps it takes are visible while you wait and stay above each answer ("Looked up your Timeline, 1 Nov to 7 Dec", "Fixing: ...", "Prepared 1 card").

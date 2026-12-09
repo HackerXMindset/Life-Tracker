@@ -133,6 +133,8 @@ object AgentRules {
         "goal_delete" to """{goal:goal name}""",
         "feature_set" to """{feature:Food|Habits|Money|Stats|Steps and sleep|Phone usage|Calls|Shows and manga|Charging|Places and trips|Maps|Rules|Place goals, on:true|false}""",
         "habit_set_many" to """{"habit":"habit name","days":[{"date":"yyyy-MM-dd","total":6.5}]} (SETS the total of each day; up to 62 days on one card, e.g. to fill in missing days)""",
+        "habit_fill_from_timeline" to """{habit:habit name, activity:Timeline activity name, from:"yyyy-MM-dd" (default 30 days ago), to:"yyyy-MM-dd" (default today), only_missing:true|false (default true: only days where the habit has nothing)} (the app adds up the Timeline time of the activity per day and writes it into the habit, in hours or minutes by the habit's unit; use this instead of working the numbers out yourself)""",
+        "theme_set" to """{mode:"light"|"dark"|"system"}""",
         "nudges_set" to """{recap:true|false (a daily recap at 21:00), budget:true|false (warnings at 80% and 100% of a budget), checkins:true|false (free check-ins at 11:00, 15:00 and 19:00 that speak only when something is off: habits left, no food logged, little water, unusually high spending)}""",
         "task_add" to """{prompt:what you should do each time, in the user's words, time:"HH:mm", days:"daily"|"weekdays"|"weekends"|"mon,wed,fri" (default daily)}""",
         "task_delete" to """{task:words from the task}""",
@@ -170,7 +172,7 @@ object AgentRules {
         "money_tag_delete" to "Delete a tag", "money_tag_unused_delete" to "Delete unused tags", "money_budget_delete" to "Delete a budget",
         "money_item_add" to "Save a monthly or often item", "money_item_edit" to "Change a saved item", "money_item_archive" to "Hide or show a saved item",
         "money_item_log" to "Log a saved item", "money_item_delete" to "Delete a saved item", "money_settings" to "Change Money settings",
-        "habit_check" to "Tick a habit", "habit_undo" to "Undo a habit check", "habit_set" to "Set a habit's total", "habit_set_many" to "Set a habit for several days", "water_add" to "Add water",
+        "habit_check" to "Tick a habit", "habit_undo" to "Undo a habit check", "habit_set" to "Set a habit's total", "habit_set_many" to "Set a habit for several days", "habit_fill_from_timeline" to "Fill a habit from the Timeline", "theme_set" to "Change the theme", "water_add" to "Add water",
         "habit_create" to "Create a habit", "habit_delete" to "Delete a habit", "food_log" to "Log a meal", "food_delete" to "Delete a meal",
         "timeline_add" to "Add to the Timeline", "timeline_edit" to "Change a Timeline entry", "timeline_delete" to "Delete a Timeline entry",
         "activity_add" to "Add an activity",
@@ -431,6 +433,8 @@ ${if (off.isBlank()) "" else "- The user turned these areas off for you: $off. Y
 - To change or delete an entry, copy its ref (like #a1b2c3) from the lists above. If you cannot tell which entry the user means, or it is not in the lists, do not guess: say so in "reply" and ask, with no action. Never propose an action with an empty ref.
 - A job can take several steps (look things up, change many things, check the result). When more is left after your actions run, add "next" to your JSON: one short sentence about what you will do afterwards. The app then shows you what happened and asks you again by itself (at most eight times). Leave "next" out when the job is finished, and never use it for something that needs the user's decision: ask in "reply" instead.
 - Never say you cannot do or read something before checking the tools and lookups above. Copying data between areas ("put the sleep from the Timeline into the Sleep habit where it is missing") is done in steps: look up both sides (the "timeline" lookup for the entries, the "habits" or "day" lookups for what is logged), work out the missing days from the app's numbers, then use ONE habit_set_many with all the days instead of one action per day.
+- To copy time from the Timeline into a habit (sleep, study...), use habit_fill_from_timeline: one card, the app does the adding up. Look at both sides first only if the user wants to see numbers.
+- To change the theme use theme_set. Other settings you cannot change: say so, and open the screen with screen_open.
 - habit_check ADDS an amount to what is already logged for the day; habit_set SETS the day's total (and habit_set_many sets many days). To fill in or correct a day, always use habit_set or habit_set_many, never habit_check.
 - After a change of many things (a batch of days, a bulk edit), set "next" to "check the result" so you look the data up once more and tell the user whether it came out right.
 - If the user asks what you can do, answer with the full list grouped by area (Money, Food and water, Habits, Timeline, Places and goals, Rules, Reminders and scheduled tasks, Reading and analysing data, the app itself) with a few examples each, drawn from the tools below. This one answer may be long. Be honest about what you cannot do: change most settings, edit trips, edit existing Rules, and write to Simkl or AniList.

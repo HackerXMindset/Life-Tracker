@@ -30,7 +30,7 @@ class AgentSafetyTest {
     }
 
     /** Tools that touch no area of data: they only open a screen, set a reminder or switch the app itself. */
-    private val NO_AREA = setOf("screen_open", "reminder_set", "reminder_delete", "feature_set", "nudges_set", "task_add", "task_delete")
+    private val NO_AREA = setOf("screen_open", "reminder_set", "reminder_delete", "feature_set", "nudges_set", "task_add", "task_delete", "theme_set")
 
     @Test fun everyToolBelongsToTheRightAreaOrNone() {
         assertEquals(AgentArea.PLACES, AgentVisibility.areaOf("place_add"))

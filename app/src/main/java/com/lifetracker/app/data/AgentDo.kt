@@ -14,7 +14,7 @@ import org.json.JSONObject
 object AgentDo {
     val TOOLS = setOf(
         "screen_open", "reminder_set", "reminder_delete", "rule_add", "rule_enable", "rule_delete", "place_add", "place_rename", "place_archive",
-        "place_delete", "goal_add", "goal_edit", "goal_delete", "feature_set", "nudges_set", "task_add", "task_delete",
+        "place_delete", "goal_add", "goal_edit", "goal_delete", "feature_set", "nudges_set", "task_add", "task_delete", "theme_set",
     )
 
     private fun fold(s: String) = TrackerMigration.fold(s)
@@ -76,6 +76,7 @@ object AgentDo {
                     if (!a.has("recap") && !a.has("budget") && !a.has("checkins")) throw AgentException("It did not say which nudge.")
                     null
                 }
+                "theme_set" -> { themeOf(a.text("mode")); null }
                 "task_add" -> { taskFrom(context, a); null }
                 "task_delete" -> { taskFor(context, a.text("task")); null }
                 else -> null
@@ -84,6 +85,10 @@ object AgentDo {
             e.message
         }
     }
+
+    fun themeOf(text: String): com.lifetracker.app.ui.theme.ThemeMode =
+        com.lifetracker.app.ui.theme.ThemeMode.entries.firstOrNull { it.name.equals(text.trim(), ignoreCase = true) || it.label.equals(text.trim(), ignoreCase = true) }
+            ?: throw AgentException("The theme is light, dark or system.")
 
     // ---- scheduled tasks ----
 
@@ -373,6 +378,11 @@ object AgentDo {
                 val on = a.flag("on") != false
                 Features.set(context, f, on)
                 "${f.title} is ${if (on) "on" else "off"}"
+            }
+            "theme_set" -> {
+                val mode = themeOf(a.text("mode"))
+                com.lifetracker.app.ui.theme.AppTheme.set(context, mode)
+                "Theme: ${mode.label}"
             }
             "task_add" -> {
                 val t = taskFrom(context, a)

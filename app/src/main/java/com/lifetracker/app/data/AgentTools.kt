@@ -155,6 +155,7 @@ object AgentTools {
                 "timeline_edit", "timeline_delete" -> { entryOf(db, a); null }
                 "habit_check", "habit_undo", "habit_set", "habit_delete" -> { habitFor(db.habitDao(), a.text("habit")); null }
                 "habit_set_many" -> { habitFor(db.habitDao(), a.text("habit")); AgentSteps.habitDays(a, LocalDate.now()); null }
+                "habit_fill_from_timeline" -> { fillPlan(context, a); null }
                 "money_add" -> {
                     if ((a.number("amount") ?: 0.0) <= 0) throw AgentException("The entry has no amount.")
                     val kind = kindOf(a.text("kind"))
@@ -231,6 +232,10 @@ object AgentTools {
                 val key = dateOf(a).toString()
                 u.completion(h.id, key, db.habitDao().completion(h.id, key))
             }
+            "habit_fill_from_timeline" -> runCatching {
+                val plan = fillPlan(context, a)
+                plan.days.forEach { (key, _) -> u.completion(plan.habit.id, key, db.habitDao().completion(plan.habit.id, key)) }
+            }
             "habit_set_many" -> runCatching {
                 val h = habitFor(db.habitDao(), a.text("habit"))
                 AgentSteps.habitDays(a, LocalDate.now()).forEach { (key, _) -> u.completion(h.id, key, db.habitDao().completion(h.id, key)) }
@@ -259,6 +264,7 @@ object AgentTools {
             "habit_undo" -> habitUndo(context, a)
             "habit_set" -> habitSet(context, a)
             "habit_set_many" -> habitSetMany(context, a)
+            "habit_fill_from_timeline" -> habitFill(context, a)
             "water_add" -> waterAdd(context, a)
             "habit_create" -> habitCreate(context, a)
             "habit_delete" -> habitDelete(context, a)
@@ -300,6 +306,7 @@ object AgentTools {
         "money_bulk_edit", "money_bulk_delete" -> AgentBulk.prepare(context, action)
         "money_edit", "money_delete" -> try { checkedCard(context, action) } catch (e: AgentException) { action }
         "habit_set_many" -> try { habitManyCard(context, action) } catch (e: AgentException) { action }
+        "habit_fill_from_timeline" -> try { val p = fillPlan(context, action.args); action.copy(summary = AgentFill.line(p.habit.name, p.activity, p.days)) } catch (e: AgentException) { action }
         "food_edit", "habit_edit", "food_goal_set", "weight_log", "weight_delete", "money_entry_move" -> AgentEdits.checkedCard(context, action)
         "rule_add", "reminder_set", "feature_set", "task_add", "task_delete" -> AgentDo.checkedCard(context, action)
         else -> action
@@ -555,6 +562,41 @@ object AgentTools {
         if (next == null) dao.deleteCompletion(h.id, key) else dao.upsertCompletion(next)
         HabitSyncState(context).stamp(h.id)
         return progress(h, next?.count ?: 0.0) + if (date == LocalDate.now()) "" else " ($key)"
+    }
+
+    private class FillPlan(val habit: HabitEntity, val activity: String, val days: List<Pair<String, Double>>)
+
+    /** What a fill from the Timeline would write, worked out from the real entries; throws an [AgentException] when there is nothing to do. */
+    private suspend fun fillPlan(context: Context, a: JSONObject): FillPlan {
+        if (!AgentVisibility.isOn(context, AgentArea.TIMELINE)) throw AgentException(AgentVisibility.offMessage(AgentArea.TIMELINE))
+        val db = AppDatabase.get(context)
+        val habit = habitFor(db.habitDao(), a.text("habit"))
+        val type = activityFor(db, a.text("activity"))
+        fun day(key: String, default: LocalDate): LocalDate {
+            val raw = a.text(key)
+            return if (raw.isEmpty()) default else runCatching { LocalDate.parse(raw) }.getOrNull() ?: throw AgentException("\"$raw\" is not a date I can read.")
+        }
+        val today = LocalDate.now()
+        val to = day("to", today)
+        val from = day("from", to.minusDays(29))
+        AgentFill.checkRange(from, to, today)
+        val factor = AgentFill.factor(habit.unitLabel) ?: throw AgentException("${habit.name} counts in \"${habit.unitLabel}\", not hours or minutes, so I cannot fill it from time.")
+        val entries = db.entryDao().between(from.toString(), to.toString()).filter { it.category == type.id }
+        val have = db.habitDao().allCompletions().filter { it.habitId == habit.id && it.date >= from.toString() && it.date <= to.toString() }.associate { it.date to it.count }
+        val days = AgentFill.plan(entries, have, factor, a.optBoolean("only_missing", true))
+        if (days.isEmpty()) throw AgentException("Nothing to fill: between $from and $to there is no ${type.name} time in the Timeline on a day where ${habit.name} is empty.")
+        return FillPlan(habit, type.name, days)
+    }
+
+    private suspend fun habitFill(context: Context, a: JSONObject): String {
+        val dao = AppDatabase.get(context).habitDao()
+        val plan = fillPlan(context, a)
+        for ((key, total) in plan.days) {
+            val next = HabitTicks.withTotal(dao.completion(plan.habit.id, key), plan.habit.id, key, total, nowMinute(LocalDate.parse(key)))
+            if (next == null) dao.deleteCompletion(plan.habit.id, key) else dao.upsertCompletion(next)
+        }
+        HabitSyncState(context).stamp(plan.habit.id)
+        return "Filled ${plan.habit.name} for ${plan.days.size} day${if (plan.days.size == 1) "" else "s"} from Timeline ${plan.activity}"
     }
 
     private suspend fun habitSetMany(context: Context, a: JSONObject): String {

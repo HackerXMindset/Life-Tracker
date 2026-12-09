@@ -177,7 +177,7 @@ object AgentProactiveSettings {
     private const val PREFS = "agent_proactive"
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun checkins(context: Context) = prefs(context).getBoolean("checkins", false)
+    fun checkins(context: Context) = prefs(context).getBoolean("checkins", true)
     fun setCheckins(context: Context, on: Boolean) = prefs(context).edit().putBoolean("checkins", on).apply()
 
     fun tasks(context: Context): List<AgentTask> = AgentTaskRules.decode(prefs(context).getString("tasks", "").orEmpty())
@@ -192,6 +192,9 @@ object AgentProactiveSettings {
     }
 
     fun todays(context: Context, today: LocalDate): Set<String> = log(context).filter { it.startsWith("$today|") }.map { it.removePrefix("$today|") }.toSet()
+
+    fun welcomed(context: Context) = prefs(context).getBoolean("welcomed", false)
+    fun setWelcomed(context: Context) = prefs(context).edit().putBoolean("welcomed", true).apply()
 
     fun chatId(context: Context): String? = prefs(context).getString("chat", null)
     fun setChatId(context: Context, id: String) = prefs(context).edit().putString("chat", id).apply()
@@ -262,6 +265,29 @@ object AgentProactive {
         if (found.isEmpty()) return
         found.forEach { AgentProactiveSettings.remember(app, today, "said|${it.key}") }
         deliver(app, "Check-in", found.joinToString("\n") { it.text }, emptyList(), "checkin")
+    }
+
+    const val MORNING_TASK = "Give me a short plan for today from my habits, goals, reminders and what I did yesterday."
+    const val EVENING_TASK = "Review my day: what I did, what I missed, and one thing to do tomorrow."
+
+    /** The words of the first message, and the two tasks it suggests. */
+    fun welcomeText(): String =
+        "I can speak up by myself now. Check-ins are on: at 11:00, 15:00 and 19:00 I look at your day and message you only when something is off " +
+            "(habits left, no food logged, little water, high spending). Switch them off any time under Nudges.\n\n" +
+            "I also suggest two scheduled tasks. Each run uses your AI key, and anything I propose still waits for your OK. Confirm the ones you want:"
+
+    fun welcomeActions(newId: () -> String): List<AgentAction> = listOf(
+        AgentAction(newId(), "task_add", JSONObject().put("prompt", MORNING_TASK).put("time", "08:00").put("days", "daily"), "Schedule a task"),
+        AgentAction(newId(), "task_add", JSONObject().put("prompt", EVENING_TASK).put("time", "21:30").put("days", "daily"), "Schedule a task"),
+    )
+
+    /** Once, after the AI key is set: the assistant says hello in the check-ins chat and offers a morning plan and an evening review. */
+    suspend fun welcome(context: Context) {
+        val app = context.applicationContext
+        if (AgentProactiveSettings.welcomed(app) || !Features.isOn(app, Feature.AGENT) || FoodAiSettings.key(app).isEmpty()) return
+        AgentProactiveSettings.setWelcomed(app)
+        val actions = welcomeActions { UUID.randomUUID().toString() }.map { AgentTools.prepare(app, it, null) }
+        deliver(app, "Your assistant", welcomeText(), actions, "welcome")
     }
 
     /** The chat the assistant writes into when you are not there (made the first time it is needed). */
