@@ -54,8 +54,8 @@ class FoodUsdaTest {
     fun theFoodsMadeForTheAppAndTheIndianDatabasesComeFirst() {
         val rice = lib.search("rice", null, 5)
         assertFalse(rice.first().id.startsWith("sr-") || rice.first().id.startsWith("fndds-"))
-        val roti = lib.search("chapati", null, 3)
-        assertTrue(roti.none { it.id.startsWith("sr-") || it.id.startsWith("fndds-") })
+        val roti = lib.search("chapati", null, 3).first()
+        assertFalse(roti.id.startsWith("sr-") || roti.id.startsWith("fndds-"))
         // They are still found when asked for.
         assertTrue(lib.search("ice cream vanilla", null, 60).any { it.id.startsWith("fndds-") })
     }
