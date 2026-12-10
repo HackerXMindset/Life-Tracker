@@ -485,7 +485,7 @@ fun AddFoodWindow(vm: FoodViewModel, startMeal: String, focus: Boolean, onClose:
             }
 
             if (more) PaperButton("Show more", { limit += 60 }, style = PaperButtonStyle.Ghost, small = true)
-            if (shownCount == 0 && shelf != Shelf.Stars && (q.isNotEmpty() || shelf != Shelf.All || cat != null)) {
+            if (shownCount == 0 && (q.isNotEmpty() || shelf != Shelf.All || cat != null)) {
                 Text(
                     if (shelf == Shelf.Mine && q.isEmpty()) "You have not made any foods yet." else "Nothing found.",
                     color = p.ink2, fontSize = 13.sp,
