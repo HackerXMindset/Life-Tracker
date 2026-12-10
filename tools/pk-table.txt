@@ -1,0 +1,200 @@
+# Food Composition Table for Pakistan (Govt. of Pakistan / Univ. of Peshawar, 2001), macro tables, per 100 g edible portion.
+# Typed in by hand from the scanned book. Columns: serial|group|English|Urdu|kcal|moisture g|protein g|fat g|carbohydrate g|fibre g|ash g
+1|grain|Barley whole grain flour|Jou|339|12.9|9.6|2.5|72.6|5.3|3.2
+2|grain|Corn whole grain flour|Makai|276|13.1|9.6|3.2|70.0|1.8|1.1
+3|grain|Corn flakes|Makai|375|3.7|7.4|0.4|78.6|1.5|2.5
+4|bakery|Corn bread|Makai|203|51.5|5.4|2.5|38.8|1.2|0.7
+5|grain|Millet pearl whole grain flour|Bajra|345|11.6|10.5|4.0|69.0|1.7|2.2
+6|grain|Oat whole grain flour|Jei|354|10.9|12.6|5.9|63.2|9.5|2.9
+7|grain|Rye whole grain flour|Rei|334|12.1|12.1|2.2|71.1|1.9|1.7
+8|grain|Rice polished, raw|Chaval|360|12.1|6.7|0.9|79.5|0.4|0.5
+9|grain|Rice polished, boiled|Chaval|163|67.6|3.2|0.3|28.8|0.1|0.2
+10|grain|Rice polished, fried|Chaval|268|52.3|4.4|12.4|33.7|0.6|0.9
+11|grain|Rice flakes|Chaval|346|12.2|6.6|1.2|77.2|0.7|2.0
+12|grain|Sorghum whole grain flour|Cheri|341|11.4|10.2|3.9|72.2|2.0|1.8
+13|bakery|Sorghum bread|Cheri|267|29.0|5.3|3.4|56.8|3.4|2.0
+14|grain|Vermicelli|Savian|345|12.6|9.6|0.6|74.6|0.2|0.7
+15|grain|Wheat whole grain flour|Atta|357|12.7|10.0|1.2|75.1|1.0|0.9
+16|grain|Wheat flour, refined|Maida|350|12.7|10.8|1.4|75.8|0.8|0.9
+17|grain|Wheat flour, granular|Suji|370|9.5|10.2|2.0|77.3|0.5|0.5
+18|bakery|Wheat bread|Nan|369|10.9|10.3|1.7|75.5|1.0|1.1
+19|bakery|Wheat bread|Chapati|259|30.9|8.8|1.2|57.0|0.8|1.6
+20|bakery|Wheat bread|Parata|364|27.4|8.6|21.4|39.8|1.9|1.8
+21|bakery|Wheat bread|Puri|293|37.2|8.6|9.1|44.3|0.0|0.8
+22|bakery|Wheat bread|Double roti|263|35.4|8.4|1.3|54.8|1.5|1.3
+23|bakery|Wheat flour|Biscuit|440|9.2|9.1|7.2|73.7|0.5|0.7
+24|legume|Broad bean, raw|Lobia|341|11.9|25.8|1.4|53.2|5.8|3.1
+25|legume|Broad bean, cooked|Lobia|175|58.5|14.2|1.2|20.9|2.7|2.5
+26|legume|Chickpea, raw|Channa|360|9.8|20.5|3.8|60.7|3.9|2.9
+27|legume|Chickpea, cooked|Channa|187|51.9|12.4|3.8|28.8|3.7|1.3
+28|legume|Cow pea, raw|Rawan|346|9.5|22.1|1.4|62.2|4.2|3.2
+29|legume|Cow pea, cooked|Rawan|116|67.3|9.5|0.9|20.3|1.6|1.1
+30|legume|Kidney bean, raw|Moth|339|10.4|22.0|1.6|59.6|4.5|3.5
+31|legume|Kidney bean, cooked|Moth|154|59.2|11.4|1.0|25.7|1.9|1.8
+32|legume|Lentil, raw|Masur|348|10.0|24.8|1.1|59.7|3.6|3.0
+33|legume|Lentil, cooked|Masur|178|68.3|11.2|1.4|16.6|2.0|2.0
+34|legume|Mung bean, raw|Mung|337|6.8|22.5|1.4|63.8|3.5|3.4
+35|legume|Mung bean, cooked|Mung|120|66.5|9.2|0.7|23.4|1.0|1.4
+36|legume|Mash bean, raw|Mash|363|7.5|23.4|1.5|62.2|2.2|3.2
+37|legume|Mash bean, cooked|Mash|158|62.5|10.6|1.0|22.5|1.7|1.7
+38|legume|Pigeon pea, raw|Arhar|345|9.7|21.0|1.6|64.6|1.3|3.6
+39|legume|Pigeon pea, cooked|Arhar|135|70.2|8.8|0.8|17.1|1.9|1.2
+40|legume|Garden pea, raw|Matter|336|12.0|23.1|1.2|58.2|4.8|2.2
+41|legume|Garden pea, cooked|Matter|84|73.7|8.8|0.6|15.5|0.5|0.9
+42|legume|Soybean seed|Soya bean|411|9.5|36.0|18.3|28.9|4.3|4.8
+43|nut|Sunflower seed|Sunflower|236|6.3|24.1|28.5|33.3|5.4|2.4
+44|veg|Bath sponge (luffa)|Tori|18|94.0|1.0|0.2|4.0|0.7|0.4
+45|veg|Bottle gourd|Kaddu|15|94.8|1.1|0.2|3.6|0.7|0.5
+46|veg|Bitter gourd|Karela|19|93.0|1.1|0.2|4.4|1.1|0.7
+47|veg|Brinjal (eggplant)|Baingan|26|88.7|1.2|0.3|5.8|0.7|0.4
+48|veg|Cauliflower|Phool gobhi|27|92.7|1.8|0.2|4.8|0.7|0.6
+49|veg|Cucumber|Khira|16|95.1|0.8|0.1|3.2|0.5|0.5
+50|veg|Cabbage|Band gobhi|23|92.0|1.5|0.2|4.8|0.9|0.6
+51|veg|Kulfa (purslane)|Sag kulfa|23|92.0|1.7|0.3|3.4|0.7|1.5
+52|veg|Lady finger (okra)|Bhindi|35|88.4|2.1|0.2|7.9|1.1|1.0
+53|veg|Lettuce|Salad|18|94.1|1.3|0.2|3.1|0.6|0.8
+54|veg|Mountain ebony|Kutchnar|56|82.1|2.2|0.5|13.0|1.3|1.1
+55|veg|Mustard leaves|Sag sarson|55|86.8|3.7|0.4|7.3|1.1|1.2
+56|veg|Moongra (radish pods)|Mongra|25|90.5|2.0|0.2|4.6|0.6|1.0
+57|veg|Mint leaves|Podina|38|87.3|3.2|0.6|6.6|1.5|1.8
+58|veg|Mushroom|Khumbi|16|91.7|2.8|0.2|3.3|0.8|0.8
+59|veg|Sweet pepper (capsicum)|Mirch|25|92.3|1.3|0.3|4.8|1.3|0.6
+60|veg|Hot pepper (green chilli)|Mirch suruk|35|89.3|1.8|0.3|9.3|2.1|0.6
+61|veg|Pumpkin|Halva kaddu|44|86.8|1.2|0.2|10.3|0.9|0.8
+62|veg|Spinach|Palak|27|92.7|2.1|0.4|4.2|0.6|1.1
+63|veg|Tomato|Tamatar|21|93.5|1.1|0.2|4.1|0.5|0.7
+64|veg|Tinda|Tinda|23|93.5|1.9|0.1|3.6|0.7|0.6
+65|veg|Beetroot|Chakunder|45|81.0|1.6|0.2|9.9|0.8|0.9
+66|veg|Carrot|Gajor|37|82.5|0.9|0.2|9.2|0.9|0.7
+67|veg|Colocasia (taro)|Arvi|89|69.7|1.9|0.2|21.2|0.8|1.3
+68|veg|Garlic bulb|Lahsen|121|61.0|3.7|0.3|25.7|0.8|1.2
+69|veg|Ginger|Adrak|53|78.1|1.7|0.7|11.3|1.7|1.1
+70|veg|Onion|Piaz|44|83.1|1.4|0.2|9.8|0.7|0.6
+71|veg|Potato|Alu|83|77.1|1.9|0.2|19.3|0.4|0.8
+72|veg|Radish|Mooli|23|92.8|1.2|0.1|4.6|0.7|0.8
+73|veg|Turnip|Shalgum|26|80.4|1.1|0.2|5.9|1.0|0.6
+74|spice|Caraway|Ajvain|377|6.4|19.1|17.5|43.8|11.9|6.5
+75|spice|Cardamom|Lachi|326|10.1|12.5|5.1|60.3|9.5|5.4
+76|spice|Cinnamon|Dal chenee|259|8.8|6.1|1.9|64.6|26.5|4.2
+77|spice|Cumin seed|Zera|336|12.8|17.6|9.6|34.2|18.7|7.1
+78|spice|Liquorice root|Molut|212|9.2|6.3|1.7|43.6|31.5|7.7
+79|spice|Clove|Loung|304|9.1|8.1|8.1|63.4|9.1|6.4
+80|spice|Turmeric|Haldi|365|11.0|8.5|6.6|67.6|3.2|5.3
+81|spice|Coriander seed|Dhania|327|11.6|14.6|13.5|27.8|31.9|4.7
+82|spice|Black pepper|Siah mirch|268|6.4|16.1|2.9|56.9|1.0|17.2
+83|fruit|Apple|Seb|57|84.7|0.4|0.3|13.9|0.8|0.3
+84|fruit|Apricot|Khubani|53|85.2|0.8|0.3|12.5|0.8|0.6
+85|fruit|Banana, ripe|Kela|96|73.5|1.3|0.4|23.6|0.5|0.8
+86|fruit|Blackberry|Gurguray|64|83.0|1.1|0.5|13.0|2.5|0.6
+87|fruit|Dates, dried|Khajur|293|17.7|2.9|0.5|77.3|3.3|1.8
+88|fruit|Dates, fresh|Khajur|131|64.3|1.2|0.4|31.6|2.3|1.0
+89|fruit|Fig, fresh|Angeer|76|80.1|1.2|0.3|17.3|1.7|0.6
+90|fruit|Grapes, blue|Angoor|74|82.0|0.5|0.3|16.2|1.0|0.5
+91|fruit|Grapes, green|Angoor|71|83.0|0.5|0.3|15.0|1.0|0.6
+92|fruit|Guava, whole|Amrud|73|79.9|1.0|0.4|15.3|5.6|0.6
+93|fruit|Jaman|Jaman|82|85.0|1.0|0.2|13.3|0.3|0.5
+94|fruit|Lemon|Limu|30|89.4|0.7|0.7|8.5|0.7|0.4
+95|fruit|Lichi (lychee)|Lichi|62|82.8|0.9|0.2|15.3|0.2|0.5
+96|fruit|Lime|Lime|36|89.4|0.6|0.1|7.3|0.6|0.6
+97|fruit|Lime, sweet|Mitta|29|90.2|0.6|0.6|8.0|0.5|0.4
+98|fruit|Loquat|Khajur|45|87.7|0.5|0.2|10.8|0.5|0.4
+99|fruit|Mango, ripe|Aam|64|81.6|0.7|0.3|15.5|0.7|0.5
+100|fruit|Melon, musk|Sarda|29|92.0|0.7|0.2|5.4|0.4|0.6
+101|fruit|Melon, water|Tarbuz|23|93.3|0.4|0.1|5.5|0.2|0.3
+102|fruit|Mulberry, black|Shehtut|76|80.8|1.4|1.0|15.4|0.9|0.7
+103|fruit|Mandarin, Kinno|Kinno|44|86.7|0.7|0.2|11.6|0.6|0.4
+104|fruit|Mandarin, Narangi|Narangi|46|87.5|0.8|0.2|10.0|0.4|0.3
+105|fruit|Orange, sweet|Malta|43|87.8|0.8|0.2|10.0|0.8|0.4
+106|fruit|Peach|Aru|47|86.9|0.7|0.2|11.4|0.9|0.5
+107|fruit|Pear|Nashpati|58|84.8|0.6|0.2|13.4|1.3|0.3
+108|fruit|Persimmon|Amlok|68|80.7|0.8|0.3|17.0|1.1|0.5
+109|fruit|Pineapple|Ananos|45|87.4|0.7|0.2|11.0|0.5|0.4
+110|fruit|Plum|Alucha|51|84.9|0.7|0.3|13.4|0.5|0.3
+111|fruit|Pomegranate|Anar|66|81.1|1.0|0.4|16.4|2.3|0.5
+112|fruit|Papaya, ripe|Papita|43|87.4|0.4|0.3|11.2|0.6|0.3
+113|fruit|Phalsa|Falsa|78|77.8|1.6|0.5|17.9|1.2|1.1
+114|fruit|Strawberry||35|90.2|0.7|0.4|7.8|1.4|0.4
+115|fruit|Zizyphus (ber)|Desi Ber|79|74.8|1.6|0.4|22.4|1.1|0.7
+116|fruit|Zizyphus (ber)|Sova Ber|67|82.2|1.2|0.3|15.3|0.5|0.6
+117|nut|Almond|Badam|613|4.3|18.3|55.0|19.3|2.6|2.8
+118|spice|Anise|Sonf|345|2.1|17.4|3.5|59.6|13.6|3.8
+119|nut|Walnut|Akhrot|654|3.3|17.5|63.4|13.2|1.9|1.9
+120|nut|Betel nut|Sipari|390|11.2|4.8|10.4|65.9|13.3|1.4
+121|nut|Cashew nut|Kaju|528|4.7|20.3|43.7|28.4|1.3|2.5
+122|nut|Coconut|Kopra|321|49.9|3.1|29.2|16.4|3.0|0.9
+123|nut|Chilgoza, roasted|Chilgoza|572|4.7|17.3|40.0|35.2|1.0|2.4
+124|nut|Pistachio|Pista|590|4.2|22.5|55.7|14.1|1.7|2.6
+125|nut|Poppy seed|Khashkhash|452|4.7|14.2|2.0|76.8|1.8|5.7
+126|nut|Peanut|Mongphali|552|4.5|25.0|44.1|23.1|2.5|2.5
+127|nut|Sesame seed|Till|580|5.9|19.2|51.6|17.0|3.5|3.1
+128|fruit|Raisin|Kish Mish|312|16.8|3.1|0.8|77.1|0.7|2.0
+129|dairy|Buttermilk|Lassi|31|93.9|0.8|1.2|0.6|0|0.2
+130|dairy|Curd|Dahi|52|90.1|2.9|3.1|3.3|0|0.7
+131|dairy|Cheese|Paneer|35|42.4|22.4|26.7|4.2|0|4.3
+132|dairy|Cream|Balai|361|56.4|2.3|38.9|2.2|0|0.6
+133|dairy|Milk, buffalo, fluid whole||105|82.6|4.5|7.8|4.4|0|0.8
+134|dairy|Milk, cow, fluid whole||66|87.4|3.3|3.9|4.6|0|0.7
+135|dairy|Milk, goat, fluid whole||70|86.6|3.4|3.8|7.1|0|0.7
+136|dairy|Milk, human, fluid whole||62|86.9|1.3|3.9|7.2|0|0.2
+137|dairy|Milk, cow, dried skimmed||331|3.4|36.4|1.1|52.0|0|6.9
+138|dairy|Milk, cow, dried whole||466|3.7|25.2|25.1|37.2|0|5.9
+139|dairy|Yogurt||71|83.5|3.5|1.2|5.3|0|0.9
+140|sweet|Ice cream||148|67.3|3.9|4.5|22.0|0|0.8
+141|meat|Beef|Gai Ka Ghost|244|62.9|17.6|18.6|0|0|0.9
+142|meat|Beef liver|Kalajee|136|70.5|19.1|3.4|5.3|0|1.3
+143|meat|Beef kidney|Gurday|125|77.2|14.8|5.3|1.5|0|1.2
+144|meat|Beef heart|Dil|112|77.6|15.9|4.4|1.3|0|1.1
+145|meat|Buffalo meat|Bains Ka Ghost|123|76.4|19.0|3.2|2.0|0|1.1
+146|meat|Chicken meat|Murghi Ghost|187|68.7|18.8|17.6|0|0|1.1
+147|meat|Duck meat|Batak Ghost|326|56.3|16.0|27.7|0|0|0.9
+148|meat|Goat meat|Bakri Ghost|164|71.5|19.6|11.2|0.1|0|1.3
+149|meat|Goat liver|Kalajee|152|69.7|19.2|8.3|3.4|0|1.4
+150|meat|Goat kidney|Gurday|104|77.6|18.0|2.8|0.2|0|1.2
+151|meat|Goat heart|Dil|126|78.8|11.0|8.3|1.8|0|0.6
+152|meat|Sheep meat|Domba Ghost|175|69.5|17.5|7.7|1.0|0|1.2
+153|meat|Pigeon meat|Kabootar Ghost|171|66.8|23.2|8.5|0|0|1.2
+154|fish|Crab|Kaikra|88|77.7|16.7|1.7|1.4|0|2.1
+155|fish|Fish, roa (rohu)|Muchli|101|75.8|19.0|2.2|2.9|0|2
+156|fish|Fish, promfret (pomfret)|Muchli|87|77.9|18.9|1.4|1.8|0|1.5
+157|fish|Fish, khaga|Muchli|104|76.1|19.7|1.8|1.1|0|1.3
+158|fish|Fish, shanghara|Muchli|132|72.4|21.2|3.4|1.8|0|1
+159|fish|Fish, soal|Muchli|117|74.5|20.1|2.9|2.2|0|1.5
+160|fish|Fish, surmai|Muchli|103|74.4|21.0|2.2|1.8|0|1.5
+161|fish|Lobster|Jhenga|91|78.2|18.5|1.3|0.9|0|1.5
+162|fish|Prawn|Jhenga|96|79.5|16.5|1.3|1.1|1.1|1.5
+163|fish|Shrimp|Jhenga|102|78.1|17.0|1.0|0|0|1.5
+164|egg|Chicken egg white, raw||50|87.8|10.5|0.1|1.4|0|0.6
+165|egg|Chicken egg yolk, raw||350|51.4|16.1|31.0|0.5|0|1.8
+166|egg|Chicken egg whole, raw||155|72.2|12.2|11.2|0.8|0|1.0
+167|egg|Chicken egg, boiled||163|74.3|12.8|11.7|0.8|0|0.0
+168|egg|Duck egg white, raw||53|87.1|10.5|0.1|1.6|0|0.7
+169|egg|Duck egg yolk, raw||365|47.9|13.4|32.1|4.8|0|1.8
+170|egg|Duck egg whole, raw||183|68.0|12.8|13.5|4.3|0|1.2
+171|egg|Duck egg, boiled||193|71.3|13.2|14.2|0.7|0|0.0
+172|oil|Butter||721|16.5|0.8|80.6|1.1|0|0.5
+173|oil|Ghee||874|0.5|0.3|99.1|0.0|0|0.1
+174|oil|Ghee, buffalo||900|0.2|0.2|99.5|0.0|0|0.1
+175|oil|Lard, raw||899|0.0|0.2|99.9|0.0|0|0
+176|oil|Dalda (hydrogenated oil)||892|0.0|0.0|100.0|0.0|0|0
+177|oil|Corn oil||900|0.0|0.0|100.0|0.0|0|0
+178|oil|Soybean oil||887|0.1|0.0|99.9|0.0|0|0
+179|oil|Sunflower oil||900|0.0|0.0|100.0|0.0|0|0
+180|oil|Coconut oil||884|0.0|0.0|99.9|0.0|0|0
+181|oil|Cotton oil||882|0.0|0.0|100.0|0.0|0|0
+182|oil|Olive oil||900|0.0|0.0|99.9|0.0|0|0
+183|oil|Groundnut oil||882|0.0|0.0|100.0|0.0|0|0
+184|oil|Sesame oil||886|0.1|0.2|99.9|0.1|0|0
+185|pantry|Sugar, white||390|0.4|0.0|0.0|99.5|0.0|0.1
+186|pantry|Sugar, brown||371|2.7|0.0|0.0|95.8|0.0|1.5
+187|pantry|Gur (jaggery)||310|5.9|0.2|0.0|90.1|0.0|3.6
+188|pantry|Honey||310|14.8|0.3|0.2|81.5|0.1|0.2
+189|sweet|Barfi||384|3.4|1.5|0.8|92.2|2.5|0.9
+190|sweet|Jalebi||395|10.8|0.8|9.8|77.6|1.2|0.4
+191|sweet|Khoa (whole buffalo milk)||401|35.6|14.6|31.2|15.5|0.0|3.1
+192|sweet|Halwa Sohan||481|2.4|0.3|19.9|76.3|7.9|0.1
+193|drink|Carbonated beverage (Pepsi, Coke, 7-Up)||39|90.2|0.0|0.0|9.8|0.0|0.0
+194|drink|Lemon juice||43|89.4|0.3|0.0|10.0|0.0|0.3
+195|drink|Mango juice||74|85.5|0.4|0.4|12.8|0.5|0.4
+196|drink|Coffee, instant (dry powder)||134|2.6|0.0|0.0|35.0|0.0|9.7
+197|drink|Black tea leaves, dried||292|8.5|22.4|2.4|59.0|8.4|5.0
+198|drink|Green tea leaves, dried||300|7.6|26.3|4.8|52.1|8.9|4.7

@@ -2,6 +2,13 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 🇵🇰 Food: 191 Pakistani foods (chapati, paratha, naan, lassi, dal, fruit, meat, fish and more)
+
+- **Added: the Food Composition Table for Pakistan (2001).** Calories, protein, carbs, fat and fibre per 100 g for foods such as chapati, paratha, puri, naan, boiled rice, cooked chickpeas and mung beans, ghee, lassi, buffalo and goat milk, goat and beef organ meats, river fish, halwa and jalebi. Names carry the Urdu word too, so "kela", "seb", "lassi" and "khajur" find them. The food sheet names the book as the source.
+- **Typed in from the scanned book and checked.** The book is a scan, so the numbers were read from the pages and typed in. Every row is checked against its own protein, carbs and fat; seven rows whose printed numbers disagree with each other (lentil cooked, sunflower seed, jaman, paneer, yogurt, chicken meat, instant coffee) are left out instead of guessed. A new test repeats the check on every row.
+- **The AI treats raw rows like IFCT.** A cooked dish is never taken from a raw Pakistani row (raw chickpea, spinach, potato), and the prompt marks them [raw].
+- Made with `tools/pk_to_tsv.py` from `tools/pk-table.txt`.
+
 ## 🥗 Food: 13,159 USDA foods with portions, and a fix for 180 Indian dishes with wrong numbers
 
 - **Fix:** when the Indian Nutrient Databank dishes were added, a number ending in zero lost it: 250 kcal was saved as 25 and a 320 g serving as 32 g. **180 of the 1,014 dishes had a wrong calorie figure or serving weight** (for example the toasted paneer pea sandwich showed 25 kcal instead of 250). All 1,014 are written again from the databank's file, and new tests check known values and that calories agree with protein, carbs and fat.

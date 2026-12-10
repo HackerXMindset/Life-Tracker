@@ -54,6 +54,7 @@ object FoodSource {
     /** Where a built-in food's numbers come from: its [tag] from the food file, or what its id tells ("ifct-" foods are the IFCT tables). */
     fun library(id: String, approx: Boolean, tag: String = ""): String = when {
         tag == "INDB" || id.startsWith("indb-") -> "Indian Nutrient Databank (INDB)"
+        id.startsWith("pk-") -> "Food Composition Table for Pakistan (2001)"
         id.startsWith("ifct-") -> "IFCT 2017 (National Institute of Nutrition)"
         id.startsWith("sr-") -> "USDA FoodData Central, SR Legacy"
         id.startsWith("fndds-") -> "USDA FoodData Central, FNDDS 2021-2023"

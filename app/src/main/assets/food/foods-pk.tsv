@@ -1,0 +1,192 @@
+id	en	k	p	c	f	fi	su	na	ml	kind	g	an	sa	mu	po	aa	cat	ax	cy	src	cu
+pk-1	Barley whole grain flour (Jou)	339	9.6	72.6	2.5	5.3											grain			Pakistan FCT 2001	pk
+pk-2	Corn whole grain flour (Makai)	276	9.6	70	3.2	1.8											grain			Pakistan FCT 2001	pk
+pk-3	Corn flakes (Makai)	375	7.4	78.6	0.4	1.5											grain			Pakistan FCT 2001	pk
+pk-4	Corn bread (Makai)	203	5.4	38.8	2.5	1.2											bakery			Pakistan FCT 2001	pk
+pk-5	Millet pearl whole grain flour (Bajra)	345	10.5	69	4	1.7											grain			Pakistan FCT 2001	pk
+pk-6	Oat whole grain flour (Jei)	354	12.6	63.2	5.9	9.5											grain			Pakistan FCT 2001	pk
+pk-7	Rye whole grain flour (Rei)	334	12.1	71.1	2.2	1.9											grain			Pakistan FCT 2001	pk
+pk-8	Rice polished, raw (Chaval)	360	6.7	79.5	0.9	0.4											grain			Pakistan FCT 2001	pk
+pk-9	Rice polished, boiled (Chaval)	163	3.2	28.8	0.3	0.1											grain			Pakistan FCT 2001	pk
+pk-10	Rice polished, fried (Chaval)	268	4.4	33.7	12.4	0.6											grain			Pakistan FCT 2001	pk
+pk-11	Rice flakes (Chaval)	346	6.6	77.2	1.2	0.7											grain			Pakistan FCT 2001	pk
+pk-12	Sorghum whole grain flour (Cheri)	341	10.2	72.2	3.9	2											grain			Pakistan FCT 2001	pk
+pk-13	Sorghum bread (Cheri)	267	5.3	56.8	3.4	3.4											bakery			Pakistan FCT 2001	pk
+pk-14	Vermicelli (Savian)	345	9.6	74.6	0.6	0.2											grain			Pakistan FCT 2001	pk
+pk-15	Wheat whole grain flour (Atta)	357	10	75.1	1.2	1											grain			Pakistan FCT 2001	pk
+pk-16	Wheat flour, refined (Maida)	350	10.8	75.8	1.4	0.8											grain			Pakistan FCT 2001	pk
+pk-17	Wheat flour, granular (Suji)	370	10.2	77.3	2	0.5											grain			Pakistan FCT 2001	pk
+pk-18	Naan (Nan), wheat bread	369	10.3	75.5	1.7	1											bakery			Pakistan FCT 2001	pk
+pk-19	Chapati (Roti), wheat bread	259	8.8	57	1.2	0.8											bakery			Pakistan FCT 2001	pk
+pk-20	Paratha (Parata), wheat bread	364	8.6	39.8	21.4	1.9											bakery			Pakistan FCT 2001	pk
+pk-21	Puri, wheat bread	293	8.6	44.3	9.1												bakery			Pakistan FCT 2001	pk
+pk-22	Double roti (Bread), wheat	263	8.4	54.8	1.3	1.5											bakery			Pakistan FCT 2001	pk
+pk-23	Biscuit, wheat flour	440	9.1	73.7	7.2	0.5											bakery			Pakistan FCT 2001	pk
+pk-24	Broad bean, raw (Lobia)	341	25.8	53.2	1.4	5.8											legume			Pakistan FCT 2001	pk
+pk-25	Broad bean, cooked (Lobia)	175	14.2	20.9	1.2	2.7											legume			Pakistan FCT 2001	pk
+pk-26	Chickpea, raw (Channa)	360	20.5	60.7	3.8	3.9											legume			Pakistan FCT 2001	pk
+pk-27	Chickpea, cooked (Channa)	187	12.4	28.8	3.8	3.7											legume			Pakistan FCT 2001	pk
+pk-28	Cow pea, raw (Rawan)	346	22.1	62.2	1.4	4.2											legume			Pakistan FCT 2001	pk
+pk-29	Cow pea, cooked (Rawan)	116	9.5	20.3	0.9	1.6											legume			Pakistan FCT 2001	pk
+pk-30	Kidney bean, raw (Moth)	339	22	59.6	1.6	4.5											legume			Pakistan FCT 2001	pk
+pk-31	Kidney bean, cooked (Moth)	154	11.4	25.7	1	1.9											legume			Pakistan FCT 2001	pk
+pk-32	Lentil, raw (Masur)	348	24.8	59.7	1.1	3.6											legume			Pakistan FCT 2001	pk
+pk-34	Mung bean, raw	337	22.5	63.8	1.4	3.5											legume			Pakistan FCT 2001	pk
+pk-35	Mung bean, cooked	120	9.2	23.4	0.7	1											legume			Pakistan FCT 2001	pk
+pk-36	Mash bean, raw	363	23.4	62.2	1.5	2.2											legume			Pakistan FCT 2001	pk
+pk-37	Mash bean, cooked	158	10.6	22.5	1	1.7											legume			Pakistan FCT 2001	pk
+pk-38	Pigeon pea, raw (Arhar)	345	21	64.6	1.6	1.3											legume			Pakistan FCT 2001	pk
+pk-39	Pigeon pea, cooked (Arhar)	135	8.8	17.1	0.8	1.9											legume			Pakistan FCT 2001	pk
+pk-40	Garden pea, raw (Matter)	336	23.1	58.2	1.2	4.8											legume			Pakistan FCT 2001	pk
+pk-41	Garden pea, cooked (Matter)	84	8.8	15.5	0.6	0.5											legume			Pakistan FCT 2001	pk
+pk-42	Soybean seed (Soya bean)	411	36	28.9	18.3	4.3											legume			Pakistan FCT 2001	pk
+pk-44	Bath sponge (luffa) (Tori)	18	1	4	0.2	0.7											veg			Pakistan FCT 2001	pk
+pk-45	Bottle gourd (Kaddu)	15	1.1	3.6	0.2	0.7											veg			Pakistan FCT 2001	pk
+pk-46	Bitter gourd (Karela)	19	1.1	4.4	0.2	1.1											veg			Pakistan FCT 2001	pk
+pk-47	Brinjal (eggplant) (Baingan)	26	1.2	5.8	0.3	0.7											veg			Pakistan FCT 2001	pk
+pk-48	Cauliflower (Phool gobhi)	27	1.8	4.8	0.2	0.7											veg			Pakistan FCT 2001	pk
+pk-49	Cucumber (Khira)	16	0.8	3.2	0.1	0.5											veg			Pakistan FCT 2001	pk
+pk-50	Cabbage (Band gobhi)	23	1.5	4.8	0.2	0.9											veg			Pakistan FCT 2001	pk
+pk-51	Kulfa (purslane) (Sag kulfa)	23	1.7	3.4	0.3	0.7											veg			Pakistan FCT 2001	pk
+pk-52	Lady finger (okra) (Bhindi)	35	2.1	7.9	0.2	1.1											veg			Pakistan FCT 2001	pk
+pk-53	Lettuce (Salad)	18	1.3	3.1	0.2	0.6											veg			Pakistan FCT 2001	pk
+pk-54	Mountain ebony (Kutchnar)	56	2.2	13	0.5	1.3											veg			Pakistan FCT 2001	pk
+pk-55	Mustard leaves (Sag sarson)	55	3.7	7.3	0.4	1.1											veg			Pakistan FCT 2001	pk
+pk-56	Moongra (radish pods) (Mongra)	25	2	4.6	0.2	0.6											veg			Pakistan FCT 2001	pk
+pk-57	Mint leaves (Podina)	38	3.2	6.6	0.6	1.5											veg			Pakistan FCT 2001	pk
+pk-58	Mushroom (Khumbi)	16	2.8	3.3	0.2	0.8											veg			Pakistan FCT 2001	pk
+pk-59	Sweet pepper (capsicum) (Mirch)	25	1.3	4.8	0.3	1.3											veg			Pakistan FCT 2001	pk
+pk-60	Hot pepper (green chilli) (Mirch suruk)	35	1.8	9.3	0.3	2.1											veg			Pakistan FCT 2001	pk
+pk-61	Pumpkin (Halva kaddu)	44	1.2	10.3	0.2	0.9											veg			Pakistan FCT 2001	pk
+pk-62	Spinach (Palak)	27	2.1	4.2	0.4	0.6											veg			Pakistan FCT 2001	pk
+pk-63	Tomato (Tamatar)	21	1.1	4.1	0.2	0.5											veg			Pakistan FCT 2001	pk
+pk-64	Tinda	23	1.9	3.6	0.1	0.7											veg			Pakistan FCT 2001	pk
+pk-65	Beetroot (Chakunder)	45	1.6	9.9	0.2	0.8											veg			Pakistan FCT 2001	pk
+pk-66	Carrot (Gajor)	37	0.9	9.2	0.2	0.9											veg			Pakistan FCT 2001	pk
+pk-67	Colocasia (taro) (Arvi)	89	1.9	21.2	0.2	0.8											veg			Pakistan FCT 2001	pk
+pk-68	Garlic bulb (Lahsen)	121	3.7	25.7	0.3	0.8											veg			Pakistan FCT 2001	pk
+pk-69	Ginger (Adrak)	53	1.7	11.3	0.7	1.7											veg			Pakistan FCT 2001	pk
+pk-70	Onion (Piaz)	44	1.4	9.8	0.2	0.7											veg			Pakistan FCT 2001	pk
+pk-71	Potato (Alu)	83	1.9	19.3	0.2	0.4											veg			Pakistan FCT 2001	pk
+pk-72	Radish (Mooli)	23	1.2	4.6	0.1	0.7											veg			Pakistan FCT 2001	pk
+pk-73	Turnip (Shalgum)	26	1.1	5.9	0.2	1											veg			Pakistan FCT 2001	pk
+pk-74	Caraway (Ajvain)	377	19.1	43.8	17.5	11.9											spice			Pakistan FCT 2001	pk
+pk-75	Cardamom (Lachi)	326	12.5	60.3	5.1	9.5											spice			Pakistan FCT 2001	pk
+pk-76	Cinnamon (Dal chenee)	259	6.1	64.6	1.9	26.5											spice			Pakistan FCT 2001	pk
+pk-77	Cumin seed (Zera)	336	17.6	34.2	9.6	18.7											spice			Pakistan FCT 2001	pk
+pk-78	Liquorice root (Molut)	212	6.3	43.6	1.7	31.5											spice			Pakistan FCT 2001	pk
+pk-79	Clove (Loung)	304	8.1	63.4	8.1	9.1											spice			Pakistan FCT 2001	pk
+pk-80	Turmeric (Haldi)	365	8.5	67.6	6.6	3.2											spice			Pakistan FCT 2001	pk
+pk-81	Coriander seed (Dhania)	327	14.6	27.8	13.5	31.9											spice			Pakistan FCT 2001	pk
+pk-82	Black pepper (Siah mirch)	268	16.1	56.9	2.9	1											spice			Pakistan FCT 2001	pk
+pk-83	Apple (Seb)	57	0.4	13.9	0.3	0.8											fruit			Pakistan FCT 2001	pk
+pk-84	Apricot (Khubani)	53	0.8	12.5	0.3	0.8											fruit			Pakistan FCT 2001	pk
+pk-85	Banana, ripe (Kela)	96	1.3	23.6	0.4	0.5											fruit			Pakistan FCT 2001	pk
+pk-86	Blackberry (Gurguray)	64	1.1	13	0.5	2.5											fruit			Pakistan FCT 2001	pk
+pk-87	Dates, dried (Khajur)	293	2.9	77.3	0.5	3.3											fruit			Pakistan FCT 2001	pk
+pk-88	Dates, fresh (Khajur)	131	1.2	31.6	0.4	2.3											fruit			Pakistan FCT 2001	pk
+pk-89	Fig, fresh (Angeer)	76	1.2	17.3	0.3	1.7											fruit			Pakistan FCT 2001	pk
+pk-90	Grapes, blue (Angoor)	74	0.5	16.2	0.3	1											fruit			Pakistan FCT 2001	pk
+pk-91	Grapes, green (Angoor)	71	0.5	15	0.3	1											fruit			Pakistan FCT 2001	pk
+pk-92	Guava, whole (Amrud)	73	1	15.3	0.4	5.6											fruit			Pakistan FCT 2001	pk
+pk-94	Lemon (Limu)	30	0.7	8.5	0.7	0.7											fruit			Pakistan FCT 2001	pk
+pk-95	Lichi (lychee)	62	0.9	15.3	0.2	0.2											fruit			Pakistan FCT 2001	pk
+pk-96	Lime	36	0.6	7.3	0.1	0.6											fruit			Pakistan FCT 2001	pk
+pk-97	Lime, sweet (Mitta)	29	0.6	8	0.6	0.5											fruit			Pakistan FCT 2001	pk
+pk-98	Loquat (Khajur)	45	0.5	10.8	0.2	0.5											fruit			Pakistan FCT 2001	pk
+pk-99	Mango, ripe (Aam)	64	0.7	15.5	0.3	0.7											fruit			Pakistan FCT 2001	pk
+pk-100	Melon, musk (Sarda)	29	0.7	5.4	0.2	0.4											fruit			Pakistan FCT 2001	pk
+pk-101	Melon, water (Tarbuz)	23	0.4	5.5	0.1	0.2											fruit			Pakistan FCT 2001	pk
+pk-102	Mulberry, black (Shehtut)	76	1.4	15.4	1	0.9											fruit			Pakistan FCT 2001	pk
+pk-103	Mandarin, Kinno	44	0.7	11.6	0.2	0.6											fruit			Pakistan FCT 2001	pk
+pk-104	Mandarin, Narangi	46	0.8	10	0.2	0.4											fruit			Pakistan FCT 2001	pk
+pk-105	Orange, sweet (Malta)	43	0.8	10	0.2	0.8											fruit			Pakistan FCT 2001	pk
+pk-106	Peach (Aru)	47	0.7	11.4	0.2	0.9											fruit			Pakistan FCT 2001	pk
+pk-107	Pear (Nashpati)	58	0.6	13.4	0.2	1.3											fruit			Pakistan FCT 2001	pk
+pk-108	Persimmon (Amlok)	68	0.8	17	0.3	1.1											fruit			Pakistan FCT 2001	pk
+pk-109	Pineapple (Ananos)	45	0.7	11	0.2	0.5											fruit			Pakistan FCT 2001	pk
+pk-110	Plum (Alucha)	51	0.7	13.4	0.3	0.5											fruit			Pakistan FCT 2001	pk
+pk-111	Pomegranate (Anar)	66	1	16.4	0.4	2.3											fruit			Pakistan FCT 2001	pk
+pk-112	Papaya, ripe (Papita)	43	0.4	11.2	0.3	0.6											fruit			Pakistan FCT 2001	pk
+pk-113	Phalsa (Falsa)	78	1.6	17.9	0.5	1.2											fruit			Pakistan FCT 2001	pk
+pk-114	Strawberry	35	0.7	7.8	0.4	1.4											fruit			Pakistan FCT 2001	pk
+pk-115	Zizyphus (ber) (Desi Ber)	79	1.6	22.4	0.4	1.1											fruit			Pakistan FCT 2001	pk
+pk-116	Zizyphus (ber) (Sova Ber)	67	1.2	15.3	0.3	0.5											fruit			Pakistan FCT 2001	pk
+pk-117	Almond (Badam)	613	18.3	19.3	55	2.6											nut			Pakistan FCT 2001	pk
+pk-118	Anise (Sonf)	345	17.4	59.6	3.5	13.6											spice			Pakistan FCT 2001	pk
+pk-119	Walnut (Akhrot)	654	17.5	13.2	63.4	1.9											nut			Pakistan FCT 2001	pk
+pk-120	Betel nut (Sipari)	390	4.8	65.9	10.4	13.3											nut			Pakistan FCT 2001	pk
+pk-121	Cashew nut (Kaju)	528	20.3	28.4	43.7	1.3											nut			Pakistan FCT 2001	pk
+pk-122	Coconut (Kopra)	321	3.1	16.4	29.2	3											nut			Pakistan FCT 2001	pk
+pk-123	Chilgoza, roasted	572	17.3	35.2	40	1											nut			Pakistan FCT 2001	pk
+pk-124	Pistachio	590	22.5	14.1	55.7	1.7											nut			Pakistan FCT 2001	pk
+pk-125	Poppy seed (Khashkhash)	452	14.2	76.8	2	1.8											nut			Pakistan FCT 2001	pk
+pk-126	Peanut (Mongphali)	552	25	23.1	44.1	2.5											nut			Pakistan FCT 2001	pk
+pk-127	Sesame seed (Till)	580	19.2	17	51.6	3.5											nut			Pakistan FCT 2001	pk
+pk-128	Raisin (Kish Mish)	312	3.1	77.1	0.8	0.7											fruit			Pakistan FCT 2001	pk
+pk-129	Buttermilk (Lassi)	31	0.8	0.6	1.2				1								dairy			Pakistan FCT 2001	pk
+pk-130	Curd (Dahi)	52	2.9	3.3	3.1												dairy			Pakistan FCT 2001	pk
+pk-132	Cream (Balai)	361	2.3	2.2	38.9												dairy			Pakistan FCT 2001	pk
+pk-133	Milk, buffalo, fluid whole	105	4.5	4.4	7.8				1								dairy			Pakistan FCT 2001	pk
+pk-134	Milk, cow, fluid whole	66	3.3	4.6	3.9				1								dairy			Pakistan FCT 2001	pk
+pk-135	Milk, goat, fluid whole	70	3.4	7.1	3.8				1								dairy			Pakistan FCT 2001	pk
+pk-136	Milk, human, fluid whole	62	1.3	7.2	3.9				1								dairy			Pakistan FCT 2001	pk
+pk-137	Milk, cow, dried skimmed	331	36.4	52	1.1												dairy			Pakistan FCT 2001	pk
+pk-138	Milk, cow, dried whole	466	25.2	37.2	25.1												dairy			Pakistan FCT 2001	pk
+pk-140	Ice cream	148	3.9	22	4.5												sweet			Pakistan FCT 2001	pk
+pk-141	Beef (Gai Ka Ghost)	244	17.6		18.6												meat			Pakistan FCT 2001	pk
+pk-142	Beef liver (Kalajee)	136	19.1	5.3	3.4												meat			Pakistan FCT 2001	pk
+pk-143	Beef kidney (Gurday)	125	14.8	1.5	5.3												meat			Pakistan FCT 2001	pk
+pk-144	Beef heart (Dil)	112	15.9	1.3	4.4												meat			Pakistan FCT 2001	pk
+pk-145	Buffalo meat (Bains Ka Ghost)	123	19	2	3.2												meat			Pakistan FCT 2001	pk
+pk-147	Duck meat (Batak Ghost)	326	16		27.7												meat			Pakistan FCT 2001	pk
+pk-148	Goat meat (Bakri Ghost)	164	19.6	0.1	11.2												meat			Pakistan FCT 2001	pk
+pk-149	Goat liver (Kalajee)	152	19.2	3.4	8.3												meat			Pakistan FCT 2001	pk
+pk-150	Goat kidney (Gurday)	104	18	0.2	2.8												meat			Pakistan FCT 2001	pk
+pk-151	Goat heart (Dil)	126	11	1.8	8.3												meat			Pakistan FCT 2001	pk
+pk-152	Sheep meat (Domba Ghost)	175	17.5	1	7.7												meat			Pakistan FCT 2001	pk
+pk-153	Pigeon meat (Kabootar Ghost)	171	23.2		8.5												meat			Pakistan FCT 2001	pk
+pk-154	Crab (Kaikra)	88	16.7	1.4	1.7												fish			Pakistan FCT 2001	pk
+pk-155	Fish, roa (rohu) (Muchli)	101	19	2.9	2.2												fish			Pakistan FCT 2001	pk
+pk-156	Fish, promfret (pomfret) (Muchli)	87	18.9	1.8	1.4												fish			Pakistan FCT 2001	pk
+pk-157	Fish, khaga (Muchli)	104	19.7	1.1	1.8												fish			Pakistan FCT 2001	pk
+pk-158	Fish, shanghara (Muchli)	132	21.2	1.8	3.4												fish			Pakistan FCT 2001	pk
+pk-159	Fish, soal (Muchli)	117	20.1	2.2	2.9												fish			Pakistan FCT 2001	pk
+pk-160	Fish, surmai (Muchli)	103	21	1.8	2.2												fish			Pakistan FCT 2001	pk
+pk-161	Lobster (Jhenga)	91	18.5	0.9	1.3												fish			Pakistan FCT 2001	pk
+pk-162	Prawn (Jhenga)	96	16.5	1.1	1.3	1.1											fish			Pakistan FCT 2001	pk
+pk-163	Shrimp (Jhenga)	102	17		1												fish			Pakistan FCT 2001	pk
+pk-164	Chicken egg white, raw	50	10.5	1.4	0.1												egg			Pakistan FCT 2001	pk
+pk-165	Chicken egg yolk, raw	350	16.1	0.5	31												egg			Pakistan FCT 2001	pk
+pk-166	Chicken egg whole, raw	155	12.2	0.8	11.2												egg			Pakistan FCT 2001	pk
+pk-167	Chicken egg, boiled	163	12.8	0.8	11.7												egg			Pakistan FCT 2001	pk
+pk-168	Duck egg white, raw	53	10.5	1.6	0.1												egg			Pakistan FCT 2001	pk
+pk-169	Duck egg yolk, raw	365	13.4	4.8	32.1												egg			Pakistan FCT 2001	pk
+pk-170	Duck egg whole, raw	183	12.8	4.3	13.5												egg			Pakistan FCT 2001	pk
+pk-171	Duck egg, boiled	193	13.2	0.7	14.2												egg			Pakistan FCT 2001	pk
+pk-172	Butter	721	0.8	1.1	80.6												oil			Pakistan FCT 2001	pk
+pk-173	Ghee	874	0.3		99.1												oil			Pakistan FCT 2001	pk
+pk-174	Ghee, buffalo	900	0.2		99.5												oil			Pakistan FCT 2001	pk
+pk-175	Lard, raw	899	0.2		99.9												oil			Pakistan FCT 2001	pk
+pk-176	Dalda (hydrogenated oil)	892			100												oil			Pakistan FCT 2001	pk
+pk-177	Corn oil	900			100												oil			Pakistan FCT 2001	pk
+pk-178	Soybean oil	887			99.9												oil			Pakistan FCT 2001	pk
+pk-179	Sunflower oil	900			100												oil			Pakistan FCT 2001	pk
+pk-180	Coconut oil	884			99.9												oil			Pakistan FCT 2001	pk
+pk-181	Cotton oil	882			100												oil			Pakistan FCT 2001	pk
+pk-182	Olive oil	900			99.9												oil			Pakistan FCT 2001	pk
+pk-183	Groundnut oil	882			100												oil			Pakistan FCT 2001	pk
+pk-184	Sesame oil	886	0.2	0.1	99.9												oil			Pakistan FCT 2001	pk
+pk-185	Sugar, white	390		99.5													pantry			Pakistan FCT 2001	pk
+pk-186	Sugar, brown	371		95.8													pantry			Pakistan FCT 2001	pk
+pk-187	Gur (jaggery)	310	0.2	90.1													pantry			Pakistan FCT 2001	pk
+pk-188	Honey	310	0.3	81.5	0.2	0.1											pantry			Pakistan FCT 2001	pk
+pk-189	Barfi	384	1.5	92.2	0.8	2.5											sweet			Pakistan FCT 2001	pk
+pk-190	Jalebi	395	0.8	77.6	9.8	1.2											sweet			Pakistan FCT 2001	pk
+pk-191	Khoa (whole buffalo milk)	401	14.6	15.5	31.2												sweet			Pakistan FCT 2001	pk
+pk-192	Halwa Sohan	481	0.3	76.3	19.9	7.9											sweet			Pakistan FCT 2001	pk
+pk-193	Carbonated beverage (Pepsi, Coke, 7-Up)	39		9.8					1								drink			Pakistan FCT 2001	pk
+pk-194	Lemon juice	43	0.3	10					1								drink			Pakistan FCT 2001	pk
+pk-195	Mango juice	74	0.4	12.8	0.4	0.5			1								drink			Pakistan FCT 2001	pk
+pk-197	Black tea leaves, dried	292	22.4	59	2.4	8.4											drink			Pakistan FCT 2001	pk
+pk-198	Green tea leaves, dried	300	26.3	52.1	4.8	8.9											drink			Pakistan FCT 2001	pk
