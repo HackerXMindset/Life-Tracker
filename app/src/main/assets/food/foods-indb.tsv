@@ -1,8 +1,8 @@
 id	en	k	p	c	f	fi	su	na	ml	kind	g	an	sa	mu	po	aa	cat	ax	cy	src	cu
 indb-asc001	Hot tea (Garam Chai)	16	0.39	2.58	0.53		2.58	3.1	1	cup	211		0.32	0.14	0.02		drink			INDB	in
-indb-asc002	Instant coffee	23	0.64	3.65	0.75		3.62	4.9	1	cup	45		0.45	0.2	0.02		drink			INDB	in
+indb-asc002	Instant coffee	23	0.64	3.65	0.75		3.62	4.9	1	cup	450		0.45	0.2	0.02		drink			INDB	in
 indb-asc003	Espreso coffee	52	1.75	6.62	2.14		6.53	14	1	cup	159		1.29	0.58	0.07		drink			INDB	in
-indb-asc004	Iced tea	1	0.03	2.7	0.01		2.7	0.2	1	glass	32		0.01		0.01		drink			INDB	in
+indb-asc004	Iced tea	10	0.03	2.7	0.01		2.7	0.2	1	glass	320		0.01		0.01		drink			INDB	in
 indb-asc005	Raw mango drink (Aam panna)	36	0.16	9.05	0.03	0.61	7.49	79.8		glass	268		0.01	0.01	0.01		indian			INDB	in
 indb-asc006	Fruit Punch (with fresh juices)	36	0.14	9.38	0.03	0.06	9.25	2.6	1	glass	544		0.01	0	0.01		drink			INDB	in
 indb-asc007	Fruit Punch (with squashes)	23	0.07	5.99	0.02	0.17	5.88	2.3	1	glass	503		0.01	0	0.01		drink			INDB	in
@@ -11,7 +11,7 @@ indb-asc009	Lem-o-gin	22	0.08	5.55	0.03	0.13	5.38	28.1		glass	357		0.01	0	0.01		
 indb-asc010	Cumin infused water (Jeere/Zeere ka pani)	9	0.17	1.86	0.11	0.46	1.46	189.6		glass	339		0.01	0.04	0.03		indian			INDB	in
 indb-asc011	Coco pine cooler	33	0.56	5.72	1	0.26	5.52	23.2	1	glass	432		0.63	0.25	0.04		drink			INDB	in
 indb-asc012	Summer cooler	22	0.37	5.43	0.04	0.2	5.21	1.6	1	glass	495		0.01	0	0.02		drink			INDB	in
-indb-asc014	Hot cocoa	9	3.36	9.23	4.56		9.01	24.2		cup	191		2.75	1.26	0.14		indian			INDB	in
+indb-asc014	Hot cocoa	90	3.36	9.23	4.56		9.01	24.2		cup	191		2.75	1.26	0.14		indian			INDB	in
 indb-asc015	Cold coffee with ice cream	68	1.57	11.24	2.11	0.01	11.18	13.8	1	glass	301		1.28	0.57	0.07		drink			INDB	in
 indb-asc016	Banana milkshake (Kele milkshake)	65	1.84	9.15	2.37	0.26	7.96	13.6	1	glass	346		1.42	0.63	0.09		drink			INDB	in
 indb-asc017	Mango milkshake (Aam milkshake)	57	1.73	7.23	2.35	0.26	7.15	13.3	1	glass	356		1.39	0.63	0.09		drink			INDB	in
@@ -34,12 +34,12 @@ indb-asc033	Pin wheel sandwich	312	8.77	14	24.93	0.93	1.45	374.4		unit	28		2.86	
 indb-asc034	Carrot apple sandwich (Gajar aur seb ka sandwich)	214	5.3	29.04	9.12	3.66	5.3	302.9		unit	97		5.16	2.21	0.63		snack			INDB	in
 indb-asc035	Salami sandwich	256	8.7	21.54	15.51	1.97	2	662.7		unit	74		6.88	5.53	1.24		snack			INDB	in
 indb-asc036	Vegetable and mayonnaise sandwich	244	4.47	23.2	15.4	2.35	2.35	342.7		unit	68		4.47	6.61	2.49		snack			INDB	in
-indb-asc037	Egg and tomato sandwich (Ande aur tamatar ka sandwich)	222	7.66	25.9	10.51	1.77	2.09	423.3		unit	6		5.16	2.76	0.61		snack			INDB	in
+indb-asc037	Egg and tomato sandwich (Ande aur tamatar ka sandwich)	222	7.66	25.9	10.51	1.77	2.09	423.3		unit	60		5.16	2.76	0.61		snack			INDB	in
 indb-asc038	Sweet open sandwich	244	4.99	39.24	8.15	2.36	12.23	205.3		unit	59		4.45	1.78	0.29		sweet			INDB	in
 indb-asc039	Mushroom and cheese sandwich (toasted)	227	7.79	21.01	13.01	2.28	2.11	456.6		unit	76		7.55	3.19	0.53		snack			INDB	in
 indb-asc040	Cheese and tomato sandwich (toasted) (Cheese aur tamatar ke sandwich (toasted))	225	6.82	21.42	12.95	1.78	2.67	457.9		unit	76		7.54	3.19	0.48		snack			INDB	in
 indb-asc041	Pea potato sandwich (toasted) (Matar aloo ka sandwich)	165	4.6	25.17	5.43	2.89	1.33	262.6		unit	89		0.58	0.96	2.95		snack			INDB	in
-indb-asc042	Paneer pea sandwich (toasted) (Paneer matar ka sandwich)	25	12.4	24.05	11.98	2.12	6.4	268.9		unit	89		4.54	2.89	3.09		snack			INDB	in
+indb-asc042	Paneer pea sandwich (toasted) (Paneer matar ka sandwich)	250	12.4	24.05	11.98	2.12	6.4	268.9		unit	89		4.54	2.89	3.09		snack			INDB	in
 indb-asc043	Chicken sandwich (toasted)	167	12.08	18.82	5.32	1.64	2.13	327.5		unit	86		1.14	0.73	0.21		snack			INDB	in
 indb-asc044	Pea keema sandwich (toasted) (Matar aur keema ka sandwich)	172	11.06	20.26	5.61	2.45	1.94	290.1		unit	85		2.22	1.92	0.27		snack			INDB	in
 indb-asc045	Classic club sandwich	201	6.74	18.49	11.56	1.62	1.86	277.5		unit	224		4.63	4	1.5		snack			INDB	in
@@ -55,28 +55,28 @@ indb-asc055	Puffed wheat (Murmure/Moori)	113	3.62	15.67	4.04	0.28	7.31	22.5		bow
 indb-asc056	Boiled egg (Ubla anda)	45	4.43	0.12	3.04	0.11	0	170.9		unit	151		0.98	1.15	0.39		indian			INDB	in
 indb-asc057	Fried Egg	224	11.59	0.31	19.62	0.29	0	447		unit	58		3.97	5.41	8.41		indian			INDB	in
 indb-asc058	Poached egg	124	11.98	0.37	8.19	0.3	0.05	1163.1		unit	56		2.65	3.11	1.04		indian			INDB	in
-indb-asc059	Scrambled egg (Ande ki bhurji)	156	10.29	1.35	12.21	0.24	1.08	374.7		unit	7		5.67	3.94	1.02		indian			INDB	in
+indb-asc059	Scrambled egg (Ande ki bhurji)	156	10.29	1.35	12.21	0.24	1.08	374.7		unit	70		5.67	3.94	1.02		indian			INDB	in
 indb-asc060	Baked egg	219	11.88	15.42	12.65	1.03	1.66	523.3		unit	101		6.17	3.7	0.84		indian			INDB	in
 indb-asc061	Plain omelette/omlet	272	9.66	0.64	25.74	0.12	0.51	226.2		unit	143		4.62	6.43	12.78		indian			INDB	in
 indb-asc062	Stuffed egg omelette/omlet	204	8.6	2.3	17.77	0.75	1.57	267.2		unit	262		4.76	4.52	7.17		indian			INDB	in
 indb-asc063	Pancake	203	5.68	20.49	10.82	0.65	3.32	143.7		unit	42		2.77	2.53	4.77		indian			INDB	in
-indb-asc064	Keema pancake	176	9.01	9.56	11.25	0.84	2.2	125.4		unit	11		4.77	3.42	2.15		indian			INDB	in
+indb-asc064	Keema pancake	176	9.01	9.56	11.25	0.84	2.2	125.4		unit	110		4.77	3.42	2.15		indian			INDB	in
 indb-asc065	Vegetable pancake	125	3.87	12.24	6.57	2.48	2.09	116.7		unit	117		2.57	1.58	1.92		indian			INDB	in
 indb-asc066	Jam and fruit pancake	162	3.79	20.73	7.01	1.21	7.85	93.1		unit	66		1.79	1.63	3.08		indian			INDB	in
 indb-asc067	Khoa and coconut pancake	272	6.98	27.32	15.29	1.65	16.47	101		unit	71		7	2.76	3.04		indian			INDB	in
 indb-asc068	Brown stock	21	1.95	0.25	1.38	0.09	0.14	44.6		cup	486		0	0	0.01		indian			INDB	in
 indb-asc069	Vegetable stock	18	0.3	0.96	1.38	0.38	0.44	49.7		cup	415		0.85	0.34	0.07		indian			INDB	in
-indb-asc070	Chicken stock	3	3.69	0.37	1.51	0.1	0.2	58.6		cup	376		0.14	0.17	0.07		indian			INDB	in
-indb-asc079	Clear tomato soup (Tamatar ka soup)	8	4.79	3.45	12.22	1.96	1.44	5135.7		bowl	398		0.85	1.41	4.38		indian			INDB	in
+indb-asc070	Chicken stock	30	3.69	0.37	1.51	0.1	0.2	58.6		cup	376		0.14	0.17	0.07		indian			INDB	in
+indb-asc079	Clear tomato soup (Tamatar ka soup)	80	4.79	3.45	12.22	1.96	1.44	5135.7		bowl	398		0.85	1.41	4.38		indian			INDB	in
 indb-asc080	Lentil soup	31	9.65	3.94	11.68	2.57	1.06	10418.8		bowl	389		0.57	0.23	0.11		indian			INDB	in
 indb-asc081	Chicken consomme (Clear chicken soup)	48	11.47	1.19	12.02	1.57	0.54	8953.6		bowl	226		0.82	1.21	0.6		indian			INDB	in
 indb-asc082	Cream of tomato soup	98	4.61	3.93	13.12	1.38	1.81	4461.2		bowl	462		2.37	1.9	3.85		indian			INDB	in
 indb-asc083	Cream of green peas soup	128	7.13	6.75	14.78	2.95	1.61	4999.7		bowl	409		2.67	2.14	4.32		indian			INDB	in
 indb-asc084	Cream of spinach soup	101	5.21	3.45	13.31	1.74	1.13	4429.8		bowl	463		2.43	1.9	3.92		indian			INDB	in
-indb-asc085	Cream of mixed vegetable soup	6	6.84	4.93	9.05	2.14	2.1	5655.4		bowl	362		2.02	0.85	0.17		indian			INDB	in
+indb-asc085	Cream of mixed vegetable soup	60	6.84	4.93	9.05	2.14	2.1	5655.4		bowl	362		2.02	0.85	0.17		indian			INDB	in
 indb-asc086	Cream of mushroom soup	117	6.64	3.74	15.5	1.34	1.93	5276.1		bowl	375		2.92	2.33	4.74		indian			INDB	in
 indb-asc087	Chicken sweet corn soup	28	14.48	1.63	12.59	0.47	0.27	12205.3		bowl	242		0.11	0.16	0.11		sweet			INDB	in
-indb-asc088	Minestrone soup	43	9.3	3.71	11.09	1.92	1.01	8875.1		bowl	23		0.79	0.33	0.1		indian			INDB	in
+indb-asc088	Minestrone soup	43	9.3	3.71	11.09	1.92	1.01	8875.1		bowl	230		0.79	0.33	0.1		indian			INDB	in
 indb-asc089	Egg drop soup	27	12.93	1.1	13.52	0.81	0.6	12418.8		bowl	318		0.93	0.58	0.16		indian			INDB	in
 indb-asc090	Chinese cabbage and meat ball soup	484	5.21	1.43	56.57	0.57	0.37	4249.4		bowl	465		6.46	10.71	32.69		indian			INDB	in
 indb-asc091	French onion soup	56	11.41	4.28	14.39	1.01	1.5	11202.9		bowl	352		2.42	1	0.17		indian			INDB	in
@@ -87,22 +87,22 @@ indb-asc095	Cold summer garden soup	49	8.57	2.65	14.08	1.86	0.46	9919.6		bowl	30
 indb-asc096	Chapati/Roti	202	5.88	35.65	3.56	6.31	1	1.2		unit	36		1.74	0.8	0.54		indian			INDB	in
 indb-asc097	Plain parantha/paratha	298	5.06	30.69	16.86	5.43	0.86	62.1		unit	56		2.04	3.38	10.57		indian			INDB	in
 indb-asc098	Potato parantha/paratha (Aloo ka parantha/paratha)	205	3.7	23.92	10.22	4.18	1.15	127.2		unit	93		1.24	2.03	6.38		indian			INDB	in
-indb-asc099	Radish parantha/paratha (Mooli ka parantha/paratha)	184	3.3	20.54	9.53	4.32	1.31	127		unit	1		1.16	1.9	5.94		indian			INDB	in
+indb-asc099	Radish parantha/paratha (Mooli ka parantha/paratha)	184	3.3	20.54	9.53	4.32	1.31	127		unit	100		1.16	1.9	5.94		indian			INDB	in
 indb-asc100	Cauliflower parantha/paratha (Phoolgobhi ka parantha/paratha)	178	3.73	18.84	9.47	4.68	1.15	190		unit	102		1.17	1.87	5.89		indian			INDB	in
 indb-asc101	Dal parantha/paratha	268	6.78	30.03	13.05	6.46	1.43	156.1		unit	77		1.56	2.58	8.05		indian			INDB	in
 indb-asc102	Sprouted moong parantha/paratha	229	4.29	24.31	12.43	4.49	1.47	153.9		unit	77		1.51	2.48	7.75		indian			INDB	in
 indb-asc103	Pea parantha/paratha (Matar ka parantha/paratha)	191	5.59	21.51	8.8	5.61	1.29	110		unit	108		1.07	1.76	5.49		indian			INDB	in
-indb-asc104	Keema parantha/paratha	238	9.41	18.36	13.91	3.44	0.99	140.6		unit	1		3.21	3.66	6.12		indian			INDB	in
+indb-asc104	Keema parantha/paratha	238	9.41	18.36	13.91	3.44	0.99	140.6		unit	100		3.21	3.66	6.12		indian			INDB	in
 indb-asc105	Paneer parantha/paratha	263	7.98	24.33	14.62	4	3.77	142.5		unit	85		3.43	3.24	7.07		indian			INDB	in
 indb-asc106	Besan and spinach parantha/paratha (Besan aur palak ka parantha/paratha)	216	5.54	21.39	12.09	4.39	1.31	177.2		unit	82		1.48	2.41	7.51		indian			INDB	in
 indb-asc107	Poori	738	1.35	8.22	77.61	1.46	0.23	31.7		unit	125		9.62	15.94	48.78		indian			INDB	in
 indb-asc108	Spinach poori (Palak poori)	684	1.42	7.76	71.86	1.55	0.24	35.5		unit	135		8.92	14.75	45.16		indian			INDB	in
-indb-asc109	Methi poori	71	1.45	7.98	74.6	1.61	0.26	35.4		unit	13		9.26	15.32	46.89		indian			INDB	in
+indb-asc109	Methi poori	710	1.45	7.98	74.6	1.61	0.26	35.4		unit	130		9.26	15.32	46.89		indian			INDB	in
 indb-asc110	Dal stuffed poori	785	2.08	10.14	81.69	1.96	0.29	128.2		unit	119		10.13	16.77	51.32		indian			INDB	in
 indb-asc111	Potato stuffed poori (Aloo ki poori)	777	1.52	9.4	81.35	1.64	0.26	69.9		unit	119		10.09	16.71	51.12		indian			INDB	in
 indb-asc112	Tandoori parantha/paratha	295	5.08	30.74	16.51	5.44	0.86	1.1		unit	56		9.54	4.23	1.09		indian			INDB	in
-indb-asc113	Boiled rice (Uble chawal)	117	2.6	25.72	0.18	1.25	0.22	1.1		serving	3		0.05	0.03	0.07		indian			INDB	in
-indb-asc114	Plain pulao	14	2.34	21.82	4.62	1.69	1.15	193.8		serving	308		0.59	0.95	2.87		indian			INDB	in
+indb-asc113	Boiled rice (Uble chawal)	117	2.6	25.72	0.18	1.25	0.22	1.1		serving	300		0.05	0.03	0.07		indian			INDB	in
+indb-asc114	Plain pulao	140	2.34	21.82	4.62	1.69	1.15	193.8		serving	308		0.59	0.95	2.87		indian			INDB	in
 indb-asc115	Mixed vegetable pulao	113	2.72	17.49	3.33	2.67	1.35	187.9		serving	438		0.43	0.67	2.06		indian			INDB	in
 indb-asc116	Mushroom pulao	124	2.52	19.02	4.03	1.88	1	222.4		serving	358		0.51	0.81	2.5		indian			INDB	in
 indb-asc117	Sprouted moong pulao	113	2.19	17.49	3.61	1.78	1.43	153.2		serving	408		0.46	0.73	2.22		indian			INDB	in
@@ -118,8 +118,8 @@ indb-asc126	Curd rice (Dahi bhaat/Dahi chawal/ Perugu annam/Daddojanam/Thayir sa
 indb-asc127	Tamarind rice (Chintapandu pulihora/Puliyodharai/Puli sadam/Huli anna)	373	7.45	65.08	8.53	5.12	11.65	162.4		serving	128		2.64	2.46	2.78		indian			INDB	in
 indb-asc128	Spanish rice	164	4.19	31.1	2.23	2.78	1.26	96.6		serving	217		0.32	0.44	1.33		indian			INDB	in
 indb-asc129	Chinese fried rice	121	4.05	13.4	5.43	2.31	1.47	248.4		serving	351		0.95	1.32	2.74		indian			INDB	in
-indb-asc133	Macroni cheese pie	171	5.85	21.1	7.48	0.4	3.4	200.5		serving	24		4.43	1.96	0.42		indian			INDB	in
-indb-asc134	Vegetable chowmein	13	3.07	15.44	6.36	1.86	1.97	258.5		serving	3		0.8	1.25	3.94		indian			INDB	in
+indb-asc133	Macroni cheese pie	171	5.85	21.1	7.48	0.4	3.4	200.5		serving	240		4.43	1.96	0.42		indian			INDB	in
+indb-asc134	Vegetable chowmein	130	3.07	15.44	6.36	1.86	1.97	258.5		serving	300		0.8	1.25	3.94		indian			INDB	in
 indb-asc135	Chicken chowmein	151	6.33	13.3	8.23	1.64	1.63	288.2		serving	344		0.97	1.5	4.21		indian			INDB	in
 indb-asc136	Cheese noodle ring	134	6.22	13.96	6.12	1.27	2.84	242		serving	397		3.32	1.72	0.43		indian			INDB	in
 indb-asc137	Spaghetti and cheese balls in tomato sauce	508	2.41	7.82	52.08	0.59	1.83	104.1		serving	966		7.37	10.8	31.61		indian			INDB	in
@@ -130,12 +130,12 @@ indb-asc141	Fettuccine with spinach sauce	129	3.1	12.19	7.83	0.77	1.18	153.6		se
 indb-asc142	Naan	286	8.05	51.75	4.99	1.91	5.59	326.1		unit	53		2.75	1.22	0.44		indian			INDB	in
 indb-asc143	Bhatura	793	1.63	10.73	82.56	0.38	0.69	28.3		unit	146		9.97	16.93	52.23		indian			INDB	in
 indb-asc144	Idli	138	4.64	28.18	0.33	2.31	0.28	100.8		unit	25		0.07	0.04	0.14		indian			INDB	in
-indb-asc146	Masala dosa	165	3.29	19.57	7.84	2.52	1.33	191.3		unit	21		0.96	1.61	4.87		indian			INDB	in
+indb-asc146	Masala dosa	165	3.29	19.57	7.84	2.52	1.33	191.3		unit	210		0.96	1.61	4.87		indian			INDB	in
 indb-asc147	Semolina dosa (Suji/Rava dosa)	227	7.3	32.84	7.12	4.04	4.37	202.4		unit	73		1.5	1.51	3.67		indian			INDB	in
 indb-asc148	Onion tomato uttapam	462	1.91	11.32	45.3	1.26	0.8	143.5		unit	139		5.46	9.28	28.67		indian			INDB	in
 indb-asc149	Paneer kaathi roll	286	6.92	20.1	19.55	2.4	3.29	221		unit	148		3.71	4.32	10.42		snack			INDB	in
 indb-asc150	Makki ki roti	264	3.49	24.19	16.85	5.19	0.7	236.2		unit	85		9.44	4.33	1.3		indian			INDB	in
-indb-asc151	Washed moong dal (Dhuli moong ki dal)	5	2.68	5.91	1.68	1.17	0.12	150.6		bowl	277		0.21	0.32	1		indian			INDB	in
+indb-asc151	Washed moong dal (Dhuli moong ki dal)	50	2.68	5.91	1.68	1.17	0.12	150.6		bowl	277		0.21	0.32	1		indian			INDB	in
 indb-asc152	Washed urad dal (Dhuli urad ki dal)	61	2.51	5.84	2.98	1.53	0.32	142.2		bowl	296		0.37	0.6	1.82		indian			INDB	in
 indb-asc153	Split bengal gram with bottle gourd (Channa dal with ghiya/lauki)	73	2.79	7.1	3.6	2.72	1.05	149.5		bowl	279		0.43	0.71	2.15		indian			INDB	in
 indb-asc154	Dry washed urad	125	6.85	15.66	3.5	4.06	0.73	295.8		bowl	143		0.44	0.67	2.05		indian			INDB	in
@@ -145,11 +145,11 @@ indb-asc157	Whole masoor (Masoor ki dal)	54	2.28	5.37	2.52	1.98	0.67	123.7		bowl
 indb-asc158	Whole moth (Moth ki dal)	55	2.01	5.74	2.62	1.85	0.66	125.1		bowl	342		0.34	0.51	1.6		indian			INDB	in
 indb-asc159	Whole urad (Urad ki dal)	54	2.21	5.05	2.62	2.32	0.57	126.1		bowl	339		0.32	0.52	1.6		indian			INDB	in
 indb-asc160	Moti mahal dal (Urad rajmah mix dal)	103	3.93	8.74	5.66	3.38	1.7	157.6		bowl	287		1	1.16	3.16		indian			INDB	in
-indb-asc161	Black channa curry/Bengal gram curry (Kale chane ki curry)	141	5.67	14.11	6.61	7.99	2.36	358.6		bowl	12		0.77	1.29	3.88		indian			INDB	in
-indb-asc162	Chickpeas curry (Safed channa curry)	163	6.1	19.98	6.84	4.73	4.78	358		bowl	12		0.81	1.41	3.98		indian			INDB	in
-indb-asc163	Lobia curry	149	6.06	17.88	5.62	4.57	2.51	355.4		bowl	12		0.73	1.08	3.43		indian			INDB	in
-indb-asc164	Soyabean curry	163	10.43	6.76	10.19	7.34	2.66	352.7		bowl	12		1.41	2.27	6.07		indian			INDB	in
-indb-asc165	Kidney bean curry (Rajmah curry)	144	5.95	16.38	5.77	5.83	2.49	354.6		bowl	12		0.72	1.09	3.53		indian			INDB	in
+indb-asc161	Black channa curry/Bengal gram curry (Kale chane ki curry)	141	5.67	14.11	6.61	7.99	2.36	358.6		bowl	120		0.77	1.29	3.88		indian			INDB	in
+indb-asc162	Chickpeas curry (Safed channa curry)	163	6.1	19.98	6.84	4.73	4.78	358		bowl	120		0.81	1.41	3.98		indian			INDB	in
+indb-asc163	Lobia curry	149	6.06	17.88	5.62	4.57	2.51	355.4		bowl	120		0.73	1.08	3.43		indian			INDB	in
+indb-asc164	Soyabean curry	163	10.43	6.76	10.19	7.34	2.66	352.7		bowl	120		1.41	2.27	6.07		indian			INDB	in
+indb-asc165	Kidney bean curry (Rajmah curry)	144	5.95	16.38	5.77	5.83	2.49	354.6		bowl	120		0.72	1.09	3.53		indian			INDB	in
 indb-asc167	Sambar	97	3.35	10.57	4.38	3.52	3.31	159.5		bowl	257		1.89	0.54	1.18		indian			INDB	in
 indb-asc168	Besan kadhi with pakodies	403	1.64	3.56	42.59	0.81	0.88	60.8		bowl	587		5.25	8.75	26.78		indian			INDB	in
 indb-asc169	Khatta channa	203	6.3	21.14	10.56	5.26	4.75	513.3		bowl	157		1.25	2.21	6.29		indian			INDB	in
@@ -161,11 +161,11 @@ indb-asc174	Carrot and fenugreek leaves (Gajar methi)	62	2.1	4.17	3.81	4.43	2.11
 indb-asc175	Potato fenugreek (Aloo methi)	135	2.25	8.47	10.04	2.93	0.54	221.9		bowl	204		1.25	1.98	6.3		indian			INDB	in
 indb-asc177	Brinjal bhartha (Baingan ka bhartha)	65	1.38	4.4	4.48	3.27	1.82	132.2		bowl	326		0.57	0.88	2.77		indian			INDB	in
 indb-asc178	Dry potato (Sookhe aloo)	103	1.62	14.38	4.18	1.88	0.33	200		bowl	106		0.5	0.84	2.55		indian			INDB	in
-indb-asc179	Beans with coconut (Nariyal aur sem/phali; Beans thoran)	132	2.62	4.39	11.39	5.59	2.06	271.7		bowl	15		4.49	1.55	3.71		indian			INDB	in
-indb-asc180	Cauliflower with coconut (Nariyal ke saath phoolgobhi)	132	2.64	3.99	11.56	5.27	1.71	286.1		bowl	15		4.52	1.56	3.76		indian			INDB	in
-indb-asc181	Carrot and cabbage with coconut (Nariyal ke saath pattagobhi aur gajar)	107	1.82	4.99	8.62	4.52	2.36	219.6		bowl	2		3.37	1.18	2.82		indian			INDB	in
-indb-asc182	Raw turnip with coconut	132	1.8	5.78	11.47	2.79	4.4	275.5		bowl	15		4.44	1.54	3.75		indian			INDB	in
-indb-asc183	Raw papaya with coconut (Papaya thoran)	133	1.54	5.58	11.42	4.31	3.82	270.6		bowl	15		4.49	1.57	3.67		indian			INDB	in
+indb-asc179	Beans with coconut (Nariyal aur sem/phali; Beans thoran)	132	2.62	4.39	11.39	5.59	2.06	271.7		bowl	150		4.49	1.55	3.71		indian			INDB	in
+indb-asc180	Cauliflower with coconut (Nariyal ke saath phoolgobhi)	132	2.64	3.99	11.56	5.27	1.71	286.1		bowl	150		4.52	1.56	3.76		indian			INDB	in
+indb-asc181	Carrot and cabbage with coconut (Nariyal ke saath pattagobhi aur gajar)	107	1.82	4.99	8.62	4.52	2.36	219.6		bowl	200		3.37	1.18	2.82		indian			INDB	in
+indb-asc182	Raw turnip with coconut	132	1.8	5.78	11.47	2.79	4.4	275.5		bowl	150		4.44	1.54	3.75		indian			INDB	in
+indb-asc183	Raw papaya with coconut (Papaya thoran)	133	1.54	5.58	11.42	4.31	3.82	270.6		bowl	150		4.49	1.57	3.67		indian			INDB	in
 indb-asc184	Stuffed okra (Bharwa bhindi)	94	2.08	3.85	7.66	4.15	0.48	210		bowl	111		0.95	1.56	4.73		indian			INDB	in
 indb-asc185	Stuffed round gourd (Bharwa tinde)	73	1.1	4.02	5.75	2.1	1.96	180.1		bowl	248		0.71	1.16	3.56		indian			INDB	in
 indb-asc186	Stuffed capsicum (Bharwa shimla mirch)	91	1.34	8.26	5.7	2.01	1.21	173.9		unit	125		0.71	1.13	3.56		indian			INDB	in
@@ -177,15 +177,15 @@ indb-asc192	Pea mushroom curry (Matar mushroom)	93	3.87	7.41	5.16	3.86	1.82	155.
 indb-asc193	Pea curry (Matar ki sabzi)	103	4.51	9.2	5.11	4.44	1.98	154.8		bowl	277		0.63	1.03	3.18		indian			INDB	in
 indb-asc194	Pea vadi curry	102	4.64	8.9	5.08	4.28	1.92	149.5		bowl	287		0.62	1.03	3.14		indian			INDB	in
 indb-asc195	Paneer curry	177	7.8	8.4	12.38	1.4	6.29	216.1		bowl	202		4.13	2.99	4.48		indian			INDB	in
-indb-asc196	Lotus stem curry (Kamal kakdi curry)	11	1.53	9.24	7.25	3.14	2.09	217		bowl	202		0.94	1.43	4.47		indian			INDB	in
+indb-asc196	Lotus stem curry (Kamal kakdi curry)	110	1.53	9.24	7.25	3.14	2.09	217		bowl	202		0.94	1.43	4.47		indian			INDB	in
 indb-asc197	Gravy for kofta	126	1.75	6.31	10.35	1.96	3.73	312.9		bowl	139		1.43	2.11	6.28		indian			INDB	in
-indb-asc198	Pea kofta curry (Matar kofta curry)	596	2.01	4.17	63.39	1.7	0.88	83.1		bowl	78		7.65	13	40.1		indian			INDB	in
+indb-asc198	Pea kofta curry (Matar kofta curry)	596	2.01	4.17	63.39	1.7	0.88	83.1		bowl	780		7.65	13	40.1		indian			INDB	in
 indb-asc199	Spinach kofta curry (Palak kofta curry)	572	1.09	3.56	61.49	0.92	0.82	104.5		bowl	806		7.43	12.58	38.83		indian			INDB	in
 indb-asc200	Paneer kofta curry	671	2.39	3.27	72.06	0.4	1.98	121.7		bowl	701		9.45	14.92	44.64		indian			INDB	in
 indb-asc201	Lotus stem kofta curry (Kamal kakdi kofta curry)	634	0.96	5.01	67.76	1.01	0.88	108.6		bowl	731		8.18	13.87	42.8		indian			INDB	in
 indb-asc202	Raw banana kofta curry (Kela kofta curry)	627	0.62	3.4	67.98	0.59	2.3	88.4		bowl	727		8.21	13.94	43.01		indian			INDB	in
 indb-asc203	Cauliflower kofta curry (Phoolgobhi kofta curry)	641	1.04	2.62	69.62	1	0.83	93.6		bowl	711		8.41	14.27	44.04		indian			INDB	in
-indb-asc204	Cabbage kofta curry (Pattagobhi kofta curry)	64	0.98	2.87	69.4	0.9	0.89	92.9		bowl	713		8.37	14.23	43.9		indian			INDB	in
+indb-asc204	Cabbage kofta curry (Pattagobhi kofta curry)	640	0.98	2.87	69.4	0.9	0.89	92.9		bowl	713		8.37	14.23	43.9		indian			INDB	in
 indb-asc205	Ghiya/Lauki Kofta Curry	639	0.89	2.71	69.4	0.83	0.82	91.4		bowl	713		8.37	14.23	43.9		indian			INDB	in
 indb-asc206	Spinach paneer kofta curry (Palak paneer kofta curry)	606	1.43	2.94	65.41	0.75	1.16	99.4		bowl	763		8.13	13.44	41.05		indian			INDB	in
 indb-asc207	Vegetarian egg kofta curry	627	1.33	4.26	67.24	0.64	1.19	95.9		bowl	741		8.35	13.82	42.22		indian			INDB	in
@@ -208,15 +208,15 @@ indb-asc223	Methi malai paneer	195	7.34	8.15	14.76	1.47	6	221.2		bowl	193		5.46	
 indb-asc224	Chilli paneer	778	2.1	3.31	84.01	0.5	1.5	89		bowl	297		10.75	17.53	52.21		indian			INDB	in
 indb-asc225	Paneer makhana korma	776	3.24	4.63	82.76	0.21	1.84	77		bowl	607		11.23	17.61	50.4		indian			INDB	in
 indb-asc226	Kadhai Paneer	108	4.33	7.34	6.81	2.07	5.54	144.3		bowl	318		1.95	1.57	2.86		indian			INDB	in
-indb-asc227	Roghan josh	14	9.56	4.93	9.02	2.08	2.66	204.3		bowl	236		0.62	0.71	1.8		indian			INDB	in
-indb-asc228	Spinach mutton (Palak mutton)	8	5.74	3.45	4.71	2.23	1.42	121.1		bowl	486		0.4	0.37	1.03		indian			INDB	in
+indb-asc227	Roghan josh	140	9.56	4.93	9.02	2.08	2.66	204.3		bowl	236		0.62	0.71	1.8		indian			INDB	in
+indb-asc228	Spinach mutton (Palak mutton)	80	5.74	3.45	4.71	2.23	1.42	121.1		bowl	486		0.4	0.37	1.03		indian			INDB	in
 indb-asc229	Pea keema curry (Matar keema ki sabzi)	133	8.43	6.24	8.14	2.96	1.82	148.4		bowl	344		2.4	2.41	2.75		indian			INDB	in
 indb-asc230	Keema kofta curry	154	9.77	5.64	10.39	1.51	2.14	311.5		unit	41		3.27	3.23	2.99		indian			INDB	in
 indb-asc231	Kashmiri mutton koftas (Gushtaba)	97	6.33	3.04	6.77	0.62	2.13	130.1		unit	304		2.9	2.19	1.1		indian			INDB	in
 indb-asc232	Mutton yakhni	104	8.27	0.84	7.7	0.67	0.13	101		bowl	232		0.24	0.47	1.14		indian			INDB	in
 indb-asc233	Chicken yakhni	99	10.66	0.78	6.1	0.62	0.12	97.4		bowl	252		0.61	0.91	1.22		indian			INDB	in
 indb-asc234	Mutton do piaza	183	9.39	4.14	14.41	1.93	2.9	118.6		bowl	329		5.65	2.97	0.67		indian			INDB	in
-indb-asc236	Mutton chops	664	4.03	1.48	71.31	0.17	0.42	51		unit	35		8.39	14.22	43.51		indian			INDB	in
+indb-asc236	Mutton chops	664	4.03	1.48	71.31	0.17	0.42	51		unit	350		8.39	14.22	43.51		indian			INDB	in
 indb-asc237	Shammi kebab	686	4.52	3.54	72.61	1.05	0.31	54.3		unit	171		9.45	15.31	44.62		snack			INDB	in
 indb-asc238	Scotch egg	677	4.05	1.91	72.62	0.36	0.3	90.7		unit	342		9.44	15.35	44.59		indian			INDB	in
 indb-asc239	Shepherd's pie (with minced meat)	143	7.45	8.06	8.88	1.05	1.7	197.2		serving	188		4.27	2.83	1.05		indian			INDB	in
@@ -229,25 +229,25 @@ indb-asc245	Fried chicken with tomato sauce (Fried chicken tamatar ki chutney ka
 indb-asc246	Fish curry (Machli curry)	111	8.76	3.77	6.69	1.89	2.02	184.7		bowl	254		1.59	2.19	3.79		indian			INDB	in
 indb-asc247	Fried fish (Indian style) (Tali hui machli)	659	4.35	5.4	68.88	0.61	0.4	156.9		unit	354		8.34	14.11	43.53		indian			INDB	in
 indb-asc248	Fried fish and Chips (English Style) (Tali hui machli aur chips)	652	3.36	2.77	69.69	0.29	0.17	72.7		unit	698		8.7	14.32	43.72		snack			INDB	in
-indb-asc249	Tomato fish	49	2.39	3.18	51.91	0.72	1.35	91.5		bowl	968		6.63	10.66	32.43		indian			INDB	in
+indb-asc249	Tomato fish	490	2.39	3.18	51.91	0.72	1.35	91.5		bowl	968		6.63	10.66	32.43		indian			INDB	in
 indb-asc250	Baked fish with cheese sauce	114	8.64	4.06	7.02	0.08	3.22	209.5		bowl	354		4.19	1.79	0.45		indian			INDB	in
 indb-asc251	Fish tikka	117	16	3.91	4.15	1.18	1.18	503.4		unit	35		0.81	0.8	2.22		indian			INDB	in
 indb-asc252	Tandoori fish	96	11.19	2.37	4.64	0.58	1.6	123.9		unit	234		1.84	0.95	1.47		indian			INDB	in
 indb-asc253	Paneer, apple and pineapple salad	95	3.88	8.35	5.07	1.65	6.36	176.6		bowl	258		2.55	1.28	0.9		indian			INDB	in
 indb-asc254	Russian salad	115	4.26	6.5	7.84	2.57	1.66	101.1		bowl	316		1.49	4.05	1.73		indian			INDB	in
-indb-asc255	Pasta salad	19	4.15	12.7	13.92	0.96	2.6	152.3		bowl	216		2.68	7.32	3.1		indian			INDB	in
-indb-asc256	Deviled egg	99	4.97	2.23	7.72	1.15	0.82	117.3		unit	16		1.33	3.96	1.71		indian			INDB	in
-indb-asc257	Hawain salad	175	4.27	14.35	11.37	3.93	5.24	64.9		bowl	39		6.35	2.6	0.47		indian			INDB	in
-indb-asc258	Mixed pulse and vegetable salad	83	4.74	13.96	0.84	2.96	1.36	127.8		bowl	17		0.14	0.12	0.44		indian			INDB	in
+indb-asc255	Pasta salad	190	4.15	12.7	13.92	0.96	2.6	152.3		bowl	216		2.68	7.32	3.1		indian			INDB	in
+indb-asc256	Deviled egg	99	4.97	2.23	7.72	1.15	0.82	117.3		unit	160		1.33	3.96	1.71		indian			INDB	in
+indb-asc257	Hawain salad	175	4.27	14.35	11.37	3.93	5.24	64.9		bowl	390		6.35	2.6	0.47		indian			INDB	in
+indb-asc258	Mixed pulse and vegetable salad	83	4.74	13.96	0.84	2.96	1.36	127.8		bowl	170		0.14	0.12	0.44		indian			INDB	in
 indb-asc259	Sprouted moong salad	38	2.29	5.48	0.74	0.95	2.13	116.4		bowl	204		0.35	0.16	0.17		indian			INDB	in
 indb-asc260	Tossed salad	63	1.02	4.95	4.22	2.15	1.56	77.5		bowl	341		0.63	2.94	0.45		indian			INDB	in
-indb-asc261	Mixed vegetable salad with curd sauce	6	4.23	7.03	1.5	3.79	2.16	116.7		bowl	215		0.88	0.36	0.16		indian			INDB	in
-indb-asc262	Potato salad (Aloo ka salaad)	9	1.4	11.19	4.4	1.32	3.94	125		bowl	236		0.57	1.64	1.89		indian			INDB	in
+indb-asc261	Mixed vegetable salad with curd sauce	60	4.23	7.03	1.5	3.79	2.16	116.7		bowl	215		0.88	0.36	0.16		indian			INDB	in
+indb-asc262	Potato salad (Aloo ka salaad)	90	1.4	11.19	4.4	1.32	3.94	125		bowl	236		0.57	1.64	1.89		indian			INDB	in
 indb-asc263	Waldroff salad	142	1.47	11.02	10.05	1.87	8.23	13.4		bowl	246		2.2	3.98	3.3		indian			INDB	in
 indb-asc264	Coleslaw	77	1.24	5.59	5.32	2.34	3.62	29.9		bowl	153		1.16	2.61	1.22		indian			INDB	in
 indb-asc265	Fruit salad (Phalon ka salaad)	78	0.91	15.96	1.22	1.58	9.78	7.1		bowl	304		0.68	0.27	0.17		indian			INDB	in
 indb-asc269	Tomato onion raita (Tamatar aur pyaaz ka raita)	59	3.74	7.08	1.84	0.97	5.98	165.2		bowl	178		1.1	0.48	0.13		indian			INDB	in
-indb-asc270	Peanut raita (Mungfali ka raita)	15	8.59	9.3	8.98	1.89	7.11	235.8		bowl	123		2.89	3.66	2		indian			INDB	in
+indb-asc270	Peanut raita (Mungfali ka raita)	150	8.59	9.3	8.98	1.89	7.11	235.8		bowl	123		2.89	3.66	2		indian			INDB	in
 indb-asc271	Sprouted moong raita	61	4.62	6.13	2.19	0.16	5.59	189.2		bowl	153		1.29	0.57	0.16		indian			INDB	in
 indb-asc272	Bottle gourd raita (Ghiya/Lauki ka raita)	56	3.98	5.76	2.07	0.85	5.25	188.4		bowl	153		1.27	0.54	0.11		indian			INDB	in
 indb-asc273	Cucumber raita (Kheere ka raita)	59	4.04	6.35	2.08	0.86	5.22	190		bowl	153		1.28	0.54	0.11		indian			INDB	in
@@ -261,24 +261,24 @@ indb-asc280	Gunjia	667	2.98	5.68	70.28	1.13	2.05	77.9		unit	175		9.27	14.32	43.5
 indb-asc281	Saunth/Sonth chutney with tamarind/imli	142	1.01	33.55	0.15	0.93	31.31	244.4		unit	18		0.03	0.04	0.05		indian			INDB	in
 indb-asc282	Rice kheer (Chawal ki kheer)	75	2.3	10.05	2.97	0.17	8.02	16.2		bowl	401		1.7	0.87	0.13		sweet			INDB	in
 indb-asc283	Makhana kheer	108	3.31	12.88	5	0.11	11.54	23.4		bowl	278		2.88	1.44	0.23		sweet			INDB	in
-indb-asc285	Vermicelli kheer (Semiya/Seviyan ki kheer)	12	3.35	15.87	5	0.5	12.79	22.5		bowl	232		2.86	1.45	0.23		sweet			INDB	in
-indb-asc286	Semolina kheer (Suji/Rava kheer)	113	3.43	15.88	4.2	0.51	12.88	22.7		bowl	23		2.37	1.24	0.2		sweet			INDB	in
+indb-asc285	Vermicelli kheer (Semiya/Seviyan ki kheer)	120	3.35	15.87	5	0.5	12.79	22.5		bowl	232		2.86	1.45	0.23		sweet			INDB	in
+indb-asc286	Semolina kheer (Suji/Rava kheer)	113	3.43	15.88	4.2	0.51	12.88	22.7		bowl	230		2.37	1.24	0.2		sweet			INDB	in
 indb-asc287	Paneer kheer	105	4.53	10.03	5.37	0.07	9.87	23.8		bowl	289		3.12	1.57	0.21		sweet			INDB	in
 indb-asc288	Cabbage kheer (Pattagobhi ki kheer)	84	2.87	9.73	3.8	0.51	9.28	22.7		bowl	254		2.15	1.13	0.18		sweet			INDB	in
 indb-asc289	Carrot kheer (Gajar ki kheer)	85	2.81	10.09	3.85	0.73	9.63	28.5		bowl	254		2.16	1.13	0.21		sweet			INDB	in
 indb-asc290	Cauliflower kheer (Phoolgobhi ki kheer)	82	3.04	8.78	3.95	0.55	8.49	25.2		bowl	304		2.25	1.14	0.19		sweet			INDB	in
 indb-asc291	Moong dal kheer	77	2.95	9.89	2.97	0.4	7.92	16.3		bowl	405		1.69	0.86	0.14		sweet			INDB	in
-indb-asc292	Phirni	116	3.49	16.11	4.34	0.36	10.79	22.5		bowl	29		2.38	1.34	0.23		indian			INDB	in
-indb-asc293	Semolina halwa (Suji ka halwa)	226	2.16	24.67	13.38	1.86	13.98	1.3		bowl	16		7.41	3.91	0.86		sweet			INDB	in
+indb-asc292	Phirni	116	3.49	16.11	4.34	0.36	10.79	22.5		bowl	290		2.38	1.34	0.23		indian			INDB	in
+indb-asc293	Semolina halwa (Suji ka halwa)	226	2.16	24.67	13.38	1.86	13.98	1.3		bowl	160		7.41	3.91	0.86		sweet			INDB	in
 indb-asc294	Shahi suji halwa	382	3.48	44.44	21.73	2.96	27.21	2.2		bowl	98		12.04	6.34	1.39		sweet			INDB	in
 indb-asc295	Carrot halwa (Gajar ka halwa)	173	3.11	18.53	9.73	2.65	16.85	40		bowl	168		5.41	2.81	0.69		sweet			INDB	in
-indb-asc296	Egg halwa (Ande ka halwa)	3	7.85	39.59	13.41	0.49	37.85	83		bowl	97		5.54	3.41	0.88		sweet			INDB	in
+indb-asc296	Egg halwa (Ande ka halwa)	300	7.85	39.59	13.41	0.49	37.85	83		bowl	97		5.54	3.41	0.88		sweet			INDB	in
 indb-asc297	Potato halwa (Aloo ka halwa)	152	1.53	29.18	3.48	1.64	17.42	4.2		bowl	158		1.58	1.2	0.41		sweet			INDB	in
-indb-asc298	Pumpkin halwa (Kaddu ka halwa)	19	1.33	27.6	8.81	2.97	26.64	8.1		bowl	155		5.14	1.8	0.47		sweet			INDB	in
-indb-asc299	Moong dal halwa	35	8.35	40.23	17.68	2.65	25.59	11.2		bowl	95		10.38	4.71	0.97		sweet			INDB	in
+indb-asc298	Pumpkin halwa (Kaddu ka halwa)	190	1.33	27.6	8.81	2.97	26.64	8.1		bowl	155		5.14	1.8	0.47		sweet			INDB	in
+indb-asc299	Moong dal halwa	350	8.35	40.23	17.68	2.65	25.59	11.2		bowl	95		10.38	4.71	0.97		sweet			INDB	in
 indb-asc300	Caramel custard (steamed)	122	4.97	15.02	4.87		14.98	43.6		bowl	232		2.39	1.54	0.34		sweet			INDB	in
 indb-asc301	Baked custard	107	5.41	9.45	5.3		9.42	47.1		bowl	213		2.6	1.67	0.37		sweet			INDB	in
-indb-asc302	Soft Custard (stirred)	109	5.01	11.19	5.07		11.15	122.2		bowl	25		2.55	1.57	0.33		sweet			INDB	in
+indb-asc302	Soft Custard (stirred)	109	5.01	11.19	5.07		11.15	122.2		bowl	250		2.55	1.57	0.33		sweet			INDB	in
 indb-asc304	Chocolate ice cream	178	4.47	15.41	11.25		15.33	36.8		unit	371		6.65	3.24	0.49		sweet			INDB	in
 indb-asc305	Mango ice cream	126	3.4	11.14	7.62	0.52	11.01	29.1		unit	456		4.44	2.14	0.37		sweet			INDB	in
 indb-asc307	Fruit Ice cream (Phalon ka Ice cream)	171	4.37	16.05	10.38	0.33	14.03	38.8		unit	321		5.38	2.15	0.26		sweet			INDB	in
@@ -286,16 +286,16 @@ indb-asc308	Caramel ice cream	174	4.31	14.81	11.15	0.08	14.52	33.5		unit	271		6.
 indb-asc309	Lemon souffle	169	6.95	13.43	10.02		11.67	50.7		unit	237		5.77	2.87	0.52		sweet			INDB	in
 indb-asc310	Orange souffle	168	6.8	14.2	9.73	0.22	12.31	49.2		unit	244		5.59	2.79	0.5		sweet			INDB	in
 indb-asc311	Vanilla souffle	188	7.71	14.78	11.19		12.86	56.7		unit	217		6.45	3.22	0.56		sweet			INDB	in
-indb-asc312	Chocolate souffle	189	7.88	14.74	11.36		12.69	56.1		unit	22		6.55	3.28	0.57		sweet			INDB	in
+indb-asc312	Chocolate souffle	189	7.88	14.74	11.36		12.69	56.1		unit	220		6.55	3.28	0.57		sweet			INDB	in
 indb-asc313	Pineapple souffle	196	8.06	15.52	11.72		13.45	59.2		unit	202		6.75	3.37	0.6		sweet			INDB	in
 indb-asc314	Apple mousse	107	4.21	12.77	4.27	1.6	10.56	28.8		bowl	365		2.17	1.2	0.42		sweet			INDB	in
-indb-asc315	Rich chocolate mousse	188	7.96	10.84	12.19		10.3	51.7		cup	21		7	3.58	0.59		sweet			INDB	in
+indb-asc315	Rich chocolate mousse	188	7.96	10.84	12.19		10.3	51.7		cup	210		7	3.58	0.59		sweet			INDB	in
 indb-asc316	Mango mousse	125	3.21	9.14	8.47	0.88	8.89	19.6		cup	279		5.3	2.24	0.33		sweet			INDB	in
 indb-asc317	Orange and pineapple cream	101	1.44	11.96	5.43	1.03	11.37	10.2		bowl	89		3.43	1.43	0.2		indian			INDB	in
 indb-asc318	Charlotte rousse	188	3.95	34.08	4.78	1.01	20.48	56.4		bowl	253		2.72	1.36	0.28		indian			INDB	in
 indb-asc319	Triffle pudding	117	2.93	18.24	3.93	0.12	13.89	26.9		bowl	292		2.2	1.13	0.22		sweet			INDB	in
 indb-asc320	Snow flakes pudding	95	4.67	8.07	4.97	0.03	8.01	39.6		bowl	318		2.6	1.5	0.29		sweet			INDB	in
-indb-asc321	Kulfi	98	3.21	11.3	4.7	0.12	10.39	24		unit	27		2.55	1.47	0.26		sweet			INDB	in
+indb-asc321	Kulfi	98	3.21	11.3	4.7	0.12	10.39	24		unit	270		2.55	1.47	0.26		sweet			INDB	in
 indb-asc322	Steamed orange pudding	278	2.34	41.53	12.04	0.58	26.53	79.1		slice	107		7.54	3.04	0.48		sweet			INDB	in
 indb-asc323	Meringue and rice pudding	113	4.84	14.6	4.05	0.17	10.87	44.2		bowl	224		2.15	1.21	0.23		sweet			INDB	in
 indb-asc324	Cheese pudding	285	11.29	19.27	18.37	0.05	18.63	37.8		slice	121		10.56	5.36	0.85		sweet			INDB	in
@@ -305,8 +305,8 @@ indb-asc327	Queen of pudding	133	5.51	16.35	5.38	0.27	11.77	85.6		slice	326		2.7
 indb-asc328	Pineapple upside down pudding	258	3.15	35.73	11.91	0.8	22.16	74.5		slice	134		7.2	3.11	0.54		sweet			INDB	in
 indb-asc329	Date and nut pie	322	3.93	46.86	13.31	4.13	31.18	3.9		bowl	226		5.14	2.88	4.38		indian			INDB	in
 indb-asc330	Stewed apple with custard	93	1.27	18.36	1.82	1.01	15.46	16.7		unit	283		1.01	0.45	0.15		sweet			INDB	in
-indb-asc331	Apple snowballs	102	0.86	24.58	0.31	1.25	19.4	12.8		unit	26		0.07	0.02	0.14		indian			INDB	in
-indb-asc332	Hot orange souffle	18	6.87	18.77	8.95	0.29	14.93	58.8		bowl	122		4.45	2.76	0.67		sweet			INDB	in
+indb-asc331	Apple snowballs	102	0.86	24.58	0.31	1.25	19.4	12.8		unit	260		0.07	0.02	0.14		indian			INDB	in
+indb-asc332	Hot orange souffle	180	6.87	18.77	8.95	0.29	14.93	58.8		bowl	122		4.45	2.76	0.67		sweet			INDB	in
 indb-asc333	Hot chocolate souffle	226	6.7	26.21	11.1	0.12	22.88	54.1		bowl	142		5.88	3.45	0.69		sweet			INDB	in
 indb-asc334	Hot vanilla souffle	193	6.87	21.77	9.07	0.13	18.17	59.6		bowl	128		4.57	2.78	0.65		sweet			INDB	in
 indb-asc335	Plain burfi (Burfi)	408	9.82	30.88	27.96	0.17	30.43	31.7		unit	44		16.69	7.79	1.34		sweet			INDB	in
@@ -319,12 +319,12 @@ indb-asc341	Semolina ladoo with khoya (Suji/Rava aur khoye ke ladoo )	429	6.71	5
 indb-asc342	Semolina ladoo with coconut (Suji/Rava aur nariyal ke ladoo )	464	5.68	50.9	27.03	6.69	27.32	9.1		unit	36		17.14	4.41	0.94		sweet			INDB	in
 indb-asc343	Gram flour ladoo (Besan ladoo)	477	8.93	62.61	22.76	4.43	37.76	5.5		unit	35		12.66	5.84	2		sweet			INDB	in
 indb-asc344	Sesame ladoo (Til ke ladoo)	397	10.7	43.5	19.64	7.72	38.63	18.5		unit	28		2.95	7.34	8.47		sweet			INDB	in
-indb-asc345	Chenna murki	253	10.46	36.01	8.2		35.55	11.4		bowl	9		4.91	2.39	0.24		indian			INDB	in
+indb-asc345	Chenna murki	253	10.46	36.01	8.2		35.55	11.4		bowl	90		4.91	2.39	0.24		indian			INDB	in
 indb-asc346	Milk cake	127	3.01	9.13	8.93	0.06	8.9	25		slice	287		5.17	2.26	0.34		sweet			INDB	in
 indb-asc347	Ghujia/Lavang latika	769	1.86	13	78.93	0.52	6.08	3.3		unit	106		11.41	16.22	47.73		indian			INDB	in
 indb-asc348	Gulab Jamun with khoya	586	2.03	26.09	53.23	0.07	24.12	15.1		unit	157		7.52	11.07	32.41		sweet			INDB	in
-indb-asc349	Mal pua	567	1.71	17.56	54.64	0.62	11.77	6.4		unit	15		7.04	11.33	33.94		indian			INDB	in
-indb-asc350	Shahi tukre	19	2.76	41.46	2.54	0.51	34.7	71		unit	102		1.16	0.73	0.14		indian			INDB	in
+indb-asc349	Mal pua	567	1.71	17.56	54.64	0.62	11.77	6.4		unit	150		7.04	11.33	33.94		indian			INDB	in
+indb-asc350	Shahi tukre	190	2.76	41.46	2.54	0.51	34.7	71		unit	102		1.16	0.73	0.14		indian			INDB	in
 indb-asc351	Potato pakora/pakoda (Aloo pakoda)	677	1.9	6.04	71.84	1.03	0.22	63.4		serving	674		8.63	14.73	45.47		snack			INDB	in
 indb-asc352	Onion pakora/pakoda (Pyaaz ke pakode)	675	1.9	5.41	71.84	1.11	0.88	63.5		serving	675		8.63	14.73	45.46		snack			INDB	in
 indb-asc353	Cauliflower pakora/pakoda (Phoolgobhi ke pakode)	672	1.98	4.52	71.86	1.26	0.23	66.5		serving	675		8.64	14.73	45.48		snack			INDB	in
@@ -347,14 +347,14 @@ indb-asc369	Fish cutlet (Machli ka cutlet)	655	2.77	3.13	70.11	0.54	0.29	75.3		u
 indb-asc370	Paneer potato cutlet (Paneer aloo cutlet)	673	2.47	5.23	71.4	0.41	1.02	85.7		unit	343		9.15	14.78	44.36		snack			INDB	in
 indb-asc371	Spinach chickpeas cutlet (Palak channa dal cutlet)	688	1.44	4.93	73.6	0.93	0.16	79.1		unit	328		8.87	15.11	46.48		snack			INDB	in
 indb-asc372	Cheese toast	785	1.98	5.49	84.11	0.31	0.53	121.1		unit	145		10.61	17.33	52.45		indian			INDB	in
-indb-asc375	Vegetable burger	52	3.26	13.69	50.63	1.7	1.88	169		unit	515		5.99	11.45	30.7		snack			INDB	in
+indb-asc375	Vegetable burger	520	3.26	13.69	50.63	1.7	1.88	169		unit	515		5.99	11.45	30.7		snack			INDB	in
 indb-asc376	Cheese pizza	249	5.79	30.62	12.43	1.95	3.42	397.7		unit	131		2.35	1.73	3.45		snack			INDB	in
 indb-asc377	Vegetable seekh kebab	691	1.57	5.32	73.72	0.59	0.74	83.7		unit	165		9.17	15.17	46.23		snack			INDB	in
-indb-asc378	Masala vada	826	1.69	4.06	89.15	1.07	0.24	74.5		unit	27		10.71	18.28	56.44		snack			INDB	in
-indb-asc379	Peanut sago vada (Sabudana mungfali vada)	75	1.01	7.14	79.82	0.62	0.19	71.3		unit	306		9.7	16.71	50.12		snack			INDB	in
+indb-asc378	Masala vada	826	1.69	4.06	89.15	1.07	0.24	74.5		unit	270		10.71	18.28	56.44		snack			INDB	in
+indb-asc379	Peanut sago vada (Sabudana mungfali vada)	750	1.01	7.14	79.82	0.62	0.19	71.3		unit	306		9.7	16.71	50.12		snack			INDB	in
 indb-asc380	Vegeterian scotch egg	682	2.16	4.64	72.77	0.58	0.23	93.3		unit	334		8.9	15.06	45.6		indian			INDB	in
 indb-asc381	Paneer shaslik/tikka	94	5.11	7.98	4.49	1.23	4.61	103.4		serving	439		2.17	1.19	0.77		indian			INDB	in
-indb-asc382	Peanut brittle (Moongfali ki chikki)	32	6.94	47.46	11.13	2.63	43.92	16		unit	25		2.7	4.93	3		indian			INDB	in
+indb-asc382	Peanut brittle (Moongfali ki chikki)	320	6.94	47.46	11.13	2.63	43.92	16		unit	25		2.7	4.93	3		indian			INDB	in
 indb-asc383	Spring roll	624	1.81	8.56	64.63	0.67	0.6	132.8		unit	94		7.83	13.3	40.78		snack			INDB	in
 indb-asc384	Dry mango chutney (Sookhe aam ki chutney)	298	2.43	69.17	0.7	3.74	61.86	437.9		tbsp	28		0.15	0.09	0.33		indian			INDB	in
 indb-asc385	Peanut chutney (Mungfali ki chutney)	258	11.8	9.87	19.06	5.73	2.76	475.3		tbsp	21		3.94	8.74	5.61		indian			INDB	in
@@ -366,7 +366,7 @@ indb-asc397	Jam tart	361	4.42	46.18	17.35	1.14	14.74	70.3		unit	36		10.84	4.35	0
 indb-asc398	Orange cream tart	197	2.58	27.43	8.72	0.64	10.08	36.9		unit	72		5.44	2.19	0.38		sweet			INDB	in
 indb-asc399	Pineapple tart	195	2.29	28.62	8.21	0.87	11.09	37.9		unit	77		5.09	2.05	0.35		sweet			INDB	in
 indb-asc400	Cheese and mushroom tart	246	5.51	21.43	15.28	1.18	3.16	212.4		unit	67		9.48	3.92	0.65		sweet			INDB	in
-indb-asc401	Cottage cheese pie	239	7.45	20.66	13.83	2.21	3.62	103.3		unit	34		7.19	3.46	2.14		indian			INDB	in
+indb-asc401	Cottage cheese pie	239	7.45	20.66	13.83	2.21	3.62	103.3		unit	340		7.19	3.46	2.14		indian			INDB	in
 indb-asc402	Minced meat pie	222	7.38	18.11	13.04	2.33	1.42	127.9		unit	354		6.42	3.52	2.1		indian			INDB	in
 indb-asc403	Apple cinnamon pie	259	3.35	33.68	12.21	1.77	11.95	60.1		slice	177		7.49	3.05	0.62		indian			INDB	in
 indb-asc404	Lemon meringue pie	224	3.88	35.11	8.16	0.44	21.17	85.1		slice	157		4.65	2.23	0.48		indian			INDB	in
@@ -374,19 +374,19 @@ indb-asc405	Chocolate meringue pie	215	4.98	28.8	9.17	0.37	15.03	80.8		slice	184
 indb-asc407	Cream puffs	221	4.7	16	15.48	0.38	5.94	98.8		unit	72		9.28	4.18	0.71		indian			INDB	in
 indb-asc408	Chocolate eclairs	239	4.24	26.22	13.5	0.33	17.34	85.9		unit	169		8.09	3.66	0.62		indian			INDB	in
 indb-asc409	Cheese balls	681	2.21	4.81	72.57	0.18	0.63	120.7		unit	59		11.06	15.23	43.06		indian			INDB	in
-indb-asc411	Minced meat patties	266	6.88	15.25	19.57	0.77	0.88	252.2		unit	13		3.64	4.81	9.93		indian			INDB	in
+indb-asc411	Minced meat patties	266	6.88	15.25	19.57	0.77	0.88	252.2		unit	130		3.64	4.81	9.93		indian			INDB	in
 indb-asc412	Cheese patties	324	7.38	22.23	22.67	1.24	3.93	295.2		unit	104		4.49	4.93	12.11		indian			INDB	in
 indb-asc413	Hot cheese souffle	177	9.18	5.41	13.23	0.12	2.91	287		bowl	297		7.32	3.86	0.75		sweet			INDB	in
 indb-asc414	Hot potato souffle	126	5.51	8.56	7.64	0.66	1.78	97.2		bowl	367		3.98	2.26	0.54		sweet			INDB	in
 indb-asc415	Hot fish souffle	143	11.23	3.69	9.24	0.1	1.68	110.9		bowl	367		4.84	2.6	0.79		sweet			INDB	in
 indb-asc416	Hot spinach souffle	104	5.43	4.19	7.24	0.99	1.64	104.7		bowl	397		3.74	2.11	0.57		sweet			INDB	in
 indb-asc417	Plain cream cake	354	6.18	47.18	16.17	0.71	27.74	174		unit	53		9.47	4.35	0.83		sweet			INDB	in
-indb-asc418	Apple cake (Seb ka cake)	29	4.94	39.48	12.87	1.22	23.52	137		unit	68		7.46	3.42	0.71		sweet			INDB	in
+indb-asc418	Apple cake (Seb ka cake)	290	4.94	39.48	12.87	1.22	23.52	137		unit	68		7.46	3.42	0.71		sweet			INDB	in
 indb-asc419	Marble cake	354	6.3	46.88	16.27	0.71	27.56	138.5		unit	54		9.53	4.39	0.83		sweet			INDB	in
 indb-asc420	Chocolate cake	336	6.01	45.14	15.18	0.64	27.58	241.9		unit	59		8.9	4.1	0.77		sweet			INDB	in
 indb-asc421	Orange cake	358	6.1	48.28	16.21	0.83	28.38	105.4		unit	52		9.49	4.36	0.84		sweet			INDB	in
 indb-asc422	Fruit Loaf	324	5.36	46.49	13.31	0.87	24.54	160.6		slice	56		7.83	3.56	0.69		indian			INDB	in
-indb-asc423	Banana cake (Kele ka cake)	39	5.77	40	23.31	1.14	23.04	117.8		slice	66		3.3	6.11	12.66		sweet			INDB	in
+indb-asc423	Banana cake (Kele ka cake)	390	5.77	40	23.31	1.14	23.04	117.8		slice	66		3.3	6.11	12.66		sweet			INDB	in
 indb-asc424	Chocolate chiffon cake	312	5.76	37.87	15.8	0.7	24.25	188.6		slice	73		3.33	3.69	7.75		sweet			INDB	in
 indb-asc425	Christmas cake	373	5.49	48.29	16.88	1.49	27.45	64.8		slice	104		8.84	5.45	1.14		sweet			INDB	in
 indb-asc426	Strawberry and vanilla cake with butter icing	371	3.89	44.25	20.39	0.79	32.43	107.3		slice	117		12.41	5.32	0.91		sweet			INDB	in
@@ -399,15 +399,15 @@ indb-asc433	Pineapple cake	196	5.01	23.51	9.34	0.76	16.16	37.5		slice	513		5.33	
 indb-asc439	Chocolate walnut cookies (Chocolate aur akhrot ke cookies)	425	6.56	47.1	23.62	1.54	22.58	280.4		unit	26		10.6	5.75	5.3		indian			INDB	in
 indb-asc440	Chocolate chip cookies	425	5.79	57.98	19.38	1.05	30.29	278.3		unit	22		11.78	5.16	0.87		indian			INDB	in
 indb-asc441	Sweet plain biscuit	381	5.86	50.29	17.67	1.07	21.77	132.6		unit	14		10.76	4.56	0.81		sweet			INDB	in
-indb-asc442	Chocolate biscuit	38	5.88	51.56	17.09	1.01	24.16	127		unit	15		10.4	4.44	0.78		sweet			INDB	in
+indb-asc442	Chocolate biscuit	380	5.88	51.56	17.09	1.01	24.16	127		unit	15		10.4	4.44	0.78		sweet			INDB	in
 indb-asc443	Coconut biscuit (Nariyal ke biscuit)	435	5.78	42.9	27.16	3.64	20.76	105.8		unit	19		17.42	4.76	0.87		sweet			INDB	in
 indb-asc444	Sweet and salty biscuit (Meethay aur namkeen biscuit)	408	6.15	45.09	22.39	1.68	7.22	414.7		unit	11		13.97	5.63	0.93		sweet			INDB	in
 indb-asc445	Peanut biscuit	401	8.45	46.72	20.41	2.48	21.26	202.3		unit	18		9.93	6.53	2.46		sweet			INDB	in
-indb-asc446	Pin wheel biscuit	405	5.4	54.56	18.66	1.16	23.25	131.7		unit	2		11.62	4.74	0.77		sweet			INDB	in
+indb-asc446	Pin wheel biscuit	405	5.4	54.56	18.66	1.16	23.25	131.7		unit	20		11.62	4.74	0.77		sweet			INDB	in
 indb-asc447	Saffron biscuit (Kesar biscuit)	459	6.05	59.7	22.01	1.9	22.42	5.7		unit	11		12.11	6.22	1.45		sweet			INDB	in
 indb-asc448	Masala biscuit	394	6.06	45.18	20.75	2.14	6.82	714.5		unit	16		12.22	5.37	1.16		sweet			INDB	in
 indb-asc449	Ice box cookies	374	5.7	56.09	14.44	1.28	26.69	449.1		unit	14		8.7	3.73	0.72		indian			INDB	in
-indb-asc450	Ginger bread man	365	6.61	60.26	11.01	1.6	29.12	478		unit	3		6.4	2.9	0.64		indian			INDB	in
+indb-asc450	Ginger bread man	365	6.61	60.26	11.01	1.6	29.12	478		unit	30		6.4	2.9	0.64		indian			INDB	in
 indb-asc451	Danish cookies	475	5.33	58	24.92	1.37	21.73	201.1		unit	13		15.6	6.27	1.02		indian			INDB	in
 indb-asc452	Short bread cookies	443	6.03	64.82	17.98	1.57	23.31	145		unit	18		11.18	4.49	0.8		indian			INDB	in
 indb-asc453	Coffee biscuit	417	6.9	46.55	23	1.59	21.69	112.5	1	unit	17		9.62	5.26	6.48		drink			INDB	in
@@ -417,38 +417,38 @@ indb-asc456	Soyabean muthias	839	2.46	3.7	90.45	1.47	0.17	78.2		unit	134		10.9	1
 indb-asc457	Soyabean tikki	698	3.53	4.39	74.02	2.2	0.35	88.7		unit	166		8.94	15.22	46.74		snack			INDB	in
 indb-asc458	Soyabean namak paras	838	2.65	4.65	89.83	1.41	0.22	72.1		serving	274		10.83	18.47	56.84		indian			INDB	in
 indb-asc459	Peanut burfi (Moongfali ki burfi)	551	9.31	48.14	36.84	4.09	43.08	6.8		unit	21		5.76	11.58	18.02		sweet			INDB	in
-indb-asc460	Spinach peanut namak paras (Palak moongfali namak paras)	74	1.65	6.62	78.51	0.81	0.28	73.2		serving	316		9.53	16.33	49.4		indian			INDB	in
-indb-asc461	Gram flour and semolina chilla/cheela/savory pancake (Besan suji chilla/cheela)	759	2.08	7.63	80.04	1.39	0.25	74.9		unit	15		9.62	16.41	50.66		indian			INDB	in
+indb-asc460	Spinach peanut namak paras (Palak moongfali namak paras)	740	1.65	6.62	78.51	0.81	0.28	73.2		serving	316		9.53	16.33	49.4		indian			INDB	in
+indb-asc461	Gram flour and semolina chilla/cheela/savory pancake (Besan suji chilla/cheela)	759	2.08	7.63	80.04	1.39	0.25	74.9		unit	150		9.62	16.41	50.66		indian			INDB	in
 indb-asc462	Rice moong dal cheela (Chawal aur moong dal ka cheela)	798	2.74	11.13	82.44	1.18	0.15	142.8		unit	146		9.92	16.89	52.19		indian			INDB	in
-indb-asc463	Split bengal gram sweet rice (Channa dal sweet rice)	19	4.15	41.07	0.64	2.23	19.41	8.4		serving	22		0.09	0.1	0.28		sweet			INDB	in
+indb-asc463	Split bengal gram sweet rice (Channa dal sweet rice)	190	4.15	41.07	0.64	2.23	19.41	8.4		serving	220		0.09	0.1	0.28		sweet			INDB	in
 indb-asc464	Sweet poori (Meethi poori)	783	2.12	14.26	79.63	1.54	7.15	2.6		unit	153		9.59	16.44	50.27		sweet			INDB	in
 indb-asc465	Wheat flour and moong dal burfi (Atta aur moong dal ki burfi)	441	9.84	60	18.41	6.02	31.12	5.2		unit	26		9.23	5.47	2.07		sweet			INDB	in
 indb-asc466	Spinach burfi (Palak burfi)	121	2.71	12.76	6.81	1.17	12.12	27.8		unit	87		4.19	1.41	0.3		sweet			INDB	in
 indb-asc467	Sweet split chickpea roti (Sweet channa dal roti/Puranpoli)	367	9.51	62.66	7.93	8.16	24.73	12.1		unit	53		3.9	1.87	1.11		sweet			INDB	in
 indb-asc468	Sprouted moong daliya	112	2.81	14.77	4.71	3.12	1.67	196.7		serving	316		0.55	0.93	2.81		indian			INDB	in
 indb-asc469	Sprouted moong poha	193	5.59	26.6	6.89	3.13	1.93	220.8		serving	191		1.24	2.55	2.83		indian			INDB	in
-indb-asc470	Pearl millet ladoo (Bajra ladoo)	32	9.61	50.98	8.06	6	27.44	12.3		unit	47		1.47	3.06	2.79		sweet			INDB	in
+indb-asc470	Pearl millet ladoo (Bajra ladoo)	320	9.61	50.98	8.06	6	27.44	12.3		unit	47		1.47	3.06	2.79		sweet			INDB	in
 indb-asc471	Paushtik ladoo	486	7.65	60.34	24.98	4.57	38.12	6.1		unit	35		13.25	7.02	2.44		sweet			INDB	in
 indb-asc472	Paushtik roti	149	7.17	26.59	1.51	5.74	2.03	171		unit	43		0.23	0.22	0.75		indian			INDB	in
-indb-asc473	Semolina carrot vada (Suji gajar vada)	7	1.56	6.52	74.07	1.07	1.21	73.2		unit	163		9.07	15.21	46.73		snack			INDB	in
-indb-asc474	Dhokla	216	13.45	30.68	5.28	4.95	4.78	376		unit	4		1.34	1.14	2.18		indian			INDB	in
+indb-asc473	Semolina carrot vada (Suji gajar vada)	700	1.56	6.52	74.07	1.07	1.21	73.2		unit	163		9.07	15.21	46.73		snack			INDB	in
+indb-asc474	Dhokla	216	13.45	30.68	5.28	4.95	4.78	376		unit	40		1.34	1.14	2.18		indian			INDB	in
 indb-bfp007	Kashmiri tea (Kehwa)	25	0.17	5.23	0.51	0.16	5.14	0.3	1	cup	257		0.04	0.33	0.11		drink			INDB	in
 indb-bfp008	Steeped hot coffee	16	0.39	3.01	0.33		2.96	2.8	1	cup	202		0.2	0.09	0.01		drink			INDB	in
-indb-bfp011	Hot chocolate	9	3.43	9.02	4.61		8.86	36		cup	19		2.78	1.27	0.15		indian			INDB	in
+indb-bfp011	Hot chocolate	90	3.43	9.02	4.61		8.86	36		cup	190		2.78	1.27	0.15		indian			INDB	in
 indb-bfp013	Cold coffee (with cream)	83	1.93	11.98	3.29		11.91	15.4	1	glass	251		2.02	0.89	0.1		drink			INDB	in
-indb-bfp015	Banana milkshake with ice cream (Kele ka milkshake ice cream ke saath)	76	2.01	11.15	2.77	0.27	9.94	16.6	1	glass	34		1.68	0.74	0.1		drink			INDB	in
+indb-bfp015	Banana milkshake with ice cream (Kele ka milkshake ice cream ke saath)	76	2.01	11.15	2.77	0.27	9.94	16.6	1	glass	340		1.68	0.74	0.1		drink			INDB	in
 indb-bfp019	Flavoured milkshake	67	2.06	8.65	2.83		8.61	16.3	1	glass	285		1.71	0.77	0.09		drink			INDB	in
-indb-bfp024	Jal jeera	3	0.44	6.7	0.26	0.95	5.71	215.6		unit	14		0.02	0.11	0.08		indian			INDB	in
+indb-bfp024	Jal jeera	30	0.44	6.7	0.26	0.95	5.71	215.6		unit	140		0.02	0.11	0.08		indian			INDB	in
 indb-bfp026	Gingo	48	0.14	12.42	0.06	0.17	12.08	21.5		glass	291		0.01	0	0.03		indian			INDB	in
-indb-bfp027	Mintade	4	0.03	10.59	0.02	0.03	10.47	26.7		glass	57		0.01	0	0.01		indian			INDB	in
-indb-bfp029	Canjee	7	0.24	0.44	0.42	0.36	0.21	43		glass	17		0.03	0.21	0.1		indian			INDB	in
+indb-bfp027	Mintade	40	0.03	10.59	0.02	0.03	10.47	26.7		glass	570		0.01	0	0.01		indian			INDB	in
+indb-bfp029	Canjee	7	0.24	0.44	0.42	0.36	0.21	43		glass	170		0.03	0.21	0.1		indian			INDB	in
 indb-bfp030	Cauliflower canjee (Phoolgobhi ki canjee)	7	0.39	0.35	0.42	0.49	0.09	41.4		glass	179		0.03	0.2	0.11		indian			INDB	in
 indb-bfp031	Potato canjee (Aloo canjee)	16	0.44	2.69	0.39	0.43	0.1	36		glass	195		0.03	0.18	0.1		indian			INDB	in
 indb-bfp036	Vermicelli porridge (Semiya/Seviyan porridge)	78	2.5	10.56	2.98	0.48	7.04	65.3		bowl	397		1.79	0.8	0.1		indian			INDB	in
 indb-bfp039	Semolina upma (Suji/Rava upma)	148	3.3	16.31	7.49	3.24	1.31	101.6		bowl	106		0.91	1.53	4.65		indian			INDB	in
 indb-bfp040	Vermicelli upma (Semiya/Seviyan upma)	149	3.11	16.88	7.45	3.21	1.4	101.8		bowl	106		0.91	1.53	4.62		indian			INDB	in
 indb-bfp041	Rice upma	151	2.63	17.96	7.46	2.12	1.13	101.7		bowl	106		0.92	1.54	4.63		indian			INDB	in
-indb-bfp042	Bread upma	13	2.8	12.6	7.75	1.96	1.56	176.4		bowl	106		0.9	1.52	4.59		indian			INDB	in
+indb-bfp042	Bread upma	130	2.8	12.6	7.75	1.96	1.56	176.4		bowl	106		0.9	1.52	4.59		indian			INDB	in
 indb-bfp043	Vegetable upma	146	4.73	16.46	6.63	4.19	1.39	347		serving	236		0.93	1.87	3.43		indian			INDB	in
 indb-bfp044	Poha	295	6.09	35.05	14.14	3.72	0.87	377.1		bowl	55		2.04	4.12	7.34		indian			INDB	in
 indb-bfp045	Vegetable poha	181	4.89	21.52	8.07	3.76	1.4	418		bowl	98		1.17	2.32	4.18		indian			INDB	in
@@ -460,20 +460,20 @@ indb-bfp055	Puffy omelette/omlet	188	8.82	0.08	16.84		0.08	340.5		unit	76		8.8	5
 indb-bfp056	Orange omelette/omlet	195	8.93	1.68	16.84		1.68	340.9		unit	76		8.8	5.04	1.13		indian			INDB	in
 indb-bfp057	Cheese and mushroom omelette/omlet	206	9.69	1.68	17.82	0.93	1.07	400.3		unit	128		10.08	5.05	1.01		indian			INDB	in
 indb-bfp058	Spanish omelette/omlet	157	8.25	5.1	11.44	2.54	1.03	233.9		unit	152		6.2	3.32	0.73		indian			INDB	in
-indb-bfp059	Mixed stock	25	2.06	0.33	1.71	0.15	0.2	9.5		cup	91		0.5	0.74	0.35		indian			INDB	in
-indb-bfp060	Meat stock	24	2.1		1.78			8.6		cup	87		0.52	0.78	0.36		indian			INDB	in
+indb-bfp059	Mixed stock	25	2.06	0.33	1.71	0.15	0.2	9.5		cup	910		0.5	0.74	0.35		indian			INDB	in
+indb-bfp060	Meat stock	24	2.1		1.78			8.6		cup	870		0.52	0.78	0.36		indian			INDB	in
 indb-bfp062	White stock	7	0.07	0.4	0.56	0.17	0.24	1.6		cup	765		0.34	0.14	0.03		indian			INDB	in
-indb-bfp065	Meat consomme (with mutton)	3	14.86	0.51	13.68	0.71	0.24	12665.5		bowl	62		0.01	0	0.01		indian			INDB	in
-indb-bfp066	Consomme au julienne	28	12.49	1.49	10.66	1.38	0.83	10208.5		bowl	77		0.11	0.11	0.1		indian			INDB	in
-indb-bfp067	Consomme au vermicelli	3	15.23	1.3	12.98	0.81	0.27	12524.6		bowl	627		0.11	0.13	0.06		indian			INDB	in
-indb-bfp072	Green pea soup (Matar ka soup)	4	11.06	3.63	12.9	2.49	0.87	10958.1		bowl	556		0.89	0.53	0.14		indian			INDB	in
+indb-bfp065	Meat consomme (with mutton)	30	14.86	0.51	13.68	0.71	0.24	12665.5		bowl	620		0.01	0	0.01		indian			INDB	in
+indb-bfp066	Consomme au julienne	28	12.49	1.49	10.66	1.38	0.83	10208.5		bowl	770		0.11	0.11	0.1		indian			INDB	in
+indb-bfp067	Consomme au vermicelli	30	15.23	1.3	12.98	0.81	0.27	12524.6		bowl	627		0.11	0.13	0.06		indian			INDB	in
+indb-bfp072	Green pea soup (Matar ka soup)	40	11.06	3.63	12.9	2.49	0.87	10958.1		bowl	556		0.89	0.53	0.14		indian			INDB	in
 indb-bfp073	Spinach soup (Palak ka soup)	33	10.54	3.03	14.26	1.98	0.29	12088.2		bowl	503		1.08	0.43	0.12		indian			INDB	in
 indb-bfp074	Mixed vegetable soup	36	8.22	2.95	11.66	1.64	1.64	9202.3		bowl	441		1.34	0.56	0.12		indian			INDB	in
 indb-bfp075	Cheese soup	41	12.39	1.87	17.07	1.8	0.84	13695.3		bowl	445		1.91	0.81	0.13		indian			INDB	in
 indb-bfp076	Mulligatawny soup	54	11.26	8.24	13.28	2.6	1.26	11602.5		bowl	349		0.78	0.32	0.12		indian			INDB	in
-indb-bfp079	Cream of carrot soup	6	8.27	5.69	12.35	1.98	1.77	8694.8		bowl	466		2.1	0.87	0.18		indian			INDB	in
+indb-bfp079	Cream of carrot soup	60	8.27	5.69	12.35	1.98	1.77	8694.8		bowl	466		2.1	0.87	0.18		indian			INDB	in
 indb-bfp080	Cream of broccoli soup	56	8.97	3.72	12.75	1.89	1.59	8792.4		bowl	461		2.28	0.95	0.18		indian			INDB	in
-indb-bfp082	Cream of potato soup	6	8.1	6.14	12.05	1.51	1.24	8504		bowl	476		2.04	0.85	0.15		indian			INDB	in
+indb-bfp082	Cream of potato soup	60	8.1	6.14	12.05	1.51	1.24	8504		bowl	476		2.04	0.85	0.15		indian			INDB	in
 indb-bfp087	Almond soup (Badam ka soup)	79	10.13	3.68	13.8	0.91	1.94	8376.9		bowl	477		2.58	2.37	0.62		indian			INDB	in
 indb-bfp088	Cold cucumber cream soup	12	0.34	1.76	0.34	0.73	0.51	207.9		bowl	383		0.19	0.07	0.05		indian			INDB	in
 indb-bfp089	Cold tomato soup	17	0.11	0.59	1.56	0.16	0.22	287.1		bowl	275		0.96	0.39	0.08		indian			INDB	in
@@ -488,7 +488,7 @@ indb-bfp117	Peas poori (Matar ki poori)	593	3.04	14.92	57.69	2.25	0.48	47.8		uni
 indb-bfp118	Peas kachori (Matar kachori)	585	3.21	13.25	57.51	2.03	0.5	55.5		unit	108		6.91	11.82	36.37		snack			INDB	in
 indb-bfp122	Pizza	147	6.85	9.94	8.72	1.71	1.38	225		slice	297		3.25	2.71	2.33		snack			INDB	in
 indb-bfp124	Bacon and mushroom pancake	158	6.82	8.47	10.6	1.59	1.23	344.2		unit	122		5.52	3.33	0.87		indian			INDB	in
-indb-bfp125	Cheese and tomato pancake	147	5.15	10.66	9.28	1.06	3.48	281.6		unit	11		5.63	2.47	0.43		indian			INDB	in
+indb-bfp125	Cheese and tomato pancake	147	5.15	10.66	9.28	1.06	3.48	281.6		unit	110		5.63	2.47	0.43		indian			INDB	in
 indb-bfp127	Minced meat pancake (with chicken)	116	12.01	8.18	10.48	0.7	1.29	4942.2		unit	134		2.32	1.23	0.31		indian			INDB	in
 indb-bfp132	Eggplant/Brinjal rice (Vangi bhat)	185	5.28	31.74	3.67	4.44	4.36	59.1		serving	291		0.55	1.42	1.41		indian			INDB	in
 indb-bfp133	Kashmiri 'tahar'	98	1.95	19.11	1.37	0.98	0.17	61.3		serving	326		0.76	0.35	0.12		indian			INDB	in
@@ -508,7 +508,7 @@ indb-bfp152	Uttapam	256	6.18	36.28	9.03	4.4	1.5	228.7		unit	68		3.23	2.01	3.18		
 indb-bfp153	Appam	268	3.12	13.28	22.63	6.19	4.16	26.6		unit	153		15.31	1.35	0.38		indian			INDB	in
 indb-bfp154	Beans and macaroni	136	4.58	14.24	7.01	2.05	1.68	182.8		serving	254		4.25	1.77	0.42		indian			INDB	in
 indb-bfp155	Spaghetti bolognese	97	9.35	10.04	9.51	1.08	1.41	5358.6		serving	374		1.97	1.29	0.93		indian			INDB	in
-indb-bfp157	Meat and macaroni casserole	162	9.15	16.12	10.17	1.19	1	2512		unit	4		0.98	0.93	2.31		indian			INDB	in
+indb-bfp157	Meat and macaroni casserole	162	9.15	16.12	10.17	1.19	1	2512		unit	400		0.98	0.93	2.31		indian			INDB	in
 indb-bfp158	Spaghetti with meat balls and tomato sauce	158	5.61	10.46	10.64	1.11	1.87	189.1		serving	556		2.42	2.65	4.84		indian			INDB	in
 indb-bfp159	Spaghetti with paneer balls and tomato sauce	159	3.95	12.72	10.44	1.25	3.03	199.6		serving	496		2.18	2.25	5.34		indian			INDB	in
 indb-bfp161	Lasagne with meat sauce	63	2.9	5.38	3.43	0.47	1.04	37.1					1.5	1.42	0.23		indian			INDB	in
@@ -518,7 +518,7 @@ indb-bfp170	Sour lentils (Khatti dal)	35	2.22	6.04	0.12	1.22	1.25	115.6		bowl	36
 indb-bfp171	Urad special dehusked	69	3.14	8.86	2.17	2.5	1.32	109.6		bowl	266		1.16	0.52	0.23		indian			INDB	in
 indb-bfp172	Arhar with spinach (Arhar dal aur palak)	53	2.05	4.77	2.76	1.3	0.23	110		bowl	403		1.5	0.7	0.24		indian			INDB	in
 indb-bfp174	Moong dal with vadi	24	0.4	1	2.05	0.39	0.45	112.4		bowl	362		1.15	0.52	0.16		indian			INDB	in
-indb-bfp176	Rasam with tamarind (Puli rasam/ Chintapandu rasam/ Charu/Saaru)	27	1.13	3.37	0.88	1.6	0.83	104.1		bowl	39		0.11	0.21	0.45		indian			INDB	in
+indb-bfp176	Rasam with tamarind (Puli rasam/ Chintapandu rasam/ Charu/Saaru)	27	1.13	3.37	0.88	1.6	0.83	104.1		bowl	390		0.11	0.21	0.45		indian			INDB	in
 indb-bfp177	Rasam with lemon (Nimmakaya rasam/Nimmakaya charu/Elumichai rasam/Nimbe hannina saaru)	24	1.11	2.85	0.87	1.54	0.44	102.8		bowl	394		0.11	0.21	0.45		indian			INDB	in
 indb-bfp178	Green gram whole with baghar (Sabut moong dal with tadka)	63	3.23	6.8	2.48	3.02	0.15	181.7		bowl	226		1.35	0.62	0.23		indian			INDB	in
 indb-bfp179	Urad sabut special	79	2.33	5.03	5.46	2.15	0.86	60.1		bowl	442		3.17	1.4	0.37		indian			INDB	in
@@ -527,7 +527,7 @@ indb-bfp187	Besan gatte curry	189	7.75	16.26	10.72	3.25	4.5	356.3		bowl	256		2.2
 indb-bfp190	Dry masala chops	135	9.08	3.3	9.54	0.86	2.27	83.5		unit	148		0.82	0.87	2.21		indian			INDB	in
 indb-bfp194	Mutton korma	116	7.09	2.53	8.54	0.78	1.64	56.9		bowl	366		1.17	0.97	1.81		indian			INDB	in
 indb-bfp196	Shahi keema kofta curry	418	4.14	1.73	43.83	0.91	0.78	104.5		bowl	617		6.17	9.5	26.15		indian			INDB	in
-indb-bfp197	Minced meat ball curry	11	6.82	2.86	7.85	1.49	1.27	170.1		bowl	373		2.45	2.45	2.35		indian			INDB	in
+indb-bfp197	Minced meat ball curry	110	6.82	2.86	7.85	1.49	1.27	170.1		bowl	373		2.45	2.45	2.35		indian			INDB	in
 indb-bfp198	Boti kebab	133	9.22	3.06	9.27	0.76	2.09	78.1		unit	55		0.6	0.71	1.93		snack			INDB	in
 indb-bfp199	Mutton seekh kebab	134	11.25	3.11	8.43	1.88	1.4	102.2		unit	45		0.11	0.43	0.26		snack			INDB	in
 indb-bfp201	Indian lamb and egg curry (Nargisi kofta)	336	3.84	2.07	34.7	0.6	0.75	57.4		unit	391		5.01	7.56	20.49		indian			INDB	in
@@ -538,29 +538,29 @@ indb-bfp206	Soya chunks and peas (Nutrinugget matar)	83	3.03	5.82	5.11	2.86	1.64
 indb-bfp207	Vegetable yakhni	406	1.18	1.94	43.8	0.61	1.44	38.1		bowl	574		5.53	9.57	26.82		indian			INDB	in
 indb-bfp208	Spinach mushroom (Palak mushroom)	48	1.94	2.95	2.96	2.27	1	71		bowl	295		0.99	0.61	1.13		indian			INDB	in
 indb-bfp210	Vegetarian nargisi kofta curry	332	2.29	6.58	32.94	0.86	1.65	73.6		unit	399		4.68	6.86	19.93		indian			INDB	in
-indb-bfp212	Roast chicken	2	20.49	0.1	13.06	0.03	0.05	71.7		unit	133		3.7	2.11	0.51		indian			INDB	in
+indb-bfp212	Roast chicken	200	20.49	0.1	13.06	0.03	0.05	71.7		unit	133		3.7	2.11	0.51		indian			INDB	in
 indb-bfp214	Shahi chicken masala	164	9.82	4.07	12.02	0.96	2.86	142.6		bowl	349		2.89	2.39	3.92		indian			INDB	in
 indb-bfp216	Tomato chicken	112	10.57	2.13	6.71	1.42	0.93	104.8		bowl	176		0.69	1.03	1.71		indian			INDB	in
 indb-bfp217	Creamy chicken	153	13.52	3.13	9.57	0.69	2.11	97.1		bowl	217		1.91	1.58	2.05		indian			INDB	in
-indb-bfp218	Broccoli chicken ala king	12	7.97	5.34	7.57	1.92	2.49	104		bowl	236		3.65	1.63	0.37		indian			INDB	in
+indb-bfp218	Broccoli chicken ala king	120	7.97	5.34	7.57	1.92	2.49	104		bowl	236		3.65	1.63	0.37		indian			INDB	in
 indb-bfp220	Ginger chicken	129	8.24	5.6	8.24	1.21	1.95	365.9		bowl	384		0.93	1.4	3.52		indian			INDB	in
 indb-bfp221	Chicken sweet and sour	445	6.92	2.67	47.59	0.58	0.89	1809.9		bowl	562		5.58	9.34	27.69		sweet			INDB	in
 indb-bfp222	Chicken korma	148	9.83	5.43	9.67	1.82	3.32	119.2		bowl	347		1.86	1.83	3.11		indian			INDB	in
-indb-bfp223	Bengal fish curry (Bengali machli curry)	109	7.26	4.42	7.03	1.93	2.39	76.4		bowl	31		1.57	3.34	1.45		indian			INDB	in
+indb-bfp223	Bengal fish curry (Bengali machli curry)	109	7.26	4.42	7.03	1.93	2.39	76.4		bowl	310		1.57	3.34	1.45		indian			INDB	in
 indb-bfp226	Fish finger	543	5.66	4.47	55.82	0.34	0.17	103.5		unit	444		7.27	11.53	34.55		indian			INDB	in
 indb-bfp229	Fish in coconut milk (Nariyal ke doodh ke saath machli)	86	8.66	2.73	4.43	1.52	1.55	73.9		serving	326		2.12	0.49	1.04		indian			INDB	in
-indb-bfp230	Prawn curry (with coconut) (Jhinga curry)	11	8.54	3.1	6.93	1.56	2.03	375.9		bowl	286		2.47	1.04	2.38		indian			INDB	in
+indb-bfp230	Prawn curry (with coconut) (Jhinga curry)	110	8.54	3.1	6.93	1.56	2.03	375.9		bowl	286		2.47	1.04	2.38		indian			INDB	in
 indb-bfp231	Baked stuffed fish	122	16.14	2.12	5.43	0.38	0.35	74.4		unit	608		2.89	1.14	0.81		indian			INDB	in
 indb-bfp232	Fish pie	121	9.25	7.74	5.77	0.76	1.13	101.8		unit	306		3.35	1.36	0.55		indian			INDB	in
 indb-bfp233	Crispy baked fish	138	10.95	9.59	6.41	1.21	1.53	192.4		serving	283		3.55	1.44	0.58		indian			INDB	in
-indb-bfp234	Fish souffle	14	10.51	5.14	8.55	0.19	2.09	92.5		serving	295		4.63	2.33	0.71		sweet			INDB	in
-indb-bfp239	Potato curry (Aloo ki sabzi)	9	1.52	10.42	4.47	2.42	1.58	78.4		bowl	202		0.55	0.96	2.68		indian			INDB	in
+indb-bfp234	Fish souffle	140	10.51	5.14	8.55	0.19	2.09	92.5		serving	295		4.63	2.33	0.71		sweet			INDB	in
+indb-bfp239	Potato curry (Aloo ki sabzi)	90	1.52	10.42	4.47	2.42	1.58	78.4		bowl	202		0.55	0.96	2.68		indian			INDB	in
 indb-bfp240	Egg curry (Anda curry)	118	5.38	4.03	8.81	2.09	1.9	142.1		bowl	152		1.68	2.42	3.87		indian			INDB	in
 indb-bfp241	Vegetable curry with coconut	83	2.77	7.19	4.66	3.35	1.41	43.4		bowl	372		1.81	0.66	1.49		indian			INDB	in
-indb-bfp242	Curd with potatoes (Dahi aloo)	6	1.56	7.15	2.72	1.19	1.82	52		bowl	379		0.54	0.58	1.43		indian			INDB	in
-indb-bfp246	Potato kofta curry (Aloo kofta curry)	455	0.56	2.78	49.08	0.56	0.63	30.1		bowl	102		6.07	10.16	30.8		indian			INDB	in
-indb-bfp249	Yam kofta curry (Zimikand/Suran kofta curry)	323	0.71	3.75	33.84	1.04	0.63	42.2		bowl	75		4.28	6.97	21.15		indian			INDB	in
-indb-bfp250	Jackfruit kofta curry (Kathal ka kofta curry)	321	0.8	3.17	33.83	0.96	2.4	40		bowl	75		4.28	6.98	21.15		indian			INDB	in
+indb-bfp242	Curd with potatoes (Dahi aloo)	60	1.56	7.15	2.72	1.19	1.82	52		bowl	379		0.54	0.58	1.43		indian			INDB	in
+indb-bfp246	Potato kofta curry (Aloo kofta curry)	455	0.56	2.78	49.08	0.56	0.63	30.1		bowl	1020		6.07	10.16	30.8		indian			INDB	in
+indb-bfp249	Yam kofta curry (Zimikand/Suran kofta curry)	323	0.71	3.75	33.84	1.04	0.63	42.2		bowl	750		4.28	6.97	21.15		indian			INDB	in
+indb-bfp250	Jackfruit kofta curry (Kathal ka kofta curry)	321	0.8	3.17	33.83	0.96	2.4	40		bowl	750		4.28	6.98	21.15		indian			INDB	in
 indb-bfp257	Spinach and potato (Palak aloo)	57	1.63	5.91	2.82	2.04	0.93	62.5		bowl	335		0.39	0.53	1.71		indian			INDB	in
 indb-bfp258	Mooli bhujia	91	1.69	4.74	7.25	2.36	1.07	89.7		bowl	198		0.9	4.08	1.64		indian			INDB	in
 indb-bfp259	Bathua bhujia	91	2.26	3.63	7.29	3.8	1.08	82		bowl	198		0.91	4.07	1.67		indian			INDB	in
@@ -578,34 +578,34 @@ indb-bfp275	Yam fried (Zimikand/Suran fried)	492	0.79	5.47	51.79	1.44	0.8	37.1		
 indb-bfp276	Cauliflower, pea and potato bhujia (Phoolgobhi, matar aur aloo bhujia)	96	2.75	8.23	5.54	3.26	1.47	86.3		bowl	191		0.7	1.1	3.45		indian			INDB	in
 indb-bfp277	Vegetable jalfrezi	68	1.4	5.43	4.38	2.97	1.79	79.5		bowl	101		0.56	0.87	2.72		indian			INDB	in
 indb-bfp278	Vegetables stir fry	31	1.04	3.19	1.47	1.37	0.86	55		bowl	389		0.19	0.3	0.89		indian			INDB	in
-indb-bfp279	Broccoli delight	41	2.49	2.34	2.48	2.83	1.08	59.3		bowl	2		0.34	1.24	0.64		indian			INDB	in
+indb-bfp279	Broccoli delight	41	2.49	2.34	2.48	2.83	1.08	59.3		bowl	200		0.34	1.24	0.64		indian			INDB	in
 indb-bfp280	Dhansak (vegetarian)	83	3.32	7.28	4.18	4.17	0.91	34.2		bowl	241		0.94	0.76	2.05		indian			INDB	in
 indb-bfp282	Cauliflower basket	91	5.21	3.97	5.88	2.4	1.47	194.2		serving	241		3.28	1.62	0.42		indian			INDB	in
 indb-bfp284	Stuffed bottle gourd (Stuffed ghiya/lauki)	93	5.84	4.36	5.8	1.18	1.52	107		serving	355		3.08	1.84	0.32		indian			INDB	in
 indb-bfp286	Ducheese potato	141	3.6	10.94	9.01	1.29	0.29	103.8		unit	43		5.12	2.47	0.55		indian			INDB	in
 indb-bfp287	Roast potatoes	87	1.53	14.52	2.35	1.71	0.33	90.7		unit	77		1.39	0.56	0.2		indian			INDB	in
-indb-bfp288	Stuffed baked potatoes	1	3.82	11.03	4.39	1.31	0.4	92.1		unit	104		2.2	1.31	0.39		indian			INDB	in
+indb-bfp288	Stuffed baked potatoes	100	3.82	11.03	4.39	1.31	0.4	92.1		unit	104		2.2	1.31	0.39		indian			INDB	in
 indb-bfp289	Potato nests	112	5.71	11.05	4.77	2.49	1.41	182.1		unit	191		2.76	1.3	0.29		indian			INDB	in
-indb-bfp290	Parsley potato	12	1.49	13.81	6.28	1.59	0.34	4.6		bowl	108		3.88	1.55	0.33		indian			INDB	in
-indb-bfp291	Creamed spinach and mushroom	42	2.28	3.17	44.14	1.02	1.17	90.2		bowl	595		6.82	9.2	26.17		indian			INDB	in
+indb-bfp290	Parsley potato	120	1.49	13.81	6.28	1.59	0.34	4.6		bowl	108		3.88	1.55	0.33		indian			INDB	in
+indb-bfp291	Creamed spinach and mushroom	420	2.28	3.17	44.14	1.02	1.17	90.2		bowl	595		6.82	9.2	26.17		indian			INDB	in
 indb-bfp292	Fricassee of Mushroom	107	3.65	8.13	6.63	1.23	2.51	119		serving	281		4	1.68	0.3		indian			INDB	in
 indb-bfp293	Cauliflower au gratin	146	4.45	9.13	10.2	1.44	3.01	165		bowl	336		6.19	2.59	0.41		indian			INDB	in
 indb-bfp294	Vegetable and cheese pie	127	4.03	8.76	8.28	1.91	2.69	118		serving	485		5.11	2.14	0.37		indian			INDB	in
-indb-bfp296	Spinach souffle	15	7.36	6.27	10.52	1.44	0.89	244.1		bowl	2		5.75	2.99	0.74		sweet			INDB	in
+indb-bfp296	Spinach souffle	150	7.36	6.27	10.52	1.44	0.89	244.1		bowl	200		5.75	2.99	0.74		sweet			INDB	in
 indb-bfp299	Beetroot and egg salad (Chukandar aur ande ka salad)	85	3.36	3.4	6.45	0.55	1.97	110.1		bowl	222		0.68	0.79	0.28		indian			INDB	in
 indb-bfp300	Sour cream potato salad	122	2.89	9.05	8.13	1.21	0.84	102.7		bowl	227		0.74	3.42	1.55		indian			INDB	in
-indb-bfp301	Tossed green salad	5	1.33	3.82	3.24	1.33	1.9	65.1		bowl	218		0.08	0.04	0.15		indian			INDB	in
-indb-bfp302	Spring basket salad	16	3.36	11.61	11.3	3.09	1.46	26		unit	21		0.93	6.63	3.09		indian			INDB	in
+indb-bfp301	Tossed green salad	50	1.33	3.82	3.24	1.33	1.9	65.1		bowl	218		0.08	0.04	0.15		indian			INDB	in
+indb-bfp302	Spring basket salad	160	3.36	11.61	11.3	3.09	1.46	26		unit	210		0.93	6.63	3.09		indian			INDB	in
 indb-bfp303	Cucumber and yogurt salad (Kheere aur dahi ka salad)	36	2.09	4.72	0.93	1.66	2.28	141.7		unit	115		0.55	0.22	0.09		indian			INDB	in
 indb-bfp305	Chicken and tomato towers	101	6.9	2.36	6.99	1.14	1.21	76		unit	264		0.6	2.89	1.33		indian			INDB	in
 indb-bfp306	Jellied sunshine fruit salad	49	5.85	4.21	0.85	1.8	2.86	74.2		serving	249		0.11	0.13	0.56		indian			INDB	in
-indb-bfp307	Tomato aspic	5	6.87	5.02	0.26	1.58	3.21	98.2		serving	213		0.07	0.03	0.14		indian			INDB	in
+indb-bfp307	Tomato aspic	50	6.87	5.02	0.26	1.58	3.21	98.2		serving	213		0.07	0.03	0.14		indian			INDB	in
 indb-bfp308	Frozen frosty fruit salad (Phalon ka salaad)	104	1.68	15.61	4.17	0.26	14.38	13.2		slice	233		2.5	1.14	0.21		indian			INDB	in
 indb-bfp310	French dressing	734	0.32	3.68	79.65	0.22	3.01	261.1		cup	201		11.39	58.15	6.58		indian			INDB	in
 indb-bfp312	Mayonnaise without eggs	329	2.13	3.98	33.84	0.04	3.68	193.6		cup	387		6.12	23.43	2.66		indian			INDB	in
 indb-bfp313	Curd dressing	79	5.59	8.03	2.9	0.22	7.57	204.6		cup	209		1.84	0.76	0.11		indian			INDB	in
 indb-bfp316	Carrot raita (Gajar ka raita)	65	4.14	7.19	2.19	1.69	5.99	274.5		bowl	158		1.25	0.54	0.18		indian			INDB	in
-indb-bfp318	Pumpkin raita (Kaddu ka raita)	56	3.74	6.02	1.88	1.04	5.48	129.1		bowl	17		1.14	0.5	0.1		indian			INDB	in
+indb-bfp318	Pumpkin raita (Kaddu ka raita)	56	3.74	6.02	1.88	1.04	5.48	129.1		bowl	170		1.14	0.5	0.1		indian			INDB	in
 indb-bfp320	Mint and peanut raita (Pudinay aur moongfali ka raita)	112	7.05	7.31	6.19	1.79	6.17	223		bowl	133		2.13	2.35	1.32		indian			INDB	in
 indb-bfp321	Spinach raita (Palak ka raita)	53	3.95	5.06	1.86	1.39	3.97	126.6		bowl	203		1.03	0.44	0.21		indian			INDB	in
 indb-bfp322	Bathua raita	54	4.13	5.31	1.76	2.19	4.11	110.9		bowl	203		1	0.42	0.18		indian			INDB	in
@@ -622,23 +622,23 @@ indb-bfp346	Vanilla ice cream without egg	229	2.69	14.21	18.15		13.45	24		unit	1
 indb-bfp347	Vanilla ice cream with egg	215	4.16	11.71	17.02		11.69	37.7		unit	181		10.24	5.02	0.61		sweet			INDB	in
 indb-bfp348	Strawberry ice cream	216	4.15	12.26	16.96		11.6	37.6		unit	182		10.19	5	0.61		sweet			INDB	in
 indb-bfp350	Chocochip ice cream	241	4.23	16.75	17.93		16.08	34.8		unit	199		10.77	5.35	0.64		sweet			INDB	in
-indb-bfp351	Choconut ice cream	274	5.04	23.13	18.49	0.51	21.02	29.8		unit	24		9.21	6.89	1.27		sweet			INDB	in
+indb-bfp351	Choconut ice cream	274	5.04	23.13	18.49	0.51	21.02	29.8		unit	240		9.21	6.89	1.27		sweet			INDB	in
 indb-bfp352	Pear chocholate sunday	183	2.08	15.02	13.11	0.07	14.41	16.3		unit	244		7.99	3.88	0.44		indian			INDB	in
 indb-bfp353	Chocolate sauce	263	1.91	43.21	10.39		42.06	2.8		tbsp	17		6.49	2.81	0.34		indian			INDB	in
 indb-bfp354	Coffee ice cream	151	3.15	14.09	9.43		13.35	42.1	1	unit	166		5.19	2.31	0.37		drink			INDB	in
-indb-bfp355	Coffee pear alaska	204	2.88	19.36	13.22	0.15	16.88	51.1	1	serving	25		8.02	3.93	0.45		drink			INDB	in
+indb-bfp355	Coffee pear alaska	204	2.88	19.36	13.22	0.15	16.88	51.1	1	serving	250		8.02	3.93	0.45		drink			INDB	in
 indb-bfp356	Crunchy butterscotch	277	3.11	19.92	20.99	0.47	17.73	22.2		cup	187		12.61	6.11	0.96		indian			INDB	in
 indb-bfp358	Peach melba ice cream	201	2.06	16.31	14.51	0.06	13.35	17.9		unit	229		8.89	4.28	0.47		sweet			INDB	in
 indb-bfp359	Vanilla ice cream with apples in hot cherry sauce	196	1.73	22.75	11.45	0.26	14.19	31.5		serving	251		7.11	3.28	0.36		sweet			INDB	in
 indb-bfp361	Grape and orange whip	57	1.41	6.72	2.62	0.97	5.66	14.4		unit	121		1.6	0.74	0.12		indian			INDB	in
 indb-bfp362	Honey banana cream	125	2.78	13.64	6.68	0.7	10.51	15.7		unit	331		4.12	1.89	0.23		indian			INDB	in
-indb-bfp363	Raspberry bavarian cream	15	3.34	17.82	7.88	2.19	15.3	24.6		serving	237		4.8	2.24	0.34		indian			INDB	in
+indb-bfp363	Raspberry bavarian cream	150	3.34	17.82	7.88	2.19	15.3	24.6		serving	237		4.8	2.24	0.34		indian			INDB	in
 indb-bfp364	Fruit delight	107	2.09	9.11	7.09	0.09	9.03	17.3		serving	342		4.38	2.01	0.21		indian			INDB	in
 indb-bfp365	Creamy chocolate mousse	231	6.85	9.53	18.16		8.99	48.6		serving	203		10.65	5.51	0.73		sweet			INDB	in
-indb-bfp366	Cold lemon souffle	17	5.89	15.62	9.78		13.88	46.4		serving	242		5.63	2.81	0.51		sweet			INDB	in
+indb-bfp366	Cold lemon souffle	170	5.89	15.62	9.78		13.88	46.4		serving	242		5.63	2.81	0.51		sweet			INDB	in
 indb-bfp367	Cold orange souffle	173	5.94	16.27	9.82	0.11	14.42	46.5		serving	241		5.65	2.82	0.5		sweet			INDB	in
 indb-bfp368	Cold pineapple souffle	181	6.23	16.85	10.39		14.99	49.4		serving	228		5.98	2.99	0.53		sweet			INDB	in
-indb-bfp369	Cold vanilla souffle	18	6.22	16.29	10.32		14.49	49.1		serving	236		5.95	2.96	0.52		sweet			INDB	in
+indb-bfp369	Cold vanilla souffle	180	6.22	16.29	10.32		14.49	49.1		serving	236		5.95	2.96	0.52		sweet			INDB	in
 indb-bfp370	Cold chocolate souffle	188	6.37	17.22	10.86		15.31	47.8		serving	243		6.28	3.15	0.53		sweet			INDB	in
 indb-bfp371	Stewed fruit (with pear)	74	0.25	18.22	0.32	2.84	17.67	1.7		bowl	121		0.06	0.02	0.06		indian			INDB	in
 indb-bfp372	Apricot fool	241	1.54	33.64	11.35	1	21.29	8.3		unit	228		6.72	3.47	0.5		indian			INDB	in
@@ -647,24 +647,24 @@ indb-bfp379	Apple crumb pudding	221	1.54	35.17	8.87	1.33	27.69	59.4		unit	98		5.
 indb-bfp380	Steamed cake with chocolate sauce	302	4.49	29.06	19.01	0.29	19.72	100.3		serving	238		11.63	5.03	0.77		sweet			INDB	in
 indb-bfp382	Hot lemon souffle	155	5.29	16.31	7.93	0.14	12.07	47.8		bowl	121		4.13	2.34	0.57		sweet			INDB	in
 indb-bfp386	Gulab jamun with milk powder	471	0.85	28.24	40.15	0.05	27.04	67.3		unit	302		5.03	8.26	25.18		sweet			INDB	in
-indb-bfp388	Chum chum	13	1.52	28.27	1.92	0.02	27.84	16.7		unit	312		1.16	0.52	0.06		indian			INDB	in
-indb-bfp389	Dil bahar	13	1.52	28.27	1.92	0.02	27.84	16.7		unit	312		1.16	0.52	0.06		indian			INDB	in
-indb-bfp390	Rasbhari	13	1.52	28.27	1.92	0.02	27.84	16.7		unit	312		1.16	0.52	0.06		indian			INDB	in
+indb-bfp388	Chum chum	130	1.52	28.27	1.92	0.02	27.84	16.7		unit	312		1.16	0.52	0.06		indian			INDB	in
+indb-bfp389	Dil bahar	130	1.52	28.27	1.92	0.02	27.84	16.7		unit	312		1.16	0.52	0.06		indian			INDB	in
+indb-bfp390	Rasbhari	130	1.52	28.27	1.92	0.02	27.84	16.7		unit	312		1.16	0.52	0.06		indian			INDB	in
 indb-bfp391	Rajbogh	134	1.71	28.16	2.28	0.11	27.66	16.6		unit	315		1.18	0.68	0.17		indian			INDB	in
 indb-bfp392	Rasgulla	119	1.38	25.79	1.75	0.01	25.4	15.2		unit	342		1.06	0.47	0.06		sweet			INDB	in
 indb-bfp393	Rasmalai	136	1.61	29.17	2.11	0.07	28.71	16.5		unit	317		1.16	0.61	0.12		indian			INDB	in
-indb-bfp396	Khoa coconut burfi	411	9.98	36.55	26.01	4.07	35.6	31.1		unit	5		17.17	3.75	0.63		sweet			INDB	in
-indb-bfp397	Danedar burfi	103	3.24	12.33	4.72	0.09	11.98	23.3		unit	14		2.53	1.49	0.26		sweet			INDB	in
+indb-bfp396	Khoa coconut burfi	411	9.98	36.55	26.01	4.07	35.6	31.1		unit	50		17.17	3.75	0.63		sweet			INDB	in
+indb-bfp397	Danedar burfi	103	3.24	12.33	4.72	0.09	11.98	23.3		unit	140		2.53	1.49	0.26		sweet			INDB	in
 indb-bfp401	Semolina burfi (Suji/Rava burfi)	349	3.47	47.1	16.86	2.8	28.67	8.3		unit	47		9.53	4.14	0.82		sweet			INDB	in
-indb-bfp403	Pumpkin coconut burfi (Kaddu aur nariyal ki burfi)	186	1.75	17.02	12.66	4.29	16.11	8.9		unit	6		8.42	1.17	0.29		sweet			INDB	in
+indb-bfp403	Pumpkin coconut burfi (Kaddu aur nariyal ki burfi)	186	1.75	17.02	12.66	4.29	16.11	8.9		unit	60		8.42	1.17	0.29		sweet			INDB	in
 indb-bfp404	Khoa ladoo	396	12.21	34.43	24.09	3.08	33.37	31.7		unit	45		12.45	6.74	1.94		sweet			INDB	in
-indb-bfp406	Wheat and gram flour ladoo (Atta besan ladoo)	502	9.38	50.5	29.86	6.01	18.46	27.1		unit	3		15.26	6.62	1.9		sweet			INDB	in
+indb-bfp406	Wheat and gram flour ladoo (Atta besan ladoo)	502	9.38	50.5	29.86	6.01	18.46	27.1		unit	30		15.26	6.62	1.9		sweet			INDB	in
 indb-bfp407	Semolina ladoo with nuts (Suji/Rava ladoo with nuts)	442	5.44	48.02	25.45	4.27	19.79	3.9		unit	31		14.32	7.29	1.53		sweet			INDB	in
 indb-bfp412	Sesame chickpeas brittle (Til aur channe ki chikki)	283	8.5	50.49	4.66	5.54	36.48	17.9		unit	35		0.62	1.41	2.05		indian			INDB	in
 indb-bfp413	Murmura chikki	254	2.12	59.59	0.32	0.37	48.27	15		unit	26		0.05	0.02	0.03		indian			INDB	in
 indb-bfp415	Masala onion pakora/pakoda (Pyaaz ke pakode)	552	2.05	6.48	57.61	1.44	1.58	99.2		unit	71		6.93	11.81	36.44		snack			INDB	in
 indb-bfp416	Masala green chilli pakora/pakoda (Hari mirch kay pakode)	669	2.22	5.55	71.01	1.34	0.27	120.9		unit	69		8.53	14.55	44.93		snack			INDB	in
-indb-bfp420	Chicken pakora/pakoda	59	6.03	4.55	60.98	0.96	0.22	103.2		unit	69		7.27	12.33	37.54		snack			INDB	in
+indb-bfp420	Chicken pakora/pakoda	590	6.03	4.55	60.98	0.96	0.22	103.2		unit	69		7.27	12.33	37.54		snack			INDB	in
 indb-bfp421	Fish pakora/pakoda	577	5.97	4.55	59.52	0.96	0.22	112.2		unit	69		7.23	12.18	37.56		snack			INDB	in
 indb-bfp424	Paneer cutlet	672	4.59	7.62	69.38	0.39	2.52	91.4		unit	181		9.68	14.44	42.1		snack			INDB	in
 indb-bfp425	Sago cutlet/vadas (Sabudana cutlet/vadas)	559	0.56	11.23	56.97	0.54	0.1	48.2		unit	211		6.85	11.68	36.07		snack			INDB	in
@@ -680,7 +680,7 @@ indb-bfp442	Tomato ginger chutney (Tamatar adarak ki chutney)	45	1.05	9.11	0.32	
 indb-bfp443	Mint tomato chutney (Pudinay aur tamatar ki chutney)	44	1.53	8.22	0.36	2.63	5.48	184		tbsp	19		0.06	0.06	0.16		indian			INDB	in
 indb-bfp444	Coriander chutney (Hare dhaniye ki chutney)	43	1.38	8.16	0.37	2.47	5.5	186.6		tbsp	19		0.08	0.06	0.16		indian			INDB	in
 indb-bfp445	Gooseberry chutney (Amla chutney)	43	1.44	8.83	0.62	4.58	0.06	215.1		tbsp	16		0.08	0.05	0.33		indian			INDB	in
-indb-bfp446	Walnut chutney (Akhrot ki chutney)	37	9.44	8.91	33.46	3.04	4.4	160		tbsp	12		3.24	5.95	22.75		indian			INDB	in
+indb-bfp446	Walnut chutney (Akhrot ki chutney)	370	9.44	8.91	33.46	3.04	4.4	160		tbsp	12		3.24	5.95	22.75		indian			INDB	in
 indb-bfp447	Saunth/Sonth chutney with ginger	84	0.28	20.62	0.11	0.31	19.04	222.5		tbsp	33		0.01	0.02	0.02		indian			INDB	in
 indb-bfp448	Gun powder chutney	312	21.55	47.65	2.67	13.95	1.16	195.7		tbsp	14		0.37	0.35	1.23		indian			INDB	in
 indb-bfp450	Dessicated coconut chutney (Sookhe kase nariyal ki chutney)	346	12.88	36.72	15.88	13.16	10.41	321.1		tbsp	11		7.17	1.81	3.56		indian			INDB	in
@@ -688,11 +688,11 @@ indb-bfp451	Curd mint dip	76	4.82	9.11	2.44	0.77	7.83	222.8		tbsp	33		1.49	0.61	
 indb-bfp452	Curd vegetable dip	56	3.88	6.04	1.94	0.63	5.42	132.5		tbsp	28		1.19	0.48	0.13		indian			INDB	in
 indb-bfp453	Mayonnaise vegetable dip	241	3.01	4.8	23.44	0.41	4.39	119.6		tbsp	43		5.04	12.32	4.87		indian			INDB	in
 indb-bfp455	Tomato and cucumber sandwich (Tamatar aur kheere ka sandwich)	151	4.03	20.51	6.31	2.1	1.79	222.2		unit	79		3.39	1.42	0.27		snack			INDB	in
-indb-bfp456	Tomato sandwich (grilled)	19	6.26	21.29	9.39	1.91	2.58	420.6		unit	77		5.29	2.27	0.37		snack			INDB	in
+indb-bfp456	Tomato sandwich (grilled)	190	6.26	21.29	9.39	1.91	2.58	420.6		unit	77		5.29	2.27	0.37		snack			INDB	in
 indb-bfp457	French sandwich (toasted)	187	6.82	14.82	11.51	1.37	1.82	274.7		unit	112		6.21	3.09	0.62		snack			INDB	in
 indb-bfp458	Peanut butter cucumber sandwich	243	9.04	29.76	10.56	3.35	2.91	460.1		unit	55		2.33	3.61	3.07		snack			INDB	in
 indb-bfp459	Mint and peanut sandwich	274	7.18	31.83	13.88	3.67	2.78	453.3		unit	49		7.17	3.19	0.97		snack			INDB	in
-indb-bfp460	Spicy chutney sandwich	25	8.74	34.03	9.58	3.73	3.96	315.4		unit	58		1.43	1.78	4.79		snack			INDB	in
+indb-bfp460	Spicy chutney sandwich	250	8.74	34.03	9.58	3.73	3.96	315.4		unit	58		1.43	1.78	4.79		snack			INDB	in
 indb-bfp461	Chicken walnut sandwich (Chicken aur akhrot ke sandwich)	286	12.58	22.62	16.77	1.53	1.77	287.4		unit	67		1.25	7.42	3.98		snack			INDB	in
 indb-bfp463	Rolled sandwich	293	6.45	34.69	15.29	2.07	2.7	321.6		unit	22		8.54	3.63	0.61		snack			INDB	in
 indb-bfp466	Ribbon sandwich	239	6.26	24.76	13.37	2.92	4.66	382.1		unit	43		7.89	3.34	0.61		snack			INDB	in
@@ -702,22 +702,22 @@ indb-bfp470	Cheese open sandwich	274	9.84	28.42	14.24	1.74	3.24	504.4		unit	55		
 indb-bfp471	Sunset and sunrise open sandwich	241	8.58	18.89	15.14	1.39	1.95	381.3		unit	83		2.54	7.63	3.13		snack			INDB	in
 indb-bfp472	Danish luncheon sandwich	194	9.03	17.77	10.1	1.52	1.13	365.6		unit	86		4.61	3.02	0.77		snack			INDB	in
 indb-bfp473	Chicken and corn open sandwich	188	8.63	19.21	8.83	1.67	2.48	226.7		unit	108		3.88	1.26	0.26		snack			INDB	in
-indb-bfp476	Chocolate sponge cake	24	9.13	39.54	5.51	0.52	25	61.5		unit	7		2.03	2	0.64		sweet			INDB	in
+indb-bfp476	Chocolate sponge cake	240	9.13	39.54	5.51	0.52	25	61.5		unit	70		2.03	2	0.64		sweet			INDB	in
 indb-bfp478	Chocolate swiss roll	306	6.01	26.97	19.76	0.29	18.83	44.5		unit	47		11.56	5.98	0.83		snack			INDB	in
 indb-bfp479	Lemon curd filling	226	3.43	26.41	12.58		26.13	34.9		tbsp	25		7.26	3.48	0.65		indian			INDB	in
 indb-bfp480	Jam filling	185		46.15			41.54			tbsp	16						indian			INDB	in
 indb-bfp482	Chocolate pastry	243	7.05	32.24	10.12	0.32	22.34	46.5		unit	87		5.49	3.09	0.61		sweet			INDB	in
-indb-bfp483	Assorted pastry	231	6.78	31.99	8.91	0.43	19.7	50		unit	8		4.72	2.67	0.61		sweet			INDB	in
-indb-bfp484	Orange gateau	178	4.78	27.01	6.02	0.68	18.33	80.4		unit	8		3.18	1.8	0.42		indian			INDB	in
+indb-bfp483	Assorted pastry	231	6.78	31.99	8.91	0.43	19.7	50		unit	80		4.72	2.67	0.61		sweet			INDB	in
+indb-bfp484	Orange gateau	178	4.78	27.01	6.02	0.68	18.33	80.4		unit	80		3.18	1.8	0.42		indian			INDB	in
 indb-bfp485	Black forest gateau	218	5.94	30.57	8.58	0.28	21.97	79.4		unit	66		4.61	2.59	0.53		indian			INDB	in
 indb-bfp489	Lemon cake	374	5.29	43.1	20.63	0.62	25.84	151.3		unit	61		12.39	5.44	0.98		sweet			INDB	in
-indb-bfp491	Dundee cake	397	7.78	41.4	22.7	1.81	21.3	182.7		unit	6		10.26	5.31	1.16		sweet			INDB	in
+indb-bfp491	Dundee cake	397	7.78	41.4	22.7	1.81	21.3	182.7		unit	60		10.26	5.31	1.16		sweet			INDB	in
 indb-bfp492	Victorian sandwich cake	373	5.18	44.74	19.83	0.59	28.18	145.3		unit	64		11.93	5.24	0.91		sweet			INDB	in
 indb-bfp495	Chocolate eggless cake	312	6.66	43.45	13.19	0.32	34.2	196.6		unit	114		8.21	3.59	0.46		sweet			INDB	in
 indb-bfp496	Orange eggless cake	356	7.16	52.65	13.82	0.56	37.87	226.3		unit	99		8.63	3.67	0.52		sweet			INDB	in
 indb-bfp498	Chocolate glace icing	436	3.22	62.43	20.8		59.88	8.7		tbsp	24		13.02	5.57	0.69		indian			INDB	in
 indb-bfp499	Butter icing	501	0.19	71.64	25.37		71.64	6		tbsp	16		16.08	6.45	0.87		indian			INDB	in
-indb-bfp500	Chocolate butter icing	47	3.21	61.72	24.77		59.82	5		tbsp	19		15.54	6.58	0.83		indian			INDB	in
+indb-bfp500	Chocolate butter icing	470	3.21	61.72	24.77		59.82	5		tbsp	19		15.54	6.58	0.83		indian			INDB	in
 indb-bfp502	Almond biscuit (Badam ke biscuit)	408	6.25	52.14	19.7	1.5	22.19	151.8		unit	19		11.12	5.75	1.21		sweet			INDB	in
 indb-bfp505	Orange biscuit	355	3.63	62.11	11.01	0.75	42.63	259.1		unit	61		6.69	2.84	0.52		sweet			INDB	in
 indb-bfp506	Gingerman biscuit	357	6.26	55.24	12.73	2	21.64	918.6		unit	36		7.02	3.36	0.81		sweet			INDB	in
@@ -730,11 +730,11 @@ indb-bfp512	Christmas tree biscuit	386	5.43	58.41	15	2.65	24.77	120.5		unit	22		
 indb-bfp513	Chocolate cream shells	427	5.1	59.26	19.34	0.9	34.72	126.8		unit	23		11.85	5.01	0.85		indian			INDB	in
 indb-bfp516	Jelly biscuit	405	4.23	55.24	19.33	2.02	29.76	110.6		unit	18		11.38	5.12	1.32		sweet			INDB	in
 indb-bfp517	Cherry and walnut cookies	423	5.63	59.35	18.75	1.3	30.37	114.6		unit	18		8.17	4.35	4.85		indian			INDB	in
-indb-bfp518	Cheese straws	382	9.83	30.61	24.28	1.29	1.79	587.4		unit	1		14.1	6.67	1.29		indian			INDB	in
+indb-bfp518	Cheese straws	382	9.83	30.61	24.28	1.29	1.79	587.4		unit	10		14.1	6.67	1.29		indian			INDB	in
 indb-bfp519	Butterfly biscuit	341	9.98	25.33	22.11	1.02	2.44	572		unit	12		12.95	6.07	1.12		sweet			INDB	in
 indb-bfp521	Flan pastry	446	6.72	47.84	25.04	1.58	6.22	193.2		unit	52		15.34	6.42	1.13		sweet			INDB	in
 indb-bfp522	Fruit flan	261	3.3	34.71	12.48	0.71	9.52	110		unit	465		7.67	3.21	0.55		indian			INDB	in
-indb-bfp523	Orange cream flan	28	4.73	36.16	13.59	0.63	25.27	82.4		unit	404		7.84	3.72	0.73		indian			INDB	in
+indb-bfp523	Orange cream flan	280	4.73	36.16	13.59	0.63	25.27	82.4		unit	404		7.84	3.72	0.73		indian			INDB	in
 indb-bfp527	Fruit puree tart	287	3.35	30.42	16.83	1.31	9.79	49.6		unit	56		10.47	4.42	0.67		sweet			INDB	in
 indb-bfp529	Apple banana pie	244	3.13	32.12	11.39	1.89	12.96	384.4		unit	389		6.22	3.03	1.23		indian			INDB	in
 indb-bfp531	Lemon chiffon pie	259	4.88	27.63	14.52	0.66	11.39	94.9		unit	536		8.85	3.81	0.65		indian			INDB	in
@@ -742,7 +742,7 @@ indb-bfp532	Orange chiffon pie	208	3.89	23.14	11.16	0.7	10.46	73.2		unit	698		6.
 indb-bfp534	Cream buns	216	4.45	14.16	15.81	0.31	5.95	45.5		unit	83		9.56	4.26	0.7		indian			INDB	in
 indb-bfp535	Savoury puffs	191	9.51	10.8	15.24	0.33	4.51	2274.2		unit	138		7.15	3.26	0.56		indian			INDB	in
 indb-bfp536	Choux swans	216	4.35	14.92	15.6	0.35	6.13	145.1		unit	171		9.45	4.2	0.68		indian			INDB	in
-indb-bfp539	Potato aigrettes	53	2.35	8.01	54.24	0.45	0.73	112.5		unit	41		9.25	11.52	30.91		indian			INDB	in
+indb-bfp539	Potato aigrettes	530	2.35	8.01	54.24	0.45	0.73	112.5		unit	41		9.25	11.52	30.91		indian			INDB	in
 indb-bfp541	Cream horns	408	3.42	23.12	33.55	0.6	7.12	57.1		unit	115		20.43	9.29	1.32		indian			INDB	in
 indb-bfp542	Savoury cheese horns	295	5.66	21.38	20.71	0.73	2.74	212.3		unit	74		12.37	5.46	1		indian			INDB	in
 indb-bfp544	Paneer patties	339	7.6	22.79	23.96	1.18	4.04	158.4		unit	101		13.27	6.25	2.33		indian			INDB	in
@@ -759,31 +759,31 @@ indb-bfp555	Lentils and semolina porridge (Dal suji porridge/daliya)	117	3.26	23
 indb-bfp556	Spinach khichri (Palak khichri/khichdi)	102	3.43	17.35	1.91	1.56	0.21	69.6					0.26	0.36	1.15		indian			INDB	in
 indb-bfp557	Vegetable mix	174	4.7	36.02	0.94	1.93	27.36	34.9					0.46	0.18	0.17		indian			INDB	in
 indb-bfp558	Lentils and wheat porridge (Dal wheat porridge/daliya )	53	2.71	8.36	0.94	1.28	0.92	62.8					0.49	0.22	0.06		indian			INDB	in
-indb-bfp559	Maize porridge	9	2.14	15.64	1.89	1.68	7.69	5.6					0.23	0.37	1.11		indian			INDB	in
+indb-bfp559	Maize porridge	90	2.14	15.64	1.89	1.68	7.69	5.6					0.23	0.37	1.11		indian			INDB	in
 indb-bfp560	Spinach peanut burfi (Palak aur mungfali ki burfi)	105	3.36	13.59	4.39	2.07	11.5	19.5					0.92	1.93	1.33		sweet			INDB	in
 indb-bfp561	Split bengal gram burfi/fudge (Channa dal burfi)	287	4.65	54.63	7.09	2.06	43.38	2.5		unit	61		3.71	1.78	0.86		sweet			INDB	in
 indb-bfp563	Chickpea flour cookies (Sweet besan rounds/cookies)	207	4.29	39.64	3.42	2.56	30.66	22.3		unit	25		1.6	0.81	0.61		sweet			INDB	in
-indb-bfp564	Pearl millet mathri (Bajra mathri)	785	1.82	7.42	83.12	1.36	0.16	33.2		unit	15		11.25	17.2	51		indian			INDB	in
+indb-bfp564	Pearl millet mathri (Bajra mathri)	785	1.82	7.42	83.12	1.36	0.16	33.2		unit	150		11.25	17.2	51		indian			INDB	in
 indb-bfp565	Sesame biscuit (Til ke biscuit)	424	8.27	53.65	19.34	6.83	29.73	182.3		unit	15		7.9	5.89	4.01		sweet			INDB	in
-indb-bfp566	Fermented bengal gram vada (Khameerikrit/Ufna hua channa dal ka vada)	658	4.05	8.68	67.19	2.65	0.35	63.9		unit	9		8.08	13.74	42.45		snack			INDB	in
+indb-bfp566	Fermented bengal gram vada (Khameerikrit/Ufna hua channa dal ka vada)	658	4.05	8.68	67.19	2.65	0.35	63.9		unit	90		8.08	13.74	42.45		snack			INDB	in
 indb-bfp568	Poshtik namak paras	613	6.49	19.52	56.58	4.55	0.87	44		unit	13		9.76	12.69	31.36		indian			INDB	in
 indb-bfp569	Soya chikki	424	7.18	62.89	15.51	3.55	45.47	17.2		unit	75		8.05	3.83	1.72		indian			INDB	in
-indb-bfp570	Besan bathua chilla/cheela	374	11.48	40.65	18.57	7.79	1.45	166.4		unit	3		9.99	4.65	1.97		indian			INDB	in
+indb-bfp570	Besan bathua chilla/cheela	374	11.48	40.65	18.57	7.79	1.45	166.4		unit	30		9.99	4.65	1.97		indian			INDB	in
 indb-bfp571	Wheat flour and nuts ladoos (Atta nuts ladoos)	392	9.46	44.31	19.19	7.3	15.94	8.1		unit	36		7.71	6.37	3.66		indian			INDB	in
 indb-bfp573	Gram flour and semolina dhokla (Besan suji dhokla)	199	8.52	25.92	7.1	4.59	2.58	196.6		unit	99		1.06	1.44	4.05		indian			INDB	in
 indb-bfp574	Atta dal burfi	299	6.66	40.64	12.47	4.08	21.08	3.6		unit	39		6.25	3.7	1.4		sweet			INDB	in
-indb-bfp575	Soya roti	284	9.18	40.03	9.23	8.71	1.58	155.9		unit	5		1.16	1.72	5.49		indian			INDB	in
-indb-bfp576	Poshtik khichdi/khichri	93	3.04	15.64	1.88	2	0.26	41.7		serving	36		0.31	0.56	0.87		indian			INDB	in
+indb-bfp575	Soya roti	284	9.18	40.03	9.23	8.71	1.58	155.9		unit	50		1.16	1.72	5.49		indian			INDB	in
+indb-bfp576	Poshtik khichdi/khichri	93	3.04	15.64	1.88	2	0.26	41.7		serving	360		0.31	0.56	0.87		indian			INDB	in
 indb-bfp577	Namkeen daliya	295	8.29	49.32	7.99	8.57	0.82	149.6		serving	117		0.87	1.47	4.54		indian			INDB	in
 indb-bfp578	Sprouts upma	316	9.5	44.96	10.44	7.16	1.67	147.8		serving	95		1.5	2.82	5.52		indian			INDB	in
-indb-bfp579	Semolina idli (Suji/Rava idli)	206	9.34	33.67	3.47	5.85	3.42	185		unit	3		1.05	1.13	0.91		indian			INDB	in
-indb-bfp580	Poshtik chilla/cheela	16	4.85	27.47	3.04	4.91	1.22	97.2		unit	72		0.38	0.55	1.81		indian			INDB	in
+indb-bfp579	Semolina idli (Suji/Rava idli)	206	9.34	33.67	3.47	5.85	3.42	185		unit	30		1.05	1.13	0.91		indian			INDB	in
+indb-bfp580	Poshtik chilla/cheela	160	4.85	27.47	3.04	4.91	1.22	97.2		unit	72		0.38	0.55	1.81		indian			INDB	in
 indb-bfp604	Stuffed bittergourd (dry) (Bharwa karela)	218	1.29	2.49	22.38	3	0.07	519.3		bowl	106		2.77	4.55	14.08		indian			INDB	in
 indb-bfp605	Cauliflower potato canjee	17	0.57	2.63	0.39	0.69	0.13	35.6		glass	212		0.03	0.17	0.11		indian			INDB	in
 indb-bfp606	Creamed spinach	97	5.18	4.44	6.39	1.33	1.59	156		bowl	386		3.51	1.76	0.48		indian			INDB	in
-indb-bfp607	Mango milkshake with ice cream (Aam milkshake ice cream ke saath)	68	1.93	9.18	2.8	0.23	9.11	16.6	1	glass	34		1.68	0.75	0.1		drink			INDB	in
-indb-bfp608	Pineapple milkshake with ice cream (Ananas milkshake ice cream ke saath)	68	1.93	9.33	2.75	0.42	9.2	16.6	1	glass	34		1.67	0.74	0.09		drink			INDB	in
-indb-bfp609	Orange milkshake with ice cream (Narangi milkshake ice cream ke saath)	68	1.95	9.15	2.75	0.16	9	16.7	1	glass	34		1.67	0.74	0.09		drink			INDB	in
+indb-bfp607	Mango milkshake with ice cream (Aam milkshake ice cream ke saath)	68	1.93	9.18	2.8	0.23	9.11	16.6	1	glass	340		1.68	0.75	0.1		drink			INDB	in
+indb-bfp608	Pineapple milkshake with ice cream (Ananas milkshake ice cream ke saath)	68	1.93	9.33	2.75	0.42	9.2	16.6	1	glass	340		1.67	0.74	0.09		drink			INDB	in
+indb-bfp609	Orange milkshake with ice cream (Narangi milkshake ice cream ke saath)	68	1.95	9.15	2.75	0.16	9	16.7	1	glass	340		1.67	0.74	0.09		drink			INDB	in
 indb-osr001	Woodapple juice (Bel ka sharbat)	34	0.63	6.51	0.7	1.03	5.75	127.4	1	glass	351		0.17	0.11	0.28		drink			INDB	in
 indb-osr002	Sattu drink	23	0.56	5.16	0.14	0.4	3.96	12.6		glass	534		0.01	0.02	0.06		indian			INDB	in
 indb-osr004	Apple and honey sorbet (Seb aur shehad ka sharbat)	121	0.15	30.74	0.29	1.13	29.18	2	1	cup	162		0.07	0.02	0.13		drink			INDB	in
@@ -794,25 +794,25 @@ indb-osr008	Nannari sharbat	89	0.01	23.62	0.01		23.58	1.2	1	cup	1115		0	0	0		dri
 indb-osr009	Semolina milk drink (Thari kanji)	44	0.98	6.93	1.36	0.72	3.88	11.9	1	cup	263		0.41	0.66	0.19		drink			INDB	in
 indb-osr010	Saffron milk (Kesariya doodh)	102	3.17	12.64	4.57	0.14	12.5	23.7		glass	263		2.51	1.39	0.24		indian			INDB	in
 indb-osr011	Black rice kheer (Chak-hao kheer)	148	4.37	22.93	4.91	0.76	12.57	25.8		bowl	208		2.23	0.94	0.11		sweet			INDB	in
-indb-osr012	Coconut kheer (Nariyal ki kheer)	163	3.4	14.42	10.55	1.53	13.73	46		bowl	65		5.16	2.27	0.55		sweet			INDB	in
+indb-osr012	Coconut kheer (Nariyal ki kheer)	163	3.4	14.42	10.55	1.53	13.73	46		bowl	650		5.16	2.27	0.55		sweet			INDB	in
 indb-osr013	Apple sago payasam (Seb aur sabudana ki kheer)	137	3.13	14.4	7.66	0.38	10.63	39.4		bowl	331		4.01	2.53	0.51		sweet			INDB	in
 indb-osr014	Kesari bath	245	2.4	31.38	12.59	1.65	20.16	1.7		bowl	177		6.87	3.8	0.8		indian			INDB	in
 indb-osr015	Putharekulu	318	3.66	59.61	7.55	1.75	23.86	2.7		unit	54		4.44	1.96	0.44		indian			INDB	in
 indb-osr016	Mango malpua	335	1.65	12.84	30.67	2.08	4.96	1.9		unit	393		18.19	7.99	1.56		indian			INDB	in
 indb-osr017	Mango vanilla custard	148	3.43	18.41	7.04	0.99	14.62	30.1		glass	203		2.85	2.76	0.83		sweet			INDB	in
 indb-osr018	Kiwi granola pudding	281	5.6	32.33	15.36	3.71	15.08	59.2		bowl	524		5.67	3.68	1.53		sweet			INDB	in
-indb-osr019	Oats burfi	425	8.89	62.47	17.27	4.96	32.93	8.1		unit	6		5.11	7.84	3.26		sweet			INDB	in
+indb-osr019	Oats burfi	425	8.89	62.47	17.27	4.96	32.93	8.1		unit	60		5.11	7.84	3.26		sweet			INDB	in
 indb-osr020	Lotus seed halwa (Kamal gattay ka halwa)	371	7.79	39.56	20.69	0.42	9.8	3.1		unit	362		11.04	6	1.82		sweet			INDB	in
 indb-osr021	Amaranth ladoo (Rajgira ladoo)	454	10.12	51.33	22.7	5.11	19.92	7.5		unit	44		9.15	8.19	3.26		sweet			INDB	in
 indb-osr022	Chhena poda	345	13.68	33.64	17.94	1.4	30.65	13		slice	74		6.8	8.02	1.95		indian			INDB	in
-indb-osr023	Sweet couscous dessert	196	3.81	29.69	7.69	2.18	15.89	4.2		bowl	23		2.65	3.09	1.19		sweet			INDB	in
+indb-osr023	Sweet couscous dessert	196	3.81	29.69	7.69	2.18	15.89	4.2		bowl	230		2.65	3.09	1.19		sweet			INDB	in
 indb-osr024	Sweetened yogurt (Shrikhand)	107	5.27	16.02	2.89	0.08	15.81	73.6		bowl	305		1.76	0.79	0.13		sweet			INDB	in
-indb-osr025	Thickened sweetened milk (Rabri)	103	3.52	10.55	5.35	0.19	10.09	23.9		bowl	22		2.66	1.84	0.37		sweet			INDB	in
+indb-osr025	Thickened sweetened milk (Rabri)	103	3.52	10.55	5.35	0.19	10.09	23.9		bowl	220		2.66	1.84	0.37		sweet			INDB	in
 indb-osr026	Gram flour halwa (Besan halwa)	277	5.88	25.78	17.3	1.82	15.83	15.4		unit	149		9.6	4.78	1.28		sweet			INDB	in
-indb-osr027	Prawn sandwich	17	10.36	11.89	9.27	1.55	1.21	213.4		unit	228		1.23	5.98	1.4		snack			INDB	in
+indb-osr027	Prawn sandwich	170	10.36	11.89	9.27	1.55	1.21	213.4		unit	228		1.23	5.98	1.4		snack			INDB	in
 indb-osr028	Watercress sandwich	229	5.17	28.03	11.47	2.26	1.81	407.4		unit	54		6.52	2.61	0.38		snack			INDB	in
-indb-osr029	Fish sandwich	15	4.72	10.09	10.37	1.23	1.04	161.9		unit	261		1.84	5.61	2.4		snack			INDB	in
-indb-osr030	Kidney bean sandwich with cottage cheese	177	9.85	18.86	6.84	3.66	3.69	98		unit	24		3.18	2.41	0.45		snack			INDB	in
+indb-osr029	Fish sandwich	150	4.72	10.09	10.37	1.23	1.04	161.9		unit	261		1.84	5.61	2.4		snack			INDB	in
+indb-osr030	Kidney bean sandwich with cottage cheese	177	9.85	18.86	6.84	3.66	3.69	98		unit	240		3.18	2.41	0.45		snack			INDB	in
 indb-osr031	Finger millet biscuit (Ragi biscuit)	459	4.03	52.69	25.79	5.97	16.9	98.2		unit	75		15.87	6.61	1.08		sweet			INDB	in
 indb-osr032	Buttermilk biscuit	323	5.76	34.93	17.5	1.18	3.44	323.7	1	unit	128		10.86	4.39	0.7		drink			INDB	in
 indb-osr033	Lemon cookies	394	5.63	42.19	23.02	0.78	23.47	84.7		unit	157		14.32	5.86	0.95		indian			INDB	in
@@ -821,7 +821,7 @@ indb-osr035	Raspberry shortbread cookies	441	3	61.25	21.25	0.75	40.86	6.1		unit	
 indb-osr036	Pumpkin cookies	218	2.51	44.69	3.93	1.06	31.62	51.5		unit	85		2.3	1.01	0.23		indian			INDB	in
 indb-osr037	Greenpea cookies	159	6.53	23.07	4.24	5.32	14.45	229.9		unit	76		0.39	2.3	1.2		indian			INDB	in
 indb-osr038	Sunflower cookies	521	9.49	40.06	36.28	3.95	24.28	181.7		unit	183		11.03	10.69	12.65		indian			INDB	in
-indb-osr039	Cardamom cookies (Elaichi cookies)	4	5.1	53.99	19.12	2.79	38.99	98.5		unit	219		11.41	5.02	0.98		indian			INDB	in
+indb-osr039	Cardamom cookies (Elaichi cookies)	400	5.1	53.99	19.12	2.79	38.99	98.5		unit	219		11.41	5.02	0.98		indian			INDB	in
 indb-osr040	Hazelnut cookies	493	6.25	39.44	34.97	2.45	22.01	81.1		unit	86		12.71	17.54	2.44		indian			INDB	in
 indb-osr041	Milk cookies	459	10.49	48.43	24.96	0.99	22.06	156.5		unit	125		15.67	6.34	0.97		indian			INDB	in
 indb-osr042	Cranberry cookies	272	3.92	36.39	12.66	1.13	19.96	58.3		unit	186		7.65	3.27	0.61		indian			INDB	in
@@ -834,7 +834,7 @@ indb-osr049	Gooseberry pickle (Amla ka achaar)	279	1.55	7.61	27.61	3.7	0.36	86.4
 indb-osr050	Lotus stem pickle (Kamal kakdi ka achar)	103	1.44	20.07	1.6	8.58	2.53	181.8		serving	393		0.17	0.84	0.1		indian			INDB	in
 indb-osr051	Date pickle (Khajoor ka achaar)	182	1.68	34.66	4.21	5.2	30.47	138.9		bowl	138		0.55	0.85	2.61		indian			INDB	in
 indb-osr052	Garlic pickle (Lahasun ka achar)	414	3.72	9.75	39.88	5.13	2.32	269.1		serving	51		5.8	15	17.24		indian			INDB	in
-indb-osr053	Fermented bamboo shoot pickle (Mesu pickle)	6	1.58	1.73	5.59	2.24	0.29	161.3		serving	136		0.67	3.01	1.27		indian			INDB	in
+indb-osr053	Fermented bamboo shoot pickle (Mesu pickle)	60	1.58	1.73	5.59	2.24	0.29	161.3		serving	136		0.67	3.01	1.27		indian			INDB	in
 indb-osr054	Sweet peach pickle (Aadoo ka achaar)	145	0.46	37.01	0.2	1.32	36.46	33		serving	242		0.02	0.1	0.04		sweet			INDB	in
 indb-osr055	Pickled mustard greens	13	1.51	1.05	0.22	1.7	0.02	242.4		serving	1175		0.06	0.01	0.14		indian			INDB	in
 indb-osr056	Small onion pickle	17	1.65	2.76	0.64	1.09	2.99	249.5		bowl	112		0.1	0.1	0.35		indian			INDB	in
@@ -843,20 +843,20 @@ indb-osr058	Pickled cabbage	14	0.39	2.56	0.14	0.61	2.08	121.4		serving	259		0.02
 indb-osr059	Coconut pickle (Nariyal ka aachar)	517	3.02	11.53	51.71	6.35	8.98	176.5		serving	28		41.54	3.47	1.32		indian			INDB	in
 indb-osr060	Potato pickle (Aloo ka achaar)	369	2.07	7.87	36.46	2.21	0.82	213.7		bowl	47		5.38	7.67	21.62		indian			INDB	in
 indb-osr061	Mango murabba candy	293	0.27	77.32	0.05	0.95	74.73	13.7		unit	76		0.01	0.01	0.01		indian			INDB	in
-indb-osr062	Afghani chicken	152	15.66	1.95	9.07	0.31	0.83	87		serving	19		1.24	1.92	1.19		indian			INDB	in
+indb-osr062	Afghani chicken	152	15.66	1.95	9.07	0.31	0.83	87		serving	190		1.24	1.92	1.19		indian			INDB	in
 indb-osr063	Fish orly	564	5.87	4.27	58.18	0.33	0.24	136.4		unit	294		7.58	11.93	36.2		indian			INDB	in
-indb-osr064	Hariyali Fish Tikka	15	14.01	2.21	9.41	0.99	0.83	100.4		unit	179		5.26	2.26	0.99		indian			INDB	in
+indb-osr064	Hariyali Fish Tikka	150	14.01	2.21	9.41	0.99	0.83	100.4		unit	179		5.26	2.26	0.99		indian			INDB	in
 indb-osr065	Chicken manchurian	142	9.53	6.06	11.96	0.41	0.9	2414.8		serving	445		1.22	1.87	4.47		indian			INDB	in
 indb-osr066	Handi chicken	166	12.32	1.49	12.46	0.67	0.75	75.6		serving	232		1.4	4.94	1.79		indian			INDB	in
-indb-osr067	Lemon chicken	17	20.2	0.55	9.66	0.16	0.16	79.9		serving	287		1.59	1.25	0.4		indian			INDB	in
-indb-osr068	Lemon butter fish	16	16.38	0.75	10.26	0.36	0.23	187.7		unit	2		5.16	3.19	1.09		indian			INDB	in
-indb-osr069	Baked eggs in tomato sauce	8	4.92	3.78	5.22	0.01	2.03	188.2		serving	497		1.44	2.05	1.07		indian			INDB	in
+indb-osr067	Lemon chicken	170	20.2	0.55	9.66	0.16	0.16	79.9		serving	287		1.59	1.25	0.4		indian			INDB	in
+indb-osr068	Lemon butter fish	160	16.38	0.75	10.26	0.36	0.23	187.7		unit	200		5.16	3.19	1.09		indian			INDB	in
+indb-osr069	Baked eggs in tomato sauce	80	4.92	3.78	5.22	0.01	2.03	188.2		serving	497		1.44	2.05	1.07		indian			INDB	in
 indb-osr070	Egg in a pepper	129	12.64	0.17	8.68	0.17	0.05	183.9		unit	582		2.8	3.29	1.1		indian			INDB	in
 indb-osr071	Spinach mushroom scrambled egg (Palak mushroom bhurji)	159	13.28	0.59	11.51	0.39	0.1	228		serving	116		5.25	3.83	1.02		indian			INDB	in
 indb-osr072	Corn omelette/omlet	167	11.37	1.57	12.89	0.02	0.41	166.4		unit	194		6.13	4.08	1.09		indian			INDB	in
 indb-osr073	Cajun chicken	185	12.69	1.94	13.99	0.89	1.1	1740.1		unit	167		5.14	5.14	0.73		indian			INDB	in
 indb-osr074	Paaner do pyaza	128	4.22	3.41	10.87	0.84	2.2	160.7		bowl	232		3.61	2.92	3.48		indian			INDB	in
-indb-osr075	Cabbage manchurian (Pattagobhi manchurian)	224	0.64	4.85	22.48	0.37	0.33	75		bowl	74		2.73	4.62	14.19		indian			INDB	in
+indb-osr075	Cabbage manchurian (Pattagobhi manchurian)	224	0.64	4.85	22.48	0.37	0.33	75		bowl	740		2.73	4.62	14.19		indian			INDB	in
 indb-osr076	Gobi 65	278	0.56	3.59	29.11	0.57	0.29	69.2		serving	858		3.55	5.97	18.37		indian			INDB	in
 indb-osr077	Paneer lababdar	105	3.98	3.37	8.46	1.16	1.96	142.5		bowl	382		1.9	2.33	3.65		indian			INDB	in
 indb-osr078	Roasted cauliflower steak	79	2.05	2.02	6.7	3.53	0.44	120.2		unit	107		1.01	4.61	0.72		indian			INDB	in
@@ -876,7 +876,7 @@ indb-osr093	Spinach and paneer souffle	186	7.56	9.64	13.49	1.07	2.81	434.7		serv
 indb-osr094	Masala souffle	124	6.38	8.02	7.37	1.24	1.84	131.1					3.95	2.13	0.48		sweet			INDB	in
 indb-osr095	Chicken and cheese souffle	182	9.07	3.47	14.74	0.26	2.46	120.9		serving	196		7.73	3.68	0.64		sweet			INDB	in
 indb-osr096	Tamarind chutney (Chintapandu pachadi/Puli chutney)	109	0.88	25.07	0.48	1.65	22.85	75.6		unit	4		0.2	0.14	0.08		indian			INDB	in
-indb-osr097	Pav bhaji masala	23	9.13	29.15	10.96	24.3	1.48	1814.7		unit	1		1.03	4.77	2.03		snack			INDB	in
+indb-osr097	Pav bhaji masala	230	9.13	29.15	10.96	24.3	1.48	1814.7		unit	1		1.03	4.77	2.03		snack			INDB	in
 indb-osr098	Green chutney	79	5.42	10.01	1.6	5.84	0.92	262.8		unit	24		0.23	0.3	0.69		indian			INDB	in
 indb-osr099	Sago khitchdi/khichri (Sabudana khitchdi/khichri)	187	2.72	22.41	10.1	1.82	1.03	100.3		bowl	271		4.73	3.06	1.33		indian			INDB	in
 indb-osr100	Gram flour chilla/cheela (Besan chilla/cheela)	136	7.8	21.03	2.85	4.25	1.87	135.6		unit	52		0.37	0.55	1.55		indian			INDB	in
@@ -884,22 +884,22 @@ indb-osr101	Vegetable namkeen jave	112	2.93	18.98	2.51	2.86	1.04	32.1		serving	3
 indb-osr102	Khakhra	178	4.78	27.66	5.32	5.43	0.88	184.2		unit	76		0.66	1.02	3.26		indian			INDB	in
 indb-osr103	Moong bean dosa (Pesarattu)	286	12.32	31.91	11.67	6.04	2.9	61.4		unit	27		4.87	2.72	2.97		indian			INDB	in
 indb-osr104	Methi thepla	346	8.98	41.34	15.95	7.56	2.98	543.3		unit	36		2.24	3.26	9.36		indian			INDB	in
-indb-osr105	Rice puttu (Ari puttu)	82	1.26	11.82	3.13	0.76	0.33	48.3		unit	42		2.05	0.18	0.04		indian			INDB	in
+indb-osr105	Rice puttu (Ari puttu)	82	1.26	11.82	3.13	0.76	0.33	48.3		unit	420		2.05	0.18	0.04		indian			INDB	in
 indb-osr106	Buckwheat pancake (Khura)	263	2.91	27.28	16.43	0.56	0.64	70		unit	104		10.12	4.06	0.59		indian			INDB	in
 indb-osr107	Quinoa khichdi/khichri	64	3.18	8.83	1.59	2.58	0.69	69.6		bowl	318		0.69	0.39	0.29		indian			INDB	in
 indb-osr108	Khakhra chaat	359	4.52	16.64	30.65	3.04	3.26	102.8		serving	835		3.7	6.26	19.26		snack			INDB	in
-indb-osr110	Banana appam	47	1.17	20.06	42.53	0.67	9.95	20.1		unit	29		5.73	8.54	26.2		indian			INDB	in
+indb-osr110	Banana appam	470	1.17	20.06	42.53	0.67	9.95	20.1		unit	290		5.73	8.54	26.2		indian			INDB	in
 indb-osr111	Veg manchurian	586	0.89	6.82	61.65	1.16	0.76	65.3		serving	195		7.41	12.63	39.03		indian			INDB	in
 indb-osr112	Pav bhaji	97	2.66	11.99	4.32	1.98	2.06	163.9					2.22	0.94	0.63		snack			INDB	in
 indb-osr113	Rice murukku	594	5.41	33.29	48.22	2.18	0.17	63.3		unit	31		6.84	10.04	28.89		indian			INDB	in
-indb-osr114	Bhel puri	51	3.52	16.47	47.91	2.24	3.41	94		serving	701		5.77	9.93	30.08		indian			INDB	in
-indb-osr115	Semolina dhokla (Suji/Rava dhokla)	195	5.44	30.86	5.2	5.12	1.85	443.4		serving	1		1.59	0.88	2.05		indian			INDB	in
-indb-osr116	Spicy corn chaat	48	4.61	11.45	46.55	2.17	0.95	86.5		serving	554		6.35	9.68	28.34		snack			INDB	in
+indb-osr114	Bhel puri	510	3.52	16.47	47.91	2.24	3.41	94		serving	701		5.77	9.93	30.08		indian			INDB	in
+indb-osr115	Semolina dhokla (Suji/Rava dhokla)	195	5.44	30.86	5.2	5.12	1.85	443.4		serving	100		1.59	0.88	2.05		indian			INDB	in
+indb-osr116	Spicy corn chaat	480	4.61	11.45	46.55	2.17	0.95	86.5		serving	554		6.35	9.68	28.34		snack			INDB	in
 indb-osr118	Jackfruit fritters (Ponsa mulik/Kathal ka pakora)	598	2.34	24	54.41	1.5	11.48	46.4		unit	27		7.86	11.11	32.63		snack			INDB	in
-indb-osr119	Banana chips (Kele ke chips)	666	0.37	7.32	70.46	0.65	4.37	86.9		bowl	17		8.48	14.44	44.62		snack			INDB	in
+indb-osr119	Banana chips (Kele ke chips)	666	0.37	7.32	70.46	0.65	4.37	86.9		bowl	170		8.48	14.44	44.62		snack			INDB	in
 indb-osr120	Wheat cake	315	4.79	41.13	14.95	2.76	25.79	83		unit	67		9.27	3.82	0.67		sweet			INDB	in
 indb-osr121	Mango cheesecake	152	2.39	20.06	7.3	1.14	15.36	107.1		slice	174		3.71	2.17	0.45		sweet			INDB	in
-indb-osr122	Carrot cake (Gajar ka cake)	256	5.6	35.98	10.27	2.93	23.96	158.7		slice	1		3.19	2.37	4.1		sweet			INDB	in
+indb-osr122	Carrot cake (Gajar ka cake)	256	5.6	35.98	10.27	2.93	23.96	158.7		slice	100		3.19	2.37	4.1		sweet			INDB	in
 indb-osr123	Semolina cake (Suji/Rava cake)	374	6.58	31.32	25.18	5.37	18.86	91.4		unit	59		16.26	3.75	0.72		sweet			INDB	in
 indb-osr124	Finger millet cake (Ragi cake)	279	3.96	38.93	12.27	2.35	24.76	98.3		slice	99		7.52	3.19	0.51		sweet			INDB	in
 indb-osr125	Honey cake	334	3.08	49.04	14.7	0.51	33.43	72.6		slice	164		2.18	3.05	8.79		sweet			INDB	in
@@ -909,7 +909,7 @@ indb-osr128	Ham and Bean soup	96	10.61	4.18	4.15	0.54	1.43	378.1		bowl	151		0.87
 indb-osr129	Whey soup	69	3.45	6.26	3.34	0.84	5.87	87.1		bowl	223		1.39	0.99	0.68		indian			INDB	in
 indb-osr130	Bottle gourd soup (Ghiya/Lauki soup)	23	0.45	1.16	1.79	0.96	0.39	53.8		bowl	295		0.36	1.17	0.16		indian			INDB	in
 indb-osr131	Baked potato soup	147	5.73	5.85	11.21	0.3	3.44	268.7		bowl	524		6.19	3.3	0.66		indian			INDB	in
-indb-osr132	Pumpkin soup	4	0.47	2.08	3.2	1.19	1.47	45.5		bowl	318		0.62	2.15	0.27		indian			INDB	in
+indb-osr132	Pumpkin soup	40	0.47	2.08	3.2	1.19	1.47	45.5		bowl	318		0.62	2.15	0.27		indian			INDB	in
 indb-osr133	Sweet corn soup	32	0.99	3.56	1.63	0.31	0.9	22.4		bowl	392		0.2	0.36	0.92		sweet			INDB	in
 indb-osr134	Paneer soup	48	3.22	2.42	2.8	0.28	1.98	68		bowl	611		1.5	0.79	0.29		indian			INDB	in
 indb-osr135	Curried Cauliflower soup	37	6.72	3.12	9.77	2.34	1.79	7311.4		cup	348		1.28	0.54	0.18		indian			INDB	in
@@ -918,7 +918,7 @@ indb-osr137	Lemon coriander soup	108	2.27	10.32	6.26	6.77	2.2	219.2		bowl	49		0.
 indb-osr138	Garlic soup	195	2.38	6.99	17.62	1.66	2.39	179.3		bowl	144		6.46	9.02	1.17		indian			INDB	in
 indb-osr139	Dal makhani	74	3.32	7.96	3.06	2.27	0.8	41.8		bowl	353		1.77	0.73	0.23		indian			INDB	in
 indb-osr141	Dalma	119	4.91	15.04	4.58	2.16	3.1	49.4		bowl	264		0.53	2.17	1.3		indian			INDB	in
-indb-osr142	Split bengal gram dal (Channa dal)	1	4.15	9.99	4.62	3.72	0.98	46.4		bowl	292		2.15	1.19	0.65		indian			INDB	in
+indb-osr142	Split bengal gram dal (Channa dal)	100	4.15	9.99	4.62	3.72	0.98	46.4		bowl	292		2.15	1.19	0.65		indian			INDB	in
 indb-osr143	Horsegram dal (Kulthi dal)	56	2.91	8.21	1.13	1.52	0.72	63.6		bowl	361		0.15	0.24	0.67		indian			INDB	in
 indb-osr144	Panchmel dal	111	4.63	10.71	5.36	3.2	0.75	79.5		bowl	301		2.9	1.36	0.49		indian			INDB	in
 indb-osr145	Dal dhokli	69	2.96	8.55	2.47	1.86	1.12	37.5		bowl	337		0.41	0.82	1.07		indian			INDB	in
@@ -930,10 +930,10 @@ indb-osr152	Bread roll	435	2.85	16.12	40.25	1.45	0.94	139.3		unit	121		4.78	8.14
 indb-osr153	Soya seekh kebab	115	5.4	10	5.88	2.24	0.51	92.2		unit	57		0.71	1.19	3.39		snack			INDB	in
 indb-osr154	Classic seasoned black beans	29	8.01	7.66	8.28	3.51	0.44	7989.1		bowl	176		0.01	0.04	0.03		indian			INDB	in
 indb-osr155	Maa chaane ki dal	345	19.8	43.11	9.5	13.45	1.05	43.3		bowl	81		3.99	2.19	1.78		indian			INDB	in
-indb-osr156	Garlic chickpea soup (Lahasun aur chane ka shoraba)	9	4.45	13.92	2.01	2.84	2.65	79.7		bowl	318		0.24	0.81	0.65		indian			INDB	in
+indb-osr156	Garlic chickpea soup (Lahasun aur chane ka shoraba)	90	4.45	13.92	2.01	2.84	2.65	79.7		bowl	318		0.24	0.81	0.65		indian			INDB	in
 indb-asc071	White sauce (thin)	115	3.31	6.58	8.41	0.07	4.58	23.9					5.2	2.2	0.28		indian			INDB	in
 indb-asc072	White sauce (medium)	151	3.36	7.98	11.76	0.14	4.32	22.6					7.32	3.05	0.41		indian			INDB	in
-indb-asc073	White sauce (thick)	21	3.43	10.24	17.19	0.24	3.9	20.5					10.76	4.42	0.61		indian			INDB	in
+indb-asc073	White sauce (thick)	210	3.43	10.24	17.19	0.24	3.9	20.5					10.76	4.42	0.61		indian			INDB	in
 indb-asc074	Cheese sauce	195	7.68	7.08	15.12	0.12	4.53	317.4					9.41	4.03	0.54		indian			INDB	in
 indb-asc075	Egg sauce	147	5.97	5.88	11.08	0.12	3.19	51.5					6.17	3.16	0.61		indian			INDB	in
 indb-asc076	Mushroom sauce	138	3.39	7.31	10.51	0.47	3.86	20.9					6.52	2.71	0.39		indian			INDB	in
@@ -945,7 +945,7 @@ indb-asc132	Pasta cheese sauce	149	4.33	9	10.84	0.14	4.22	256					6.73	2.87	0.38
 indb-asc266	Mayonnaise	775	1.86	1.65	84.52	0.11	1.44	272.9					10.74	17.9	52.05		indian			INDB	in
 indb-asc267	Low calorie quick mayonnaise	243	1.41	4.71	24.35	0.06	0.83	165.9					3.1	5.18	14.94		indian			INDB	in
 indb-asc268	Thousand island dressing	408	1.37	4.49	42.87	0.46	3.1	946.1					3.55	25.8	11.34		indian			INDB	in
-indb-asc388	Curd dip	8	5.04	7.95	3.36	0.1	7.12	301.1					1.85	1	0.26		indian			INDB	in
+indb-asc388	Curd dip	80	5.04	7.95	3.36	0.1	7.12	301.1					1.85	1	0.26		indian			INDB	in
 indb-asc394	Short crust pastry	422	6.11	44.72	23.98	1.58	3.18	97.2					14.97	6.02	1.01		sweet			INDB	in
 indb-asc406	Choux pastry	222	5.55	16.2	14.96	0.56	1.5	132.3					8.68	4.07	0.79		sweet			INDB	in
 indb-asc410	Flaky pastry	444	4.69	33.61	31.99	1.25	0.81	178.5					3.85	6.52	20.2		sweet			INDB	in
@@ -972,7 +972,7 @@ indb-asc494	Orange squash (Santre ka squash)	193	0.22	50.88	0.04	0.4	50.56	14.8	
 indb-asc495	Lichi squash	198	0.3	51.96	0.08	0.41	51.31	14.6	1				0.03	0.01	0.02		drink			INDB	in
 indb-asc496	Mango squash (Aam ka squash)	195	0.17	50.96	0.17	0.58	50.84	14.8	1				0.05	0.04	0.04		drink			INDB	in
 indb-asc497	Pineapple squash (Ananas ka squash)	195	0.16	51.34	0.05	1.06	51.08	14.8	1				0.02	0.01	0.01		drink			INDB	in
-indb-asc498	Lemon and ginger squash (Nimbu aur adrak ka squash)	17	0.54	44.06	0.21	1.07	42.53	16.2	1				0.07	0.01	0.1		drink			INDB	in
+indb-asc498	Lemon and ginger squash (Nimbu aur adrak ka squash)	170	0.54	44.06	0.21	1.07	42.53	16.2	1				0.07	0.01	0.1		drink			INDB	in
 indb-asc499	Apple jam (Seb ka murabba)	189	0.14	48.56	0.32	1.29	46.76	2.7					0.08	0.03	0.14		indian			INDB	in
 indb-asc500	Plum jam (Aloo bukhara jam)	179	0.31	46.2	0.19	1	45.25	2.7					0.01	0.08	0.03		indian			INDB	in
 indb-asc501	Pineapple jam	149	0.32	38.27	0.15	2.2	37.44	2.5					0.04	0.02	0.05		indian			INDB	in
@@ -983,7 +983,7 @@ indb-asc505	Gooseberry marmalade (Amla murabba)	123	0.14	32.34	0.03		28.61	216.9
 indb-asc506	Ginger candy (Adrak ki candy)	196	0.69	50.38	0.27	1.67	47.99	5.4					0.07	0.02	0.12		indian			INDB	in
 indb-asc507	Mango pickle (Aam ka achaar)	192	1.6	8.11	17.89	3.68	1.79	3429.9					2.07	10.28	3.86		indian			INDB	in
 indb-asc509	Mixed vegetable pickle (Sabziyoon ka achaar)	211	1.9	7.48	19.68	2.76	2.77	2488.3					2.27	11.26	4.26		indian			INDB	in
-indb-asc511	Sweet lemon pickle (Neembu ka meetha achaar)	7	1.22	16.87	0.21	2.13	14.63	6415.9					0.1	0.01	0.1		sweet			INDB	in
+indb-asc511	Sweet lemon pickle (Neembu ka meetha achaar)	70	1.22	16.87	0.21	2.13	14.63	6415.9					0.1	0.01	0.1		sweet			INDB	in
 indb-asc512	Plum chutney (Aloo bukhara ki chutney)	177	0.47	44.95	0.29	1.37	43.9	216.8					0.03	0.1	0.07		indian			INDB	in
 indb-asc513	Raw mango chutney (Kachhe aam/Kairi ki chutney)	193	0.51	49.94	0.16	2.17	45.22	480.7					0.04	0.03	0.07		indian			INDB	in
 indb-asc514	Tomato sauce	34	0.81	7.23	0.27	1.79	5.69	174.8					0.05	0.03	0.13		indian			INDB	in
@@ -1012,4 +1012,4 @@ indb-bfp598	Sweet and sour tomato pickle (Khatta meetha tamatar ka achaar)	61	1.
 indb-bfp599	Jhatpat achar with carrot (Jhatpat achaar gajar ke saath)	91	1.98	6.32	6.55	5.08	3.04	2067.3					0.72	3.41	1.64		indian			INDB	in
 indb-bfp601	Tomato chutney (Tamatar ki chutney)	176	0.97	31.85	6.01	1.49	30.02	823.6					0.69	3.28	1.32		indian			INDB	in
 indb-bfp602	Tomato ketchup	33	0.91	6.48	0.3	1.9	4.68	178					0.06	0.05	0.13		indian			INDB	in
-indb-osr082	Bengal 5 Spice Blend (Panch Phoran)	29	18.26	20	22.16	18.4	1.4	51.4					0.8	8	3.61		indian			INDB	in
+indb-osr082	Bengal 5 Spice Blend (Panch Phoran)	290	18.26	20	22.16	18.4	1.4	51.4					0.8	8	3.61		indian			INDB	in

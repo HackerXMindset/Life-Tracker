@@ -71,8 +71,9 @@ def num(v):
 def fmt(v, digits=2):
     if v is None or v == 0:
         return ""
-    s = f"{v:.{digits}f}".rstrip("0").rstrip(".")
-    return s
+    s = f"{v:.{digits}f}"
+    # Only a decimal point makes trailing zeros removable: "250" must stay "250", "2.50" becomes "2.5".
+    return s.rstrip("0").rstrip(".") if "." in s else s
 
 
 def main(path):
