@@ -524,7 +524,7 @@ object AgentFood {
         return JSONObject()
             .put("name", f.name).put("grams", f.servingGrams).put("kcal", f.kcal).put("protein", f.protein).put("carbs", f.carbs).put("fat", f.fat)
             .put("fiber", f.fiber).put("sugar", f.sugar).put("sodium", f.sodiumMg).put("sat", f.sat).put("mono", f.mono).put("poly", f.poly)
-            .put("drink", f.drink).put("micro", micro)
+            .put("drink", f.drink).put("micro", micro).put("db_share", f.dbShare)
     }
 
     fun fromJson(o: JSONObject): PhotoFood? {
@@ -537,7 +537,7 @@ object AgentFood {
             name = name, servingGrams = grams, kcal = o.optDouble("kcal", 0.0), protein = o.optDouble("protein", 0.0), carbs = o.optDouble("carbs", 0.0),
             fat = o.optDouble("fat", 0.0), fiber = o.optDouble("fiber", 0.0), sugar = o.optDouble("sugar", 0.0), sodiumMg = o.optDouble("sodium", 0.0),
             sat = o.optDouble("sat", 0.0), mono = o.optDouble("mono", 0.0), poly = o.optDouble("poly", 0.0), drink = o.optBoolean("drink"),
-            ingredients = emptyList(), weightGuessed = false, micro = micro,
+            ingredients = emptyList(), weightGuessed = false, micro = micro, dbShare = o.optDouble("db_share", 0.0).coerceIn(0.0, 1.0),
         )
     }
 
@@ -555,6 +555,7 @@ object AgentFood {
     fun summary(f: PhotoFood, mealType: String, minute: Int, date: String, today: String): String {
         fun r(v: Double) = Math.round(v).toString()
         return "Log ${f.name} · ${r(f.kcal)} kcal · P ${r(f.protein)} g · C ${r(f.carbs)} g · F ${r(f.fat)} g · $mealType ${clock(minute)}" +
+            (if (f.fromDatabase) " · calories from the food database" else if (f.dbShare > 0) " · partly from the food database" else "") +
             if (date == today) "" else " ($date)"
     }
 }

@@ -76,7 +76,18 @@ object FoodAiSettings {
 }
 
 /** One food on the plate, as the photo reader saw it. */
-data class PhotoItem(val name: String, val grams: Double, val kcal: Double, val protein: Double, val carbs: Double, val fat: Double) {
+data class PhotoItem(
+    val name: String,
+    val grams: Double,
+    val kcal: Double,
+    val protein: Double,
+    val carbs: Double,
+    val fat: Double,
+    /** The id of the database food the AI picked for it from the shortlist ("" for none); after [FoodGrounding] the id that was used. */
+    val dbId: String = "",
+    /** True when these numbers were taken from the food database, not guessed by the AI. */
+    val fromDb: Boolean = false,
+) {
     fun label(): String = if (grams > 0) name + " " + Math.round(grams) + " g" else name
 }
 
@@ -104,7 +115,12 @@ data class PhotoFood(
     val items: List<PhotoItem> = emptyList(),
     /** Grams of cooking oil, ghee, butter, cream or dressing the reader thinks went into it. Already counted in the calories and fat. */
     val cookingFatG: Double = 0.0,
+    /** The share (0 to 1) of the calories that came from the food database instead of the AI's own numbers. */
+    val dbShare: Double = 0.0,
 ) {
+    /** True when (nearly) all of the calories come from the food database. */
+    val fromDatabase: Boolean get() = dbShare >= FoodGrounding.DATABASE_SHARE
+
     /** True when the plate holds several foods with calories of their own, so they can be ticked one by one. */
     val canSplit: Boolean get() = items.size >= 2 && items.sumOf { it.kcal } > 0
 
@@ -164,7 +180,7 @@ object FoodPhotoAi {
         }
         shape.append(",\"is_drink\":false")
         if (withItems) shape.append(",\"cooking_fat_grams\":0.0")
-        if (withItems) shape.append(",\"items\":[{\"name\":\"...\",\"grams\":0.0,\"calories\":0,\"protein\":0.0,\"carbs\":0.0,\"fat\":0.0}]")
+        if (withItems) shape.append(",\"items\":[{\"name\":\"...\",\"grams\":0.0,\"calories\":0,\"protein\":0.0,\"carbs\":0.0,\"fat\":0.0,\"db_id\":null}]")
         shape.append("}")
         return shape.toString()
     }
@@ -180,6 +196,7 @@ object FoodPhotoAi {
     private fun mealPrompt(
         intro: String, fields: List<FieldDef>, hint: String, hintLead: String, seesPhoto: Boolean,
         corrections: List<Pair<String, String>> = emptyList(),
+        database: String = "",
     ): String = buildString {
         append(intro + "\nRespond ONLY with JSON in this shape:\n" + shape(fields, withItems = true) + "\n")
         append("All numbers are for the whole serving (serving_size_grams, or millilitres for a drink), not per 100 g. " + UNITS)
@@ -199,6 +216,11 @@ object FoodPhotoAi {
                 "Use null for a number you cannot estimate.",
         )
         if (hint.isNotBlank()) append("\n\n$hintLead ${hint.trim()}\nUse this to improve the name, the portion size and the numbers.")
+        append(
+            " Name each item the way a food composition table would (\"Chapati\", \"Dal tadka\", \"Plain rice, cooked\", \"Chicken biryani\"), one food per item, " +
+                "and say whether it is cooked or raw; the app looks every item up in its food database and uses the database calories, so the weight in grams of each item matters most.",
+        )
+        if (database.isNotBlank()) append(database)
         if (corrections.isNotEmpty()) {
             append(
                 "\n\nEarlier the user corrected foods that were named wrongly. Take care with similar foods; this is a hint, not a rule: " +
@@ -207,16 +229,16 @@ object FoodPhotoAi {
         }
     }
 
-    fun prompt(note: String, fields: List<FieldDef> = FoodFields.FIXED, corrections: List<Pair<String, String>> = emptyList()): String = mealPrompt(
+    fun prompt(note: String, fields: List<FieldDef> = FoodFields.FIXED, corrections: List<Pair<String, String>> = emptyList(), database: String = ""): String = mealPrompt(
         "Look at this food photo. Identify the food (Indian dishes are common) and estimate what is on the plate or in the glass.",
-        fields, note, "The user says about this food:", seesPhoto = true, corrections = corrections,
+        fields, note, "The user says about this food:", seesPhoto = true, corrections = corrections, database = database,
     )
 
     /** For a meal that was typed or spoken instead of photographed. */
-    fun textPrompt(text: String, note: String, fields: List<FieldDef> = FoodFields.FIXED, corrections: List<Pair<String, String>> = emptyList()): String = mealPrompt(
+    fun textPrompt(text: String, note: String, fields: List<FieldDef> = FoodFields.FIXED, corrections: List<Pair<String, String>> = emptyList(), database: String = ""): String = mealPrompt(
         "The user describes what they ate or drank: \"" + text.trim() + "\". Work out the foods (Indian dishes are common) and estimate the amounts " +
             "from the counts and sizes they gave; use usual home portions where they gave none (a roti about 40 g, a katori of dal about 150 g, a glass about 250 ml).",
-        fields, note, "The user adds:", seesPhoto = false, corrections = corrections,
+        fields, note, "The user adds:", seesPhoto = false, corrections = corrections, database = database,
     )
 
     /** For a photo of the nutrition table on a pack: read it, do not estimate. */
@@ -289,7 +311,7 @@ object FoodPhotoAi {
             (0 until arr.length()).mapNotNull { i ->
                 val o = arr.optJSONObject(i) ?: return@mapNotNull null
                 val n = o.optString("name").trim().takeIf { it.isNotEmpty() && it != "null" } ?: return@mapNotNull null
-                PhotoItem(n, o.positive("grams"), o.positive("calories"), o.positive("protein"), o.positive("carbs"), o.positive("fat"))
+                PhotoItem(n, o.positive("grams"), o.positive("calories"), o.positive("protein"), o.positive("carbs"), o.positive("fat"), dbId = o.optString("db_id").trim().takeIf { it.isNotEmpty() && it != "null" }.orEmpty())
             }
         }.orEmpty().take(12)
         val ingredients = if (items.isNotEmpty()) items.map { it.label() } else json.optJSONArray("ingredients")?.let { arr ->
@@ -396,7 +418,11 @@ object FoodPhotoAi {
 
     /** Sends the photo and returns what the model saw. [strong] uses the bigger model. */
     suspend fun analyze(context: Context, jpeg: ByteArray, note: String, strong: Boolean): PhotoFood =
-        withContext(Dispatchers.IO) { send(context, jpeg, strong, { fields, fixes -> prompt(note, fields, fixes) }, { text, fields -> parse(text, fields) }) }
+        withContext(Dispatchers.IO) {
+            val lib = FoodLibrary.get(context)
+            val database = FoodGrounding.promptBlock(note, lib)
+            send(context, jpeg, strong, { fields, fixes -> prompt(note, fields, fixes, database) }, { text, fields -> FoodGrounding.ground(parse(text, fields), lib) })
+        }
 
     /** Sends a photo of a nutrition table and returns one serving of the product. */
     suspend fun analyzeLabel(context: Context, jpeg: ByteArray, note: String, strong: Boolean): PhotoFood =
@@ -404,7 +430,11 @@ object FoodPhotoAi {
 
     /** Sends a typed or spoken meal and returns what the model made of it. */
     suspend fun analyzeText(context: Context, text: String, note: String, strong: Boolean): PhotoFood =
-        withContext(Dispatchers.IO) { send(context, null, strong, { fields, fixes -> textPrompt(text, note, fields, fixes) }, { answer, fields -> parse(answer, fields) }) }
+        withContext(Dispatchers.IO) {
+            val lib = FoodLibrary.get(context)
+            val database = FoodGrounding.promptBlock("$text $note", lib)
+            send(context, null, strong, { fields, fixes -> textPrompt(text, note, fields, fixes, database) }, { answer, fields -> FoodGrounding.ground(parse(answer, fields), lib) })
+        }
 
     /**
      * Sends [prompt] (and a photo, if there is one) with the same key, provider and models as the food reader and returns the
@@ -517,12 +547,13 @@ object FoodPhotoAi {
         val entries = CompareSettings.models(context)
         val fields = FoodFields.defs(context)
         val corrections = FoodAiMemory.load(context)
+        val lib = FoodLibrary.get(context)
         val prompt = when (read) {
-            Read.MEAL -> prompt(note, fields, corrections)
+            Read.MEAL -> prompt(note, fields, corrections, FoodGrounding.promptBlock(note, lib))
             Read.LABEL -> labelPrompt(note, fields)
-            Read.TEXT -> textPrompt(text, note, fields, corrections)
+            Read.TEXT -> textPrompt(text, note, fields, corrections, FoodGrounding.promptBlock("$text $note", lib))
         } + MyPortions.promptLine(context)
-        val parser: (String, List<FieldDef>) -> PhotoFood = if (read == Read.LABEL) { t, f -> parseLabel(t, f) } else { t, f -> parse(t, f) }
+        val parser: (String, List<FieldDef>) -> PhotoFood = if (read == Read.LABEL) { t, f -> parseLabel(t, f) } else { t, f -> FoodGrounding.ground(parse(t, f), lib) }
         coroutineScope {
             entries.map { entry ->
                 async {
