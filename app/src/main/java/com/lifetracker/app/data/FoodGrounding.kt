@@ -56,9 +56,17 @@ object FoodGrounding {
     /** Whether a database food may stand for [wanted] given the state the AI named: raw tables are not used for cooked food. */
     private fun stateOk(f: LibraryFood, cooked: Boolean, raw: Boolean): Boolean {
         // The IFCT table is of raw food. A plain name is read from it only for foods that are eaten as they are.
-        if (f.id.startsWith("ifct-")) return raw || (!cooked && f.cat in EATEN_RAW)
+        if (f.id.startsWith("ifct-") || isRawPk(f)) return raw || (!cooked && f.cat in EATEN_RAW)
+        // The other Pakistani rows are cooked foods (boiled rice, chapati) or things with no raw form (milk, oil, sugar).
+        if (f.id.startsWith("pk-") && raw) return false
         return true
     }
+
+    private val PK_COOKED = Regex("\\b(cooked|boiled|fried)\\b", RegexOption.IGNORE_CASE)
+    private val PK_RAW_CATS = setOf(FoodCat.Fruit, FoodCat.Veg, FoodCat.Meat, FoodCat.Fish, FoodCat.Egg, FoodCat.Grain, FoodCat.Legume, FoodCat.Nut)
+
+    /** A row of the Pakistani table that is of the raw food: its name does not say cooked, boiled or fried, and it is a kind of food that is cooked. */
+    fun isRawPk(f: LibraryFood): Boolean = f.id.startsWith("pk-") && f.cat in PK_RAW_CATS && !PK_COOKED.containsMatchIn(f.name)
 
     /** The numbers per 100 g to use for [f]: a food that has a cooked form is taken cooked unless the AI said raw. */
     private fun per100For(f: LibraryFood, raw: Boolean): Per100 =
@@ -205,7 +213,7 @@ object FoodGrounding {
         val list = shortlist(text, lib)
         if (list.isEmpty()) return ""
         val lines = list.joinToString("\n") { f ->
-            val raw = f.id.startsWith("ifct-") || f.canCook
+            val raw = f.id.startsWith("ifct-") || f.canCook || isRawPk(f)
             "${f.id} | ${f.name}${if (raw) " [raw]" else ""} | ${Math.round(f.per100.kcal)} kcal per 100 g"
         }
         return "\n\nFOOD DATABASE. These foods are in the app's food database (id | name | calories per 100 g). " +

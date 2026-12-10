@@ -17,7 +17,7 @@ class FoodLibraryTest {
         assertEquals(561 + extraRows(), lib.foods.map { it.id }.toSet().size)
         val mine = File(assets, "foods-india.tsv").readLines().drop(1).filter { it.isNotBlank() }.map { it.substringBefore('\t') }.toSet()
         // The Indian foods have no photos; the list from GymMane has one each (the IFCT foods only where it is the same plain food).
-        for (f in lib.foods.filter { it.id !in mine && !it.id.startsWith("ifct-") && !it.id.startsWith("indb-") && !it.id.startsWith("sr-") && !it.id.startsWith("fndds-") }) assertTrue("no photo for ${f.id}", File(assets, f.photoAsset.removePrefix("food/")).isFile)
+        for (f in lib.foods.filter { it.id !in mine && !it.id.startsWith("ifct-") && !it.id.startsWith("indb-") && !it.id.startsWith("sr-") && !it.id.startsWith("fndds-") && !it.id.startsWith("pk-") }) assertTrue("no photo for ${f.id}", File(assets, f.photoAsset.removePrefix("food/")).isFile)
     }
 
     @Test
