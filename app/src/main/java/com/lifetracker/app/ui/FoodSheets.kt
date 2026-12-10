@@ -62,8 +62,6 @@ import com.lifetracker.app.data.NutrientEntity
 import com.lifetracker.app.data.NutrientMath
 import com.lifetracker.app.data.NutrientValues
 import com.lifetracker.app.data.ReadyDish
-import com.lifetracker.app.data.SavedMealEntity
-import com.lifetracker.app.data.SavedMealItems
 import com.lifetracker.app.ui.theme.LocalPaper
 import com.lifetracker.app.ui.theme.PaperButton
 import com.lifetracker.app.ui.theme.PaperButtonStyle
@@ -172,7 +170,7 @@ private fun VitaminLines(nutrients: List<NutrientEntity>, amounts: Map<String, D
 
 // ---- the add-food window ----
 
-private enum class Shelf { All, Dishes, Mine, Stars }
+private enum class Shelf { All, Dishes, Mine }
 
 /** A food offered on the front of Add food with the amount one tap would add. */
 private class Pick(val food: Loggable, val grams: Double)
@@ -190,7 +188,6 @@ private class Cell(
     val name: String,
     val sub: String,
     val photos: List<Pair<String?, String>>,
-    val starred: Boolean,
     val onClick: () -> Unit,
 )
 
@@ -207,7 +204,6 @@ private fun FoodCell(cell: Cell, modifier: Modifier) {
     ) {
         Box(contentAlignment = Alignment.TopEnd) {
             if (cell.photos.size > 1) FoodPlate(cell.photos, 34.dp) else FoodPhoto(cell.photos.firstOrNull()?.first, cell.name, 64.dp)
-            if (cell.starred) PaperIcon(R.drawable.ic_p_star_fill, size = 14.dp, tint = p.sun)
         }
         Text(cell.name, fontSize = 12.sp, color = p.ink, maxLines = 2, textAlign = TextAlign.Center, lineHeight = 14.sp)
         Text(cell.sub, fontSize = 11.sp, color = p.ink2, maxLines = 1)
@@ -229,7 +225,6 @@ fun AddFoodWindow(vm: FoodViewModel, startMeal: String, focus: Boolean, onClose:
     val p = LocalPaper.current
     val library by vm.library.collectAsState()
     val own by vm.ownFoods.collectAsState()
-    val favs by vm.favourites.collectAsState()
     val rawRecent by vm.recentMeals.collectAsState()
 
     var query by remember { mutableStateOf("") }
@@ -252,8 +247,8 @@ fun AddFoodWindow(vm: FoodViewModel, startMeal: String, focus: Boolean, onClose:
     var loggingGrams by remember { mutableStateOf<Double?>(null) }
     // The amount you ate last time for each food, so adding it again starts from that.
     val lastGrams = remember(rawRecent) { rawRecent.filter { it.foodId.isNotEmpty() }.distinctBy { it.foodId }.associate { it.foodId to it.grams } }
-    // Starred and recently eaten foods come first among equally good matches.
-    val boost = remember(rawRecent, favs) { favs.map { it.foodId }.toSet() + rawRecent.take(80).map { it.foodId }.filter { it.isNotEmpty() } }
+    // Recently eaten foods come first among equally good matches.
+    val boost = remember(rawRecent) { rawRecent.take(80).map { it.foodId }.filter { it.isNotEmpty() }.toSet() }
     LaunchedEffect(just) {
         if (just != null) {
             delay(7000)
@@ -266,7 +261,6 @@ fun AddFoodWindow(vm: FoodViewModel, startMeal: String, focus: Boolean, onClose:
     // The screen always has the same parts, top to bottom: search, ways to add, shelves, foods. "Browse all foods" only makes the list longer.
 
     val lib = library
-    val starred = favs.map { it.foodId }.toSet()
 
     fun addNow(food: Loggable, grams: Double) {
         val minute = FoodLogic.minuteFor(startMeal, day == LocalDate.now(), minuteNow())
@@ -297,18 +291,18 @@ fun AddFoodWindow(vm: FoodViewModel, startMeal: String, focus: Boolean, onClose:
 
     fun libCell(f: LibraryFood, lib: FoodLibraryData) = Cell(
         key = f.ref, name = f.name, sub = kc(f.per100.kcal) + " kcal", photos = listOf(f.photoAsset to f.name),
-        starred = f.ref in starred, onClick = { logging = FoodLogic.of(f, lib.microOf(f.id)) },
+        onClick = { logging = FoodLogic.of(f, lib.microOf(f.id)) },
     )
 
     fun ownCell(e: com.lifetracker.app.data.FoodEntity) = Cell(
         key = e.id, name = e.name, sub = kc(e.kcal100) + " kcal", photos = listOf(null to e.name),
-        starred = e.id in starred, onClick = { logging = FoodLogic.of(e, emptyMap()) },
+        onClick = { logging = FoodLogic.of(e, emptyMap()) },
     )
 
     fun dishCell(d: ReadyDish, lib: FoodLibraryData) = Cell(
         key = d.ref, name = d.name, sub = "${d.items.size} foods",
         photos = d.items.take(3).map { lib.food(it.foodId)?.photoAsset to (lib.food(it.foodId)?.name ?: it.foodId) },
-        starred = false, onClick = { dish = d },
+        onClick = { dish = d },
     )
 
     EditWindow(
@@ -421,7 +415,6 @@ fun AddFoodWindow(vm: FoodViewModel, startMeal: String, focus: Boolean, onClose:
             PaperPill("All", shelf == Shelf.All && cat == null, { shelf = Shelf.All; cat = null })
             PaperPill("Ready dishes", shelf == Shelf.Dishes, { shelf = Shelf.Dishes; cat = null })
             PaperPill("My foods", shelf == Shelf.Mine, { shelf = Shelf.Mine; cat = null })
-            PaperPill("Favourites", shelf == Shelf.Stars, { shelf = Shelf.Stars; cat = null })
             FoodCat.entries.forEach { c -> PaperPill(c.label, shelf == Shelf.All && cat == c, { shelf = Shelf.All; cat = c }) }
         }
 
@@ -451,37 +444,22 @@ fun AddFoodWindow(vm: FoodViewModel, startMeal: String, focus: Boolean, onClose:
                     Section(null, list.take(limit).map { ownCell(it) })
                     more = list.size > limit
                 }
-                shelf == Shelf.Stars -> {
-                    val list = favs.mapNotNull { f -> vm.loggable(f.foodId)?.let { f.foodId to it } }
-                        .filter { q.isEmpty() || com.lifetracker.app.data.FoodLibrary.fold(it.second.name).contains(com.lifetracker.app.data.FoodLibrary.fold(q)) }
-                    Section(
-                        null,
-                        list.take(limit).map { (ref, food) ->
-                            Cell(ref, food.name, kc(food.per100.kcal) + " kcal", listOf(food.photoAsset to food.name), true) { logging = food }
-                        },
-                    )
-                    more = list.size > limit
-                    if (favs.isEmpty()) Text("Open a food and tap the star to keep it here.", color = p.ink2, fontSize = 13.sp)
-                }
                 cat != null -> {
                     val list = lib.search(q, cat, limit + 1, boost)
                     Section(null, list.take(limit).map { libCell(it, lib) })
                     more = list.size > limit
                 }
                 q.isEmpty() -> {
-                    // Starred foods first, then what you eat most at this meal; one tap adds the amount you ate last time.
-                    val eaten = FoodStats.quickPicks(rawRecent, starred, startMeal, 40).map { Pick(FoodLogic.ofMeal(it, lib), it.grams) }
-                    val eatenRefs = eaten.map { it.food.ref }.toSet()
-                    val untried = favs.mapNotNull { f -> if (f.foodId in eatenRefs) null else vm.loggable(f.foodId)?.let { Pick(it, it.startAmount) } }
-                    val (starredPicks, otherPicks) = eaten.partition { it.food.ref in starred }
+                    // Foods logged most often at this meal; one tap uses the last amount.
+                    val eaten = FoodStats.quickPicks(rawRecent, emptySet(), startMeal, 40).map { Pick(FoodLogic.ofMeal(it, lib), it.grams) }
                     Section(
                         "Quick picks for " + mealTypeLabel(startMeal).lowercase(),
-                        (starredPicks + untried + otherPicks).take(if (browse) 12 else 6).map { pick ->
+                        eaten.take(if (browse) 12 else 6).map { pick ->
                             val food = pick.food
                             Cell(
                                 "q:" + food.ref + food.name, food.name,
                                 kc(food.per100.kcal * pick.grams / 100) + " kcal · " + kc(pick.grams) + " " + food.unit,
-                                listOf(food.photoAsset to food.name), food.ref in starred,
+                                listOf(food.photoAsset to food.name),
                             ) { pick(food, pick.grams) }
                         },
                     )
@@ -490,7 +468,7 @@ fun AddFoodWindow(vm: FoodViewModel, startMeal: String, focus: Boolean, onClose:
                         Section("All foods", lib.foods.take(limit).map { libCell(it, lib) })
                         more = lib.foods.size > limit
                     } else {
-                        if (rawRecent.isEmpty() && favs.isEmpty()) Text("Foods you add show up here, so adding them again takes one tap.", color = p.ink2, fontSize = 13.sp)
+                        if (rawRecent.isEmpty()) Text("Foods you add show up here, so adding them again takes one tap.", color = p.ink2, fontSize = 13.sp)
                     }
                     PaperButton(
                         if (browse) "Show fewer foods" else "Browse all foods", { browse = !browse },
@@ -507,7 +485,7 @@ fun AddFoodWindow(vm: FoodViewModel, startMeal: String, focus: Boolean, onClose:
             }
 
             if (more) PaperButton("Show more", { limit += 60 }, style = PaperButtonStyle.Ghost, small = true)
-            if (shownCount == 0 && shelf != Shelf.Stars && (q.isNotEmpty() || shelf != Shelf.All || cat != null)) {
+            if (shownCount == 0 && (q.isNotEmpty() || shelf != Shelf.All || cat != null)) {
                 Text(
                     if (shelf == Shelf.Mine && q.isEmpty()) "You have not made any foods yet." else "Nothing found.",
                     color = p.ink2, fontSize = 13.sp,
@@ -652,7 +630,6 @@ fun LogFoodSheet(
     val date by vm.date.collectAsState()
     val meals by vm.meals.collectAsState()
     val goal by vm.goal.collectAsState()
-    val favs by vm.favourites.collectAsState()
     val own by vm.ownFoods.collectAsState()
     val nutrients by vm.nutrients.collectAsState()
     val today = date == LocalDate.now()
@@ -673,7 +650,6 @@ fun LogFoodSheet(
     val kcal = shown.per100.kcal * k
     val eatenToday = FoodStats.totals(meals).kcal
     val left = goal?.kcal?.takeIf { it > 0 }?.let { it - eatenToday - kcal }
-    val starred = favs.any { it.foodId == food.ref }
     val ownEntity = own.firstOrNull { it.id == food.ref }
     val libraryFood = remember(library, food.ref) { library?.byRef(food.ref) }
     val assetMicro = remember(library, food.ref) {
@@ -691,13 +667,6 @@ fun LogFoodSheet(
                         fontSize = 12.sp, color = p.ink2,
                     )
                     libraryFood?.let { Text(it.source, fontSize = 11.sp, color = p.ink2) }
-                }
-                if (food.ref.isNotEmpty()) {
-                    PaperIconButton(
-                        if (starred) R.drawable.ic_p_star_fill else R.drawable.ic_p_star,
-                        if (starred) "Remove from favourites" else "Add to favourites",
-                        onClick = { vm.toggleFavourite(food.ref, !starred) },
-                    )
                 }
             }
 
@@ -974,7 +943,6 @@ fun MealMenuSheet(vm: FoodViewModel, mealType: String, meals: List<MealEntity>, 
     val p = LocalPaper.current
     val context = LocalContext.current
     val date by vm.date.collectAsState()
-    var name by remember { mutableStateOf(mealTypeLabel(mealType)) }
     var confirmClear by remember { mutableStateOf(false) }
     var showCopy by remember { mutableStateOf(false) }
 
@@ -982,15 +950,10 @@ fun MealMenuSheet(vm: FoodViewModel, mealType: String, meals: List<MealEntity>, 
         SheetBody {
             SheetTitle(mealTypeLabel(mealType), if (meals.isEmpty()) "Nothing logged yet" else "${meals.size} items, ${kc(FoodStats.totals(meals).kcal)} kcal")
             if (meals.isNotEmpty()) {
-                PaperField(name, { name = it }, "Save these foods as a meal called", singleLine = true)
-                PaperButton(
-                    "Save as a meal", { vm.saveMealAs(name, meals); onDismiss() },
-                    modifier = Modifier.fillMaxWidth(), enabled = name.isNotBlank(), icon = R.drawable.ic_p_folder,
-                )
                 PaperButton("Copy to...", { showCopy = true }, modifier = Modifier.fillMaxWidth(), style = PaperButtonStyle.Ghost)
                 PaperButton("Clear this meal", { confirmClear = true }, modifier = Modifier.fillMaxWidth(), style = PaperButtonStyle.Danger)
             } else {
-                Text("Add some food first, then you can save it as a meal here.", fontSize = 13.sp, color = p.ink2)
+                Text("Add some food first.", fontSize = 13.sp, color = p.ink2)
             }
             Spacer(Modifier.height(12.dp))
         }
@@ -1008,118 +971,6 @@ fun MealMenuSheet(vm: FoodViewModel, mealType: String, meals: List<MealEntity>, 
             onConfirm = { confirmClear = false; vm.deleteMeals(meals); onDismiss() },
         ) {
             Text("Every food in it is taken out of this day.", color = p.ink)
-        }
-    }
-}
-
-// ---- favourites ----
-
-@Composable
-fun FavouritesSheet(vm: FoodViewModel, onPick: (Loggable) -> Unit, onDismiss: () -> Unit) {
-    val p = LocalPaper.current
-    val favs by vm.favourites.collectAsState()
-    val library by vm.library.collectAsState()
-    val own by vm.ownFoods.collectAsState()
-
-    PaperSheet(onDismiss = onDismiss) {
-        SheetBody {
-            SheetTitle("Favourites", "Tap a food to log it")
-            // Reading these two keeps the list fresh when the food list or your foods finish loading.
-            val ready = library != null && own.size >= 0
-            val rows = if (ready) favs.mapNotNull { f -> vm.loggable(f.foodId) } else emptyList()
-            if (rows.isEmpty()) {
-                Text("Open any food and tap the star to keep it here.", fontSize = 13.sp, color = p.ink2)
-            }
-            rows.forEach { food ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(role = Role.Button) { onPick(food); onDismiss() }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    FoodPhoto(food.photoAsset, food.name, 44.dp)
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(food.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = p.ink, maxLines = 1)
-                        Text(kc(food.per100.kcal) + " kcal in 100 " + food.unit, fontSize = 12.sp, color = p.ink2)
-                    }
-                    PaperIconButton(R.drawable.ic_p_star_fill, "Remove from favourites", onClick = { vm.toggleFavourite(food.ref, false) })
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-        }
-    }
-}
-
-// ---- saved meals ----
-
-@Composable
-fun SavedMealsSheet(vm: FoodViewModel, mealType: String, onDone: () -> Unit, onDismiss: () -> Unit) {
-    val p = LocalPaper.current
-    val saved by vm.savedMeals.collectAsState()
-    val library by vm.library.collectAsState()
-    val date by vm.date.collectAsState()
-    var renaming by remember { mutableStateOf<SavedMealEntity?>(null) }
-    var deleting by remember { mutableStateOf<SavedMealEntity?>(null) }
-    var newName by remember { mutableStateOf("") }
-    val today = date == LocalDate.now()
-
-    PaperSheet(onDismiss = onDismiss) {
-        SheetBody {
-            SheetTitle("Saved meals", "Adds all of its foods to ${mealTypeLabel(mealType)}")
-            if (saved.isEmpty()) {
-                Text("Open the menu of a meal and choose Save as a meal.", fontSize = 13.sp, color = p.ink2)
-            }
-            saved.forEach { meal ->
-                val items = SavedMealItems.decode(meal.items)
-                PaperCard(modifier = Modifier.fillMaxWidth(), padding = 12.dp, shadow = false) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        FoodPlate(items.take(3).map { library?.byRef(it.foodId)?.photoAsset to it.name }, 34.dp)
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(meal.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = p.ink, maxLines = 1)
-                            Text("${items.size} foods, ${kc(items.sumOf { it.kcal })} kcal", fontSize = 12.sp, color = p.ink2)
-                        }
-                    }
-                    Row(modifier = Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PaperButton(
-                            "Add", {
-                                vm.logSavedMeal(meal, mealType, date, FoodLogic.minuteFor(mealType, today, minuteNow()))
-                                onDone()
-                            },
-                            small = true, icon = R.drawable.ic_p_plus,
-                        )
-                        PaperButton("Rename", { renaming = meal; newName = meal.name }, style = PaperButtonStyle.Ghost, small = true)
-                        PaperButton("Delete", { deleting = meal }, style = PaperButtonStyle.Danger, small = true)
-                    }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-        }
-    }
-
-    renaming?.let { meal ->
-        PaperDialog(
-            title = "Rename meal",
-            onDismiss = { renaming = null },
-            confirmText = "Save",
-            confirmEnabled = newName.isNotBlank(),
-            onConfirm = { vm.renameSavedMeal(meal, newName); renaming = null },
-        ) {
-            PaperField(newName, { newName = it }, "Name", singleLine = true)
-        }
-    }
-    deleting?.let { meal ->
-        PaperDialog(
-            title = "Delete ${meal.name}?",
-            onDismiss = { deleting = null },
-            confirmText = "Delete",
-            confirmStyle = PaperButtonStyle.Danger,
-            dismissText = "Keep",
-            onConfirm = { vm.deleteSavedMeal(meal); deleting = null },
-        ) {
-            Text("Days where you already added it are not changed.", color = p.ink)
         }
     }
 }

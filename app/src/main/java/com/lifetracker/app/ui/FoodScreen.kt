@@ -69,7 +69,6 @@ import com.lifetracker.app.data.MealEntity
 import com.lifetracker.app.data.MonthMath
 import com.lifetracker.app.data.NutrientMath
 import com.lifetracker.app.data.QualityMath
-import com.lifetracker.app.data.SavedMealItems
 import com.lifetracker.app.ui.theme.LocalPaper
 import com.lifetracker.app.ui.theme.PaperButton
 import com.lifetracker.app.ui.theme.PaperButtonStyle
@@ -108,8 +107,6 @@ private sealed interface Sheet {
     data class Quick(val meal: String) : Sheet
     data class Entry(val meal: MealEntity) : Sheet
     data class MealMenu(val meal: String) : Sheet
-    data object Favourites : Sheet
-    data object SavedMeals : Sheet
     data object Goals : Sheet
 
     data object Body : Sheet
@@ -128,10 +125,7 @@ fun FoodScreen(vm: FoodViewModel = viewModel(), x: FoodExtrasViewModel = viewMod
     val meals by vm.meals.collectAsState()
     val goal by vm.goal.collectAsState()
     val water by vm.waterMl.collectAsState()
-    val recent by vm.recent.collectAsState()
     val library by vm.library.collectAsState()
-    val favourites by vm.favourites.collectAsState()
-    val savedMeals by vm.savedMeals.collectAsState()
     val nutrients by vm.nutrients.collectAsState()
     val tick by FoodSettings.changes.collectAsState()
     val weights by x.weights.collectAsState()
@@ -228,33 +222,6 @@ fun FoodScreen(vm: FoodViewModel = viewModel(), x: FoodExtrasViewModel = viewMod
                     onSearch = { sheet = Sheet.Add(openMeal, focus = true) },
                     onNew = { sheet = Sheet.Add(openMeal, focus = false) },
                 )
-            }
-            item {
-                FoodShelf(recent, library, onPick = { sheet = Sheet.Log(it, openMeal) })
-            }
-            item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    FolderCard(
-                        title = "Favourites",
-                        detail = if (favourites.isEmpty()) "Star a food to keep it here" else "${favourites.size} " + if (favourites.size == 1) "food" else "foods",
-                        photos = favourites.take(3).map { f ->
-                            val food = vm.loggable(f.foodId)
-                            (food?.photoAsset) to (food?.name ?: "?")
-                        },
-                        modifier = Modifier.weight(1f),
-                        onClick = { sheet = Sheet.Favourites },
-                    )
-                    FolderCard(
-                        title = "Saved meals",
-                        detail = if (savedMeals.isEmpty()) "Save a meal from its menu" else "${savedMeals.size} " + if (savedMeals.size == 1) "meal" else "meals",
-                        photos = savedMeals.take(3).map { m ->
-                            val first = SavedMealItems.decode(m.items).firstOrNull()
-                            (first?.let { library?.byRef(it.foodId)?.photoAsset }) to m.name
-                        },
-                        modifier = Modifier.weight(1f),
-                        onClick = { sheet = Sheet.SavedMeals },
-                    )
-                }
             }
             item {
                 MealTabs(
@@ -387,10 +354,6 @@ fun FoodScreen(vm: FoodViewModel = viewModel(), x: FoodExtrasViewModel = viewMod
         is Sheet.MealMenu -> MealMenuSheet(
             vm = vm, mealType = s.meal, meals = meals.filter { it.mealType == s.meal }, onDismiss = { sheet = null },
         )
-        Sheet.Favourites -> FavouritesSheet(
-            vm = vm, onPick = { sheet = Sheet.Log(it, openMeal) }, onDismiss = { sheet = null },
-        )
-        Sheet.SavedMeals -> SavedMealsSheet(vm = vm, mealType = openMeal, onDone = { sheet = null }, onDismiss = { sheet = null })
         Sheet.Goals -> GoalsSheet(vm = vm, onDismiss = { sheet = null }, onBody = { sheet = Sheet.Body })
         Sheet.Body -> BodyWindow(x, vm, onClose = { sheet = null })
         Sheet.Patterns -> PatternsWindow(x, null, onClose = { sheet = null })
@@ -561,52 +524,6 @@ private fun SearchRow(onSearch: () -> Unit, onNew: () -> Unit) {
             Text("Search 561 foods", color = p.ink2, fontSize = 14.sp, maxLines = 1)
         }
         PaperIconButton(R.drawable.ic_p_plus, "Add food", onClick = onNew, modifier = Modifier.size(50.dp))
-    }
-}
-
-@Composable
-private fun FoodShelf(recent: List<MealEntity>, library: com.lifetracker.app.data.FoodLibraryData?, onPick: (Loggable) -> Unit) {
-    val p = LocalPaper.current
-    if (recent.isEmpty()) {
-        PaperCard(modifier = Modifier.fillMaxWidth(), padding = 14.dp, shadow = false) {
-            Text("Foods you log show up here, so you can add them again in one tap.", fontSize = 13.sp, color = p.ink2)
-        }
-        return
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        recent.forEach { meal ->
-            val food = FoodLogic.ofMeal(meal, library)
-            Column(
-                modifier = Modifier
-                    .width(76.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable(role = Role.Button) { onPick(food) },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                FoodPhoto(food.photoAsset, food.name, 62.dp)
-                Text(food.name, fontSize = 12.sp, color = p.ink, maxLines = 2, textAlign = TextAlign.Center, lineHeight = 14.sp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun FolderCard(title: String, detail: String, photos: List<Pair<String?, String>>, modifier: Modifier, onClick: () -> Unit) {
-    val p = LocalPaper.current
-    PaperCard(modifier = modifier, padding = 12.dp, onClick = onClick) {
-        Row(modifier = Modifier.height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (photos.isEmpty()) {
-                PaperIcon(R.drawable.ic_p_folder, size = 30.dp, tint = p.ink2)
-            } else {
-                FoodPlate(photos, 40.dp)
-            }
-        }
-        Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = p.ink, modifier = Modifier.padding(top = 8.dp))
-        Text(detail, fontSize = 12.sp, color = p.ink2, maxLines = 2)
     }
 }
 
