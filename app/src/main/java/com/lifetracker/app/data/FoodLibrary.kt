@@ -142,7 +142,8 @@ class FoodLibraryData(
      * Foods whose name has every word of [query] (or another name for that word, so "chapati" finds roti and "sooji" finds rava).
      * Exact name first, then names that start with it, then the rest by length; a food found only through another name comes last.
      * Within the same kind of match, the foods in [boost] (food references such as your starred and recent ones) come first, and a food
-     * whose numbers are only an estimate comes after one that was measured or taken from a database.
+     * whose numbers are only an estimate comes after one that was measured or taken from a database; the large USDA lists come after
+     * the foods that were made for this app and the Indian databases.
      */
     fun search(query: String, cat: FoodCat? = null, limit: Int = 60, boost: Set<String> = emptySet()): List<LibraryFood> {
         val q = FoodLibrary.fold(query).trim()
@@ -162,7 +163,9 @@ class FoodLibraryData(
                 name.split(' ', '-').any { it.startsWith(words.first()) } -> 2
                 else -> 3
             }
-            scored += Triple(rank * 4 + (if (f.ref in boost) 0 else 2) + (if (f.approx) 1 else 0), name.length, f)
+            // Eight steps per kind of match, so the three small preferences below can never lift a food over a better kind of match.
+            val usda = f.id.startsWith("sr-") || f.id.startsWith("fndds-")
+            scored += Triple(rank * 8 + (if (f.ref in boost) 0 else 4) + (if (f.approx) 2 else 0) + (if (usda) 1 else 0), name.length, f)
         }
         return scored.sortedWith(compareBy({ it.first }, { it.second })).take(limit).map { it.third }
     }
@@ -179,8 +182,8 @@ object FoodLibrary {
     private const val DISHES_FILE = "food/dishes.tsv"
     private const val MICRO_FILE = "food/micro.tsv"
     private const val ALIASES_FILE = "food/aliases.tsv"
-    private val EXTRA_FILES = listOf("food/foods-india.tsv", "food/foods-ifct.tsv", "food/foods-indb.tsv")
-    private val EXTRA_MICRO_FILES = listOf("food/micro-indb.tsv")
+    private val EXTRA_FILES = listOf("food/foods-india.tsv", "food/foods-ifct.tsv", "food/foods-indb.tsv", "food/foods-usda.tsv")
+    private val EXTRA_MICRO_FILES = listOf("food/micro-indb.tsv", "food/micro-usda.tsv")
 
     @Volatile
     private var cached: FoodLibraryData? = null

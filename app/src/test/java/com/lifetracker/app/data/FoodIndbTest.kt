@@ -14,10 +14,10 @@ class FoodIndbTest {
         FoodLibrary.parse(
             FoodLibrary.join(
                 File(assets, "foods.tsv").readText(), File(assets, "foods-india.tsv").readText(),
-                File(assets, "foods-ifct.tsv").readText(), File(assets, "foods-indb.tsv").readText(),
+                File(assets, "foods-ifct.tsv").readText(), File(assets, "foods-indb.tsv").readText(), File(assets, "foods-usda.tsv").readText(),
             ),
             File(assets, "dishes.tsv").readText(),
-            FoodLibrary.join(File(assets, "micro.tsv").readText(), File(assets, "micro-indb.tsv").readText()),
+            FoodLibrary.join(File(assets, "micro.tsv").readText(), File(assets, "micro-indb.tsv").readText(), File(assets, "micro-usda.tsv").readText()),
             File(assets, "aliases.tsv").readText(),
         )
     }
@@ -41,6 +41,25 @@ class FoodIndbTest {
         // One serving weighs what the databank's own per-serving energy stands for: about 34 kcal for 211 g.
         assertEquals(211.0, tea.portionGrams, 1.0)
         assertEquals(FoodCat.Drink, tea.cat)
+    }
+
+    @Test
+    fun wholeNumbersKeepTheirZeros() {
+        // A 250 once became 25 when the file was written; these rows end in a zero in the databank.
+        assertEquals(10.0, lib.food("indb-asc004")!!.per100.kcal, 0.5) // Iced tea
+        assertEquals(250.0, lib.food("indb-asc042")!!.per100.kcal, 0.5) // Paneer pea sandwich (toasted)
+        assertEquals(90.0, lib.food("indb-asc014")!!.per100.kcal, 0.5) // Hot cocoa
+        assertEquals(60.0, lib.food("indb-asc037")!!.portionGrams, 0.5) // Egg and tomato sandwich: one sandwich
+    }
+
+    @Test
+    fun caloriesAgreeWithTheMacrosExceptForTheDatabanksOwnOddities() {
+        val off = indb.filter { f ->
+            val atwater = 4 * f.per100.protein + 4 * f.per100.carbs + 9 * f.per100.fat
+            Math.abs(f.per100.kcal - atwater) > maxOf(40.0, 0.3 * f.per100.kcal)
+        }
+        // The databank's own soups (ASC079 to ASC086 and a few more) do not add up; a tenfold slip would add hundreds.
+        assertTrue("${off.size}: " + off.take(10).joinToString { it.id }, off.size <= 40)
     }
 
     @Test

@@ -15,10 +15,10 @@ class FoodGroundingTest {
         FoodLibrary.parse(
             FoodLibrary.join(
                 File(assets, "foods.tsv").readText(), File(assets, "foods-india.tsv").readText(),
-                File(assets, "foods-ifct.tsv").readText(), File(assets, "foods-indb.tsv").readText(),
+                File(assets, "foods-ifct.tsv").readText(), File(assets, "foods-indb.tsv").readText(), File(assets, "foods-usda.tsv").readText(),
             ),
             File(assets, "dishes.tsv").readText(),
-            FoodLibrary.join(File(assets, "micro.tsv").readText(), File(assets, "micro-indb.tsv").readText()),
+            FoodLibrary.join(File(assets, "micro.tsv").readText(), File(assets, "micro-indb.tsv").readText(), File(assets, "micro-usda.tsv").readText()),
             File(assets, "aliases.tsv").readText(),
         )
     }

@@ -2,6 +2,13 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 🥗 Food: 13,159 USDA foods with portions, and a fix for 180 Indian dishes with wrong numbers
+
+- **Fix:** when the Indian Nutrient Databank dishes were added, a number ending in zero lost it: 250 kcal was saved as 25 and a 320 g serving as 32 g. **180 of the 1,014 dishes had a wrong calorie figure or serving weight** (for example the toasted paneer pea sandwich showed 25 kcal instead of 250). All 1,014 are written again from the databank's file, and new tests check known values and that calories agree with protein, carbs and fat.
+- **Added: the USDA FoodData Central lists.** 7,756 foods from SR Legacy (raw ingredients, packaged and restaurant foods) and 5,403 foods from FNDDS (cooked and mixed dishes as people eat them: "Rice, white, cooked", "Ice cream, vanilla"). Each has calories, protein, carbs, fat, fibre, sugar, sodium, fat types, vitamins and minerals per 100 g, and the first household portion of the download as its serving (a cup, a slice, a piece). The food sheet names the list. USDA data is in the public domain (CC0).
+- **Search keeps your own foods and the Indian databases first.** A USDA food comes after the base list, the Indian Nutrient Databank and IFCT with the same kind of match, so "rice" and "chapati" still show those first.
+- Made with `tools/usda_to_tsv.py` (and the existing `tools/indb_to_tsv.py`), so a newer download can be added by running them again.
+
 ## 🧮 Food: the calories of a typed or photographed meal now come from the food database
 
 - When you type, speak or photograph a meal, **the AI only decides what the foods are and how many grams**. The app then looks every food up in its database (Indian Nutrient Databank, IFCT 2017, the base list) and uses **the database's calories, protein, carbs, fat, fibre, sugar, sodium, fat types and vitamins** for those grams. The AI no longer invents the numbers for a food that is in the list.

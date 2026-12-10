@@ -55,6 +55,8 @@ object FoodSource {
     fun library(id: String, approx: Boolean, tag: String = ""): String = when {
         tag == "INDB" || id.startsWith("indb-") -> "Indian Nutrient Databank (INDB)"
         id.startsWith("ifct-") -> "IFCT 2017 (National Institute of Nutrition)"
+        id.startsWith("sr-") -> "USDA FoodData Central, SR Legacy"
+        id.startsWith("fndds-") -> "USDA FoodData Central, FNDDS 2021-2023"
         approx -> "Typical recipe, an estimate"
         else -> "Built-in food table"
     }

@@ -9,9 +9,9 @@ import org.junit.Test
 class FoodMicroAssetTest {
     private val assets = File("src/main/assets/food")
     private val lib = FoodLibrary.parse(
-        FoodLibrary.join(File(assets, "foods.tsv").readText(), File(assets, "foods-india.tsv").readText(), File(assets, "foods-ifct.tsv").readText(), File(assets, "foods-indb.tsv").readText()),
+        FoodLibrary.join(File(assets, "foods.tsv").readText(), File(assets, "foods-india.tsv").readText(), File(assets, "foods-ifct.tsv").readText(), File(assets, "foods-indb.tsv").readText(), File(assets, "foods-usda.tsv").readText()),
         File(assets, "dishes.tsv").readText(),
-        FoodLibrary.join(File(assets, "micro.tsv").readText(), File(assets, "micro-indb.tsv").readText()),
+        FoodLibrary.join(File(assets, "micro.tsv").readText(), File(assets, "micro-indb.tsv").readText(), File(assets, "micro-usda.tsv").readText()),
     )
     private val known = DefaultNutrients.list.map { it.id }.toSet()
 
@@ -30,7 +30,7 @@ class FoodMicroAssetTest {
     @Test
     fun valuesAreSane() {
         for ((id, row) in lib.micro) for ((n, v) in row) {
-            assertTrue("$id $n=$v", v > 0 && v < 20000)
+            assertTrue("$id $n=$v", v > 0 && v < 50000)
         }
         // Per 100 g, values taken from the USDA table.
         assertEquals(8.7, lib.microOf("banana")["vit-c"]!!, 1e-9)
