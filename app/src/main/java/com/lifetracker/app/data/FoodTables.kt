@@ -160,6 +160,10 @@ interface FoodDao {
     @Query("SELECT * FROM meals ORDER BY date DESC, minuteOfDay DESC LIMIT 300")
     fun observeRecentMeals(): Flow<List<MealEntity>>
 
+    /** The same latest meals as [observeRecentMeals], read once. */
+    @Query("SELECT * FROM meals ORDER BY date DESC, minuteOfDay DESC LIMIT 300")
+    suspend fun recentMealsNow(): List<MealEntity>
+
     @Query("SELECT * FROM meals")
     suspend fun allMeals(): List<MealEntity>
 

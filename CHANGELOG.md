@@ -2,6 +2,12 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 📷 Food: a photo with no note now gets database foods to choose from
+
+- **A photo or typed meal with no matching words used to get no food database at all** in its prompt, so the AI named things from its own head and only the name matching afterwards could find a database food. Now the prompt also lists the foods you log most (the ones you eat at that time of day first, never the hand-estimated rows), marked with a star, next to the foods that match your note.
+- The AI is told a star means "likely, but only pick it if the photo shows it", and the app still takes the calories only from a database food it can safely match; the AI's own numbers are kept for anything else.
+- Search already put your own foods first and your recent ones ahead of equal matches, so that part is unchanged.
+
 ## 🇵🇰 Food: 191 Pakistani foods (chapati, paratha, naan, lassi, dal, fruit, meat, fish and more)
 
 - **Added: the Food Composition Table for Pakistan (2001).** Calories, protein, carbs, fat and fibre per 100 g for foods such as chapati, paratha, puri, naan, boiled rice, cooked chickpeas and mung beans, ghee, lassi, buffalo and goat milk, goat and beef organ meats, river fish, halwa and jalebi. Names carry the Urdu word too, so "kela", "seb", "lassi" and "khajur" find them. The food sheet names the book as the source.
