@@ -2,6 +2,11 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 🇵🇰 Food: three Pakistani foods put back (lentil cooked, jaman, paneer)
+
+- **Lentil cooked (Masur), jaman and paneer are back (194 Pakistani foods).** They had been left out because the energy printed in the book does not match their own protein, carbs and fat (paneer prints 35 kcal). Their moisture, protein, fat, carbs and ash do add up to 100 g, so the macros are right and only the energy was wrong: it is now worked out from the macros (lentil cooked 124 kcal, jaman 59, paneer 347).
+- **Still left out:** sunflower seed, yogurt, chicken meat and instant coffee, whose numbers do not add up to 100 g even without the energy (95, 94, 106 and 47 g), so there is no printed figure to trust.
+
 ## 🧪 Food: every vitamin, mineral and other nutrient the food tables give, for every food
 
 - **75 nutrients per food instead of 23.** The food tables (USDA, the Indian Nutrient Databank and IFCT) hold much more than the 23 the app kept, and now all of it is read: vitamin forms (retinol, D2/D3, K1/K2, the tocopherols and tocotrienols, folate forms, added B12/E), carotenoids (beta, alpha and gamma carotene, lycopene, lutein, zeaxanthin, cryptoxanthin), more minerals (fluoride, chromium, molybdenum, cobalt, lithium, nickel, aluminium and the toxic arsenic, cadmium, lead, mercury where IFCT measured them), and cholesterol, caffeine, theobromine, alcohol, betaine, plant sterols and omega-3 (EPA, DHA, DPA, ALA).

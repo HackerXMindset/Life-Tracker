@@ -15,10 +15,13 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "app/src/main/assets/food/foods-pk.tsv"
 HEAD = ["id", "en", "k", "p", "c", "f", "fi", "su", "na", "ml", "kind", "g", "an", "sa", "mu", "po", "aa", "cat", "ax", "cy", "src", "cu"]
 
-# Rows the book prints inconsistently (found by the check below, looked at again on the scanned page): left out.
-# 33 lentil cooked, 43 sunflower seed, 93 jaman, 131 cheese (paneer), 139 yogurt, 146 chicken meat: the energy and the macros do not
-# agree on the page itself. 196 instant coffee: its macros add up to 47 g in 100 g.
-DROP = {33, 43, 93, 131, 139, 146, 196}
+# Rows the book prints inconsistently (found by the check below, looked at again on the scanned page). For 33 lentil cooked, 93 jaman and
+# 131 cheese (paneer) the moisture, protein, fat, carbohydrate and ash add up to 100 g on the page, so only the printed energy is wrong
+# (paneer prints 35 kcal); their energy is worked out from their own macros (4 x protein + 4 x carbohydrate + 9 x fat).
+ENERGY_FROM_MACROS = {33, 93, 131}
+# Left out: 43 sunflower seed, 139 yogurt, 146 chicken meat and 196 instant coffee. Their protein, fat, carbohydrate, moisture and ash do
+# not add up to 100 g either (95, 94, 106 and 47 g), so there is no printed number to trust.
+DROP = {43, 139, 146, 196}
 
 # The English column says "Wheat bread" for six different breads; the Urdu column says which.
 RENAME = {
@@ -51,6 +54,9 @@ def main():
         atwater = 4 * p + 4 * c + 9 * f
         gap = abs(kcal - atwater)
         consistent = gap <= 15 or gap / max(kcal, atwater) <= 0.25
+        if serial in ENERGY_FROM_MACROS:
+            kcal = round(atwater)
+            gap, consistent = 0, True
         if serial in DROP:
             left.append((serial, en, "dropped, see DROP"))
             continue

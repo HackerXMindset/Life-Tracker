@@ -28,9 +28,13 @@ class FoodPkTest {
     @Test
     fun theTableIsThere() {
         // 198 foods in the book, seven of which the book prints inconsistently and are left out.
-        assertEquals(191, pk.size)
+        assertEquals(194, pk.size)
         assertEquals(pk.size, pk.map { it.id }.toSet().size)
-        for (gone in listOf(33, 43, 93, 131, 139, 146, 196)) assertNull("pk-$gone", lib.food("pk-$gone"))
+        for (gone in listOf(43, 139, 146, 196)) assertNull("pk-$gone", lib.food("pk-$gone"))
+        // the book prints these three with a wrong energy; it is worked out from their own protein, carbs and fat
+        assertEquals(124.0, lib.food("pk-33")!!.per100.kcal, 0.5) // lentil, cooked
+        assertEquals(59.0, lib.food("pk-93")!!.per100.kcal, 0.5) // jaman
+        assertEquals(347.0, lib.food("pk-131")!!.per100.kcal, 0.5) // paneer (the book prints 35)
     }
 
     @Test
