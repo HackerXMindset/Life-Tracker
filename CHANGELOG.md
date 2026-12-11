@@ -2,6 +2,11 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 🔎 Food: the AI sees many more database foods, with their numbers, before it answers
+
+- **Up to 12 matches for each thing you typed (it was 5), 50 in all (it was 40).** If you type "shahi paneer" it gets the exact food and the other paneer and shahi dishes to choose from.
+- **Each food now comes with its protein, carbs, fat and fibre per 100 g and its usual serving** ("1 bowl = 259 g"), not only its calories, so it can tell a rich dish from a light one with the same name. The AI still only picks; the app fills in every number (and the vitamins and minerals) from the database for the foods it matches.
+
 ## 📷 Food: a photo with no note now gets database foods to choose from
 
 - **A photo or typed meal with no matching words used to get no food database at all** in its prompt, so the AI named things from its own head and only the name matching afterwards could find a database food. Now the prompt also lists the foods you log most (the ones you eat at that time of day first, never the hand-estimated rows), marked with a star, next to the foods that match your note.

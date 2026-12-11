@@ -21,6 +21,10 @@ object FoodGrounding {
     /** The share of the calories that must come from the database for a meal to be called a database meal. */
     const val DATABASE_SHARE = 0.95
 
+    /** How many database foods the prompt lists for what was typed (and how many for each search), and how many with the foods you eat often. */
+    const val SHORTLIST_MAX = 50
+    private const val PER_QUERY = 12
+
     private val STOP = setOf(
         "with", "and", "of", "a", "an", "the", "in", "on", "home", "homemade", "made", "regular", "medium", "small", "large", "fresh",
         "some", "bowl", "plate", "cup", "piece", "pieces", "serving", "style", "type",
@@ -189,10 +193,10 @@ object FoodGrounding {
     private val QUESTION_STOP = STOP + setOf("had", "ate", "eat", "have", "for", "my", "i", "to", "at", "it", "is", "was", "then", "about", "like", "also", "got", "took")
 
     /**
-     * A short list of database foods that may be what the user typed, to put in the prompt: "id | name | kcal per 100 g". Foods that are
+     * A short list of database foods that may be what the user typed, to put in the prompt: "id | name | kcal | macros per 100 g | usual serving". Foods that are
      * raw tables are marked, so the AI does not pick them for cooked food. Empty when nothing in [text] is in the list.
      */
-    fun shortlist(text: String, lib: FoodLibraryData, limit: Int = 40): List<LibraryFood> {
+    fun shortlist(text: String, lib: FoodLibraryData, limit: Int = SHORTLIST_MAX): List<LibraryFood> {
         val ws = FoodLibrary.fold(text).split(Regex("[^a-z0-9]+")).filter { it.length >= 3 && it !in QUESTION_STOP && it.toIntOrNull() == null }
         if (ws.isEmpty()) return emptyList()
         val queries = LinkedHashSet<String>()
@@ -200,7 +204,7 @@ object FoodGrounding {
         queries += ws
         val out = LinkedHashMap<String, LibraryFood>()
         for (q in queries) {
-            for (f in lib.search(q, null, 5)) {
+            for (f in lib.search(q, null, PER_QUERY)) {
                 out.putIfAbsent(f.id, f)
                 if (out.size >= limit) return out.values.toList()
             }
@@ -232,6 +236,14 @@ object FoodGrounding {
         else -> "dinner"
     }
 
+    /** One line of the prompt: id | name [raw] | kcal | protein, carbs, fat, fibre per 100 g | usual serving. */
+    fun line(f: LibraryFood): String {
+        val p = f.per100
+        fun g(v: Double) = if (v >= 10) Math.round(v).toString() else (Math.round(v * 10) / 10.0).toString()
+        val serving = f.portion?.takeIf { f.portionGrams > 0 }?.let { " | 1 ${it.one} = ${Math.round(f.portionGrams)} g" } ?: ""
+        return "${f.id} | ${f.name}${if (isRaw(f)) " [raw]" else ""} | ${Math.round(p.kcal)} kcal | P ${g(p.protein)} C ${g(p.carbs)} F ${g(p.fat)} fibre ${g(p.fiber)} per 100 g$serving"
+    }
+
     private fun isRaw(f: LibraryFood) = f.id.startsWith("ifct-") || f.canCook || isRawPk(f)
 
     /**
@@ -240,12 +252,12 @@ object FoodGrounding {
      */
     fun promptBlock(text: String, lib: FoodLibraryData, habit: List<LibraryFood> = emptyList()): String {
         val own = habit.map { it.id }.toSet()
-        val list = (shortlist(text, lib) + habit).distinctBy { it.id }.take(60)
+        val list = (shortlist(text, lib) + habit).distinctBy { it.id }.take(SHORTLIST_MAX + 20)
         if (list.isEmpty()) return ""
         val lines = list.joinToString("\n") { f ->
-            "${f.id} | ${f.name}${if (isRaw(f)) " [raw]" else ""} | ${Math.round(f.per100.kcal)} kcal per 100 g${if (f.id in own) " *" else ""}"
+            line(f) + if (f.id in own) " *" else ""
         }
-        return "\n\nFOOD DATABASE. These foods are in the app's food database (id | name | calories per 100 g). " +
+        return "\n\nFOOD DATABASE. These foods are in the app's food database (id | name | calories | protein, carbs, fat, fibre per 100 g | usual serving). " +
             "For each item, if one of them is the same food in the same state (raw or cooked; Indian and Pakistani versions of a dish are different foods), " +
             "copy its id into db_id, otherwise db_id is null. Never pick a [raw] food for something that was cooked. " +
             (if (own.isNotEmpty()) "Foods marked * are ones this person eats often, so they are likely, but only pick one if it is what the photo or text shows. " else "") +

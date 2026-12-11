@@ -114,7 +114,8 @@ class FoodGroundingTest {
     fun theShortlistNamesRealFoodsAndMarksRawOnes() {
         val block = FoodGrounding.promptBlock("I had 2 roti and rice", lib)
         assertTrue(block.contains("FOOD DATABASE"))
-        assertTrue(block.contains("kcal per 100 g"))
+        assertTrue(block.contains(" kcal | P "))
+        assertTrue(block.contains("per 100 g"))
         assertTrue(block.contains("[raw]"))
         assertEquals("", FoodGrounding.promptBlock("zzyzx qqqq", lib))
         FoodGrounding.shortlist("I had 2 roti and rice", lib).forEach { assertNotNull(lib.food(it.id)) }
@@ -159,6 +160,18 @@ class FoodGroundingTest {
         val withNote = FoodGrounding.promptBlock("chapati", lib, listOf(a))
         assertEquals(1, withNote.lines().count { it.startsWith("${a.id} |") })
         assertTrue(!FoodGrounding.promptBlock("chapati", lib).contains("marked *"))
+    }
+
+    @Test
+    fun everyPromptLineHasTheMacrosAndTheUsualServing() {
+        val shahi = lib.food("indb-asc221")!!
+        val line = FoodGrounding.line(shahi)
+        assertTrue(line, line.startsWith("indb-asc221 | Shahi paneer | 156 kcal | P "))
+        assertTrue(line, line.contains(" F ") && line.contains(" fibre ") && line.contains("per 100 g"))
+        assertTrue(line, Regex(""" \| 1 \w+ = \d+ g$""").containsMatchIn(line))
+        val sh = FoodGrounding.shortlist("shahi paneer", lib)
+        assertEquals("indb-asc221", sh.first().id)
+        assertTrue(sh.size > 5 && sh.size <= FoodGrounding.SHORTLIST_MAX)
     }
 
     @Test
