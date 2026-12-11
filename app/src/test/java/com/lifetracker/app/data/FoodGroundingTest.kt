@@ -130,4 +130,43 @@ class FoodGroundingTest {
         assertEquals("Food database numbers; the AI chose the foods and amounts", FoodSource.label(FoodSource.tag(FoodSource.DATABASE, false)))
         assertFalse(FoodSource.isGuess(FoodSource.tag(FoodSource.DATABASE, false)))
     }
+
+    private fun eaten(n: Int, food: LibraryFood, type: String) =
+        (1..n).map { MealEntity("${food.id}-$type-$it", "2026-12-0$it", 600, type, food.name, 100.0, 100.0, 1.0, 1.0, 1.0, "t", "", food.ref) }
+
+    @Test
+    fun habitFoodsAreTheOnesEatenMostAtThisMealAndNeverEstimatedRows() {
+        val a = lib.foods.first { !it.approx && it.id.startsWith("indb-") }
+        val b = lib.foods.first { !it.approx && it.id.startsWith("sr-") }
+        val c = lib.foods.first { it.approx }
+        val meals = eaten(2, a, "lunch") + eaten(5, b, "snack") + eaten(9, c, "lunch") +
+            MealEntity("x", "2026-12-01", 600, "lunch", "Own", 100.0, 100.0, 1.0, 1.0, 1.0, "t", "", "m:own")
+        assertEquals(listOf(a.id, b.id), FoodGrounding.habitList(meals, lib, "lunch").map { it.id })
+        assertEquals(listOf(b.id, a.id), FoodGrounding.habitList(meals, lib, "snack").map { it.id })
+        assertEquals(1, FoodGrounding.habitList(meals, lib, "lunch", limit = 1).size)
+        assertTrue(FoodGrounding.habitList(emptyList(), lib, "lunch").isEmpty())
+    }
+
+    @Test
+    fun aPhotoWithNoNoteStillGetsTheHabitFoodsInThePrompt() {
+        val a = lib.foods.first { !it.approx && it.id.startsWith("indb-") }
+        assertEquals("", FoodGrounding.promptBlock("", lib))
+        val block = FoodGrounding.promptBlock("", lib, listOf(a))
+        assertTrue(block.contains("${a.id} | ${a.name}"))
+        assertTrue(block.contains(" *"))
+        assertTrue(block.contains("marked * are ones this person eats often"))
+        // With a note the foods that match it come first, and a habit food that also matches is listed once.
+        val withNote = FoodGrounding.promptBlock("chapati", lib, listOf(a))
+        assertEquals(1, withNote.lines().count { it.startsWith("${a.id} |") })
+        assertTrue(!FoodGrounding.promptBlock("chapati", lib).contains("marked *"))
+    }
+
+    @Test
+    fun mealNamesFollowTheHour() {
+        assertEquals("breakfast", FoodGrounding.mealAt(8))
+        assertEquals("lunch", FoodGrounding.mealAt(13))
+        assertEquals("snack", FoodGrounding.mealAt(17))
+        assertEquals("dinner", FoodGrounding.mealAt(21))
+        assertEquals("dinner", FoodGrounding.mealAt(2))
+    }
 }

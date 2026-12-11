@@ -416,11 +416,22 @@ object FoodPhotoAi {
         }
     }
 
+    /** The database foods this person logs most, for the prompt; empty when there is no history or it cannot be read. */
+    private suspend fun habitFoods(context: Context, lib: FoodLibraryData): List<LibraryFood> =
+        try {
+            val meals = AppDatabase.get(context).foodDao().recentMealsNow()
+            FoodGrounding.habitList(meals, lib, FoodGrounding.mealAt(java.time.LocalTime.now().hour))
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyList()
+        }
+
     /** Sends the photo and returns what the model saw. [strong] uses the bigger model. */
     suspend fun analyze(context: Context, jpeg: ByteArray, note: String, strong: Boolean): PhotoFood =
         withContext(Dispatchers.IO) {
             val lib = FoodLibrary.get(context)
-            val database = FoodGrounding.promptBlock(note, lib)
+            val database = FoodGrounding.promptBlock(note, lib, habitFoods(context, lib))
             send(context, jpeg, strong, { fields, fixes -> prompt(note, fields, fixes, database) }, { text, fields -> FoodGrounding.ground(parse(text, fields), lib) })
         }
 
@@ -432,7 +443,7 @@ object FoodPhotoAi {
     suspend fun analyzeText(context: Context, text: String, note: String, strong: Boolean): PhotoFood =
         withContext(Dispatchers.IO) {
             val lib = FoodLibrary.get(context)
-            val database = FoodGrounding.promptBlock("$text $note", lib)
+            val database = FoodGrounding.promptBlock("$text $note", lib, habitFoods(context, lib))
             send(context, null, strong, { fields, fixes -> textPrompt(text, note, fields, fixes, database) }, { answer, fields -> FoodGrounding.ground(parse(answer, fields), lib) })
         }
 
@@ -548,10 +559,11 @@ object FoodPhotoAi {
         val fields = FoodFields.defs(context)
         val corrections = FoodAiMemory.load(context)
         val lib = FoodLibrary.get(context)
+        val habit = habitFoods(context, lib)
         val prompt = when (read) {
-            Read.MEAL -> prompt(note, fields, corrections, FoodGrounding.promptBlock(note, lib))
+            Read.MEAL -> prompt(note, fields, corrections, FoodGrounding.promptBlock(note, lib, habit))
             Read.LABEL -> labelPrompt(note, fields)
-            Read.TEXT -> textPrompt(text, note, fields, corrections, FoodGrounding.promptBlock("$text $note", lib))
+            Read.TEXT -> textPrompt(text, note, fields, corrections, FoodGrounding.promptBlock("$text $note", lib, habit))
         } + MyPortions.promptLine(context)
         val parser: (String, List<FieldDef>) -> PhotoFood = if (read == Read.LABEL) { t, f -> parseLabel(t, f) } else { t, f -> FoodGrounding.ground(parse(t, f), lib) }
         coroutineScope {

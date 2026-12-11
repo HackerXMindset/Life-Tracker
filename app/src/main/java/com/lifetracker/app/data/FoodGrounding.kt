@@ -208,17 +208,47 @@ object FoodGrounding {
         return out.values.toList()
     }
 
-    /** The paragraph for the prompt, or "" when there is no shortlist. */
-    fun promptBlock(text: String, lib: FoodLibraryData): String {
-        val list = shortlist(text, lib)
+    /**
+     * The database foods this person logs most (the ones eaten at [mealType] first, then the newest), never hand-estimated rows. Most
+     * people eat the same few foods at home, so this is what a photo with no note most likely shows.
+     */
+    fun habitList(meals: List<MealEntity>, lib: FoodLibraryData, mealType: String, limit: Int = 20): List<LibraryFood> =
+        meals.filter { FoodRef.isLibrary(it.foodId) }
+            .groupBy { it.foodId }
+            .entries
+            .sortedWith(
+                compareByDescending<Map.Entry<String, List<MealEntity>>> { e -> e.value.count { it.mealType == mealType } }
+                    .thenByDescending { it.value.size },
+            )
+            .mapNotNull { lib.byRef(it.key) }
+            .filter { !it.approx }
+            .take(limit)
+
+    /** breakfast, lunch, snack or dinner for an hour of the day. */
+    fun mealAt(hour: Int): String = when (hour) {
+        in 5..10 -> "breakfast"
+        in 11..15 -> "lunch"
+        in 16..18 -> "snack"
+        else -> "dinner"
+    }
+
+    private fun isRaw(f: LibraryFood) = f.id.startsWith("ifct-") || f.canCook || isRawPk(f)
+
+    /**
+     * The paragraph for the prompt, or "" when there is no shortlist. The foods that match [text] come first, then the [habit] foods
+     * (marked *), so a photo sent without a note still gets database foods to choose from.
+     */
+    fun promptBlock(text: String, lib: FoodLibraryData, habit: List<LibraryFood> = emptyList()): String {
+        val own = habit.map { it.id }.toSet()
+        val list = (shortlist(text, lib) + habit).distinctBy { it.id }.take(60)
         if (list.isEmpty()) return ""
         val lines = list.joinToString("\n") { f ->
-            val raw = f.id.startsWith("ifct-") || f.canCook || isRawPk(f)
-            "${f.id} | ${f.name}${if (raw) " [raw]" else ""} | ${Math.round(f.per100.kcal)} kcal per 100 g"
+            "${f.id} | ${f.name}${if (isRaw(f)) " [raw]" else ""} | ${Math.round(f.per100.kcal)} kcal per 100 g${if (f.id in own) " *" else ""}"
         }
         return "\n\nFOOD DATABASE. These foods are in the app's food database (id | name | calories per 100 g). " +
             "For each item, if one of them is the same food in the same state (raw or cooked; Indian and Pakistani versions of a dish are different foods), " +
             "copy its id into db_id, otherwise db_id is null. Never pick a [raw] food for something that was cooked. " +
+            (if (own.isNotEmpty()) "Foods marked * are ones this person eats often, so they are likely, but only pick one if it is what the photo or text shows. " else "") +
             "The app takes the calories of an item with a db_id from the database, so choose carefully. Still give your own weight and calories for every item.\n" + lines
     }
 }
