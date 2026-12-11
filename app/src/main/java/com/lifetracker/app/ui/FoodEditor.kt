@@ -357,7 +357,7 @@ private fun FieldChooser(ids: List<String>, nutrients: List<NutrientEntity>, onC
                 }
             }
             if (addable.isNotEmpty()) {
-                listOf(FoodFields.BASIC, NutrientGroup.VITAMIN, NutrientGroup.MINERAL, NutrientGroup.OTHER).forEach { group ->
+                listOf(FoodFields.BASIC, NutrientGroup.VITAMIN, NutrientGroup.MINERAL, NutrientGroup.COMPOUND, NutrientGroup.OTHER).forEach { group ->
                     val list = addable.filter { it.group == group }
                     if (list.isNotEmpty()) {
                         MonoLabel("Add: " + if (group == FoodFields.BASIC) "basics" else NutrientGroup.label(group).lowercase())
@@ -405,7 +405,7 @@ fun VitaminValuesWindow(
         if (shown.isEmpty()) {
             Text("There is nothing to count yet. Settings, Trackers, Vitamins and minerals lets you add some.", color = p.ink2, fontSize = 13.sp)
         }
-        listOf(NutrientGroup.VITAMIN, NutrientGroup.MINERAL, NutrientGroup.OTHER).forEach { group ->
+        listOf(NutrientGroup.VITAMIN, NutrientGroup.MINERAL, NutrientGroup.COMPOUND, NutrientGroup.OTHER).forEach { group ->
             val list = shown.filter { it.group == group }
             if (list.isNotEmpty()) {
                 MonoLabel(NutrientGroup.label(group))

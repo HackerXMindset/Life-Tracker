@@ -289,18 +289,50 @@ object FoodLibrary {
     fun parseMicro(tsv: String): Map<String, Map<String, Double>> {
         val lines = tsv.lines().filter { it.isNotBlank() }
         if (lines.size < 2) return emptyMap()
-        val head = lines.first().split('\t')
+        val head = lines.first().split('\t').toTypedArray()
         val out = LinkedHashMap<String, Map<String, Double>>()
+        val cols = IntArray(head.size)
+        val amounts = DoubleArray(head.size)
         for (line in lines.drop(1)) {
             val c = line.split('\t')
             if (c.isEmpty() || c[0].isEmpty()) continue
-            val values = LinkedHashMap<String, Double>()
+            var n = 0
             for (i in 1 until minOf(head.size, c.size)) {
                 val v = c[i].toDoubleOrNull() ?: continue
-                if (v > 0) values[head[i]] = v
+                if (v > 0) {
+                    cols[n] = i
+                    amounts[n] = v
+                    n++
+                }
             }
-            if (values.isNotEmpty()) out[c[0]] = values
+            if (n > 0) out[c[0]] = PackedAmounts(head, cols.copyOf(n), amounts.copyOf(n))
         }
         return out
     }
+}
+
+/**
+ * The amounts of one food (nutrient id to amount in 100 g) kept in two small arrays, with the list of ids shared by every food of the
+ * file. The tables hold up to 75 nutrients for 14,000 foods, which as ordinary maps would take a lot of the phone's memory.
+ */
+private class PackedAmounts(
+    private val ids: Array<String>,
+    private val cols: IntArray,
+    private val amounts: DoubleArray,
+) : AbstractMap<String, Double>() {
+    override val size: Int get() = cols.size
+
+    override val entries: Set<Map.Entry<String, Double>>
+        get() = object : AbstractSet<Map.Entry<String, Double>>() {
+            override val size: Int get() = cols.size
+            override fun iterator(): Iterator<Map.Entry<String, Double>> =
+                cols.indices.map { i -> java.util.AbstractMap.SimpleImmutableEntry(ids[cols[i]], amounts[i]) as Map.Entry<String, Double> }.iterator()
+        }
+
+    override fun get(key: String): Double? {
+        for (i in cols.indices) if (ids[cols[i]] == key) return amounts[i]
+        return null
+    }
+
+    override fun containsKey(key: String): Boolean = get(key) != null
 }

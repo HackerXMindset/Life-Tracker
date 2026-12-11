@@ -15,8 +15,14 @@ class NutrientsTest {
         assertTrue(list.any { it.id == "vit-b9" && it.name.contains("B9") })
         assertEquals(list.size, list.map { it.id }.toSet().size)
         assertTrue(list.none { it.id.contains('=') || it.id.contains(';') })
-        assertTrue(list.all { it.builtIn && !it.hidden && it.target > 0 })
-        assertEquals(24, list.size)
+        assertTrue(list.all { it.builtIn })
+        // The 24 starters are shown with a daily target; the 52 more that the food tables hold start hidden (their numbers are kept).
+        val shown = list.filter { !it.hidden }
+        assertEquals(24, shown.size)
+        assertTrue(shown.all { it.target > 0 })
+        assertEquals(76, list.size)
+        assertEquals(setOf(NutrientGroup.VITAMIN, NutrientGroup.MINERAL, NutrientGroup.COMPOUND), list.map { it.group }.toSet())
+        assertEquals(list.map { it.sortOrder }.sorted(), list.map { it.sortOrder }.distinct().sorted())
     }
 
     @Test

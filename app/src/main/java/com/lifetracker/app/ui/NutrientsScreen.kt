@@ -99,7 +99,7 @@ fun NutrientsScreen(onBack: () -> Unit, vm: NutrientsViewModel = viewModel()) {
                 color = p.ink2,
             )
         }
-        for (group in listOf(NutrientGroup.VITAMIN, NutrientGroup.MINERAL, NutrientGroup.OTHER)) {
+        for (group in listOf(NutrientGroup.VITAMIN, NutrientGroup.MINERAL, NutrientGroup.COMPOUND, NutrientGroup.OTHER)) {
             val rows = nutrients.filter { it.group == group }
             if (rows.isEmpty()) continue
             item(key = "g$group") { PaperSection(NutrientGroup.label(group)) }
