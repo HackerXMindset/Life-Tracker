@@ -2,6 +2,16 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 🧪 Food: every vitamin, mineral and other nutrient the food tables give, for every food
+
+- **75 nutrients per food instead of 23.** The food tables (USDA, the Indian Nutrient Databank and IFCT) hold much more than the 23 the app kept, and now all of it is read: vitamin forms (retinol, D2/D3, K1/K2, the tocopherols and tocotrienols, folate forms, added B12/E), carotenoids (beta, alpha and gamma carotene, lycopene, lutein, zeaxanthin, cryptoxanthin), more minerals (fluoride, chromium, molybdenum, cobalt, lithium, nickel, aluminium and the toxic arsenic, cadmium, lead, mercury where IFCT measured them), and cholesterol, caffeine, theobromine, alcohol, betaine, plant sterols and omega-3 (EPA, DHA, DPA, ALA).
+- **Your Nutrients list stays short.** The 24 you already see are unchanged. The 52 new ones are in the list, hidden: switch on the ones you want (Settings, Nutrients). A hidden nutrient is still counted and kept in every meal you log, so switching one on later shows it for your past meals too.
+- **IFCT biotin and vitamin K:** IFCT's own biotin (B7) is now used (the old numbers skipped most of it), and vitamin K is K1 plus K2, as in the Indian dishes databank.
+- **Impossible numbers are left out, not shown.** IFCT lists fish with 40 to 200 mg of vitamin B6 and up to 2.8 mg of biotin in 100 g (more than any food holds, a unit mistake in the source). Those 233 values, and one vitamin K2 figure, are dropped; the rest of those foods' numbers stay.
+- **Vitamin D from international units:** USDA foods that only give vitamin D in IU now show it (1 IU is 0.025 µg).
+- **Base list foods** that are one particular USDA food (382 of them) also get the new columns from it.
+- Made with `tools/usda_to_tsv.py`, `tools/indb_to_tsv.py` and the new `tools/ifct_to_tsv.py` (the IFCT table is from github.com/ifct2017/compositions); the column list is `tools/micro_columns.py`.
+
 ## 🔎 Food: the AI sees many more database foods, with their numbers, before it answers
 
 - **Up to 12 matches for each thing you typed (it was 5), 50 in all (it was 40).** If you type "shahi paneer" it gets the exact food and the other paneer and shahi dishes to choose from.

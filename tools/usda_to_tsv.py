@@ -19,6 +19,9 @@ import sys
 from fractions import Fraction
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from micro_columns import IDS as MICRO_IDS, sig
+
 OUT = Path(__file__).resolve().parent.parent / "app/src/main/assets/food"
 FOOD_HEAD = ["id", "en", "k", "p", "c", "f", "fi", "su", "na", "ml", "kind", "g", "an", "sa", "mu", "po", "aa", "cat", "ax", "cy", "src", "cu"]
 
@@ -28,6 +31,17 @@ MICRO = {
     "vit-a": "320", "vit-c": "401", "vit-d": "328", "vit-e": "323", "vit-k": "430", "vit-b1": "404", "vit-b2": "405", "vit-b3": "406",
     "vit-b5": "410", "vit-b6": "415", "vit-b9": "417", "vit-b12": "418", "choline": "421", "calcium": "301", "iron": "303",
     "magnesium": "304", "phosphorus": "305", "potassium": "306", "zinc": "309", "copper": "312", "manganese": "315", "selenium": "317",
+}
+# the other columns of micro_columns.py: id -> (USDA nutrient number, factor to the unit of the column)
+MICRO_X = {
+    "retinol": ("319", 1), "beta-carotene": ("321", 1), "alpha-carotene": ("322", 1), "beta-cryptoxanthin": ("334", 1), "lycopene": ("337", 1),
+    "lutein-zeaxanthin": ("338", 1), "vit-d2": ("325", 1), "vit-d3": ("326", 1), "tocopherol-beta": ("341", 1), "tocopherol-gamma": ("342", 1),
+    "tocopherol-delta": ("343", 1), "tocotrienol-alpha": ("344", 1), "tocotrienol-beta": ("345", 1), "tocotrienol-gamma": ("346", 1),
+    "tocotrienol-delta": ("347", 1), "vit-e-added": ("573", 1), "vit-k1": ("430", 1), "vit-k2": ("428", 1), "vit-k-dihydro": ("429", 1),
+    "folate-dfe": ("435", 1), "folate-food": ("432", 1), "folic-acid": ("431", 1), "vit-b12-added": ("578", 1), "fluoride": ("313", 1),
+    "cholesterol": ("601", 1), "caffeine": ("262", 1), "theobromine": ("263", 1), "alcohol": ("221", 1), "betaine": ("454", 1),
+    "phytosterols": ("636", 1), "campesterol": ("639", 1), "stigmasterol": ("638", 1), "beta-sitosterol": ("641", 1),
+    "epa": ("629", 1000), "dha": ("621", 1000), "dpa": ("631", 1000), "ala": ("851", 1000),  # grams in USDA, milligrams here
 }
 FAT_G = {"sa", "mu", "po"}  # grams per 100 g already
 
@@ -130,7 +144,7 @@ def portions(folder, units):
 def amounts(folder, wanted, by_nbr):
     """{fdc_id: {nutrient_nbr: amount}} for the nutrients we use."""
     nutrients = {r["id"]: r["nutrient_nbr"] for r in read(folder / "nutrient.csv")}
-    keep = set(MACRO.values()) | set(MICRO.values()) | {"2047", "2048", "957", "958"}
+    keep = set(MACRO.values()) | set(MICRO.values()) | {v[0] for v in MICRO_X.values()} | {"324", "2047", "2048", "957", "958"}
     out = {}
     with open(folder / "food_nutrient.csv", encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f):
@@ -180,15 +194,27 @@ def convert(folder, prefix, tag, micro_head, rows_out, micro_out):
             "src": tag, "cu": "",
         }
         rows_out.append([row[k] for k in FOOD_HEAD])
-        micro_out.append([f"{prefix}-{fid}"] + [fmt(a.get(MICRO_BY_KEY.get(k, ""), 0), 3) for k in micro_head[1:]])
+        micro_out.append([f"{prefix}-{fid}"] + [sig(micro_value(a, k)) for k in micro_head[1:]])
         n += 1
     print(prefix, n, "foods")
 
 
-MICRO_BY_KEY = dict(MICRO)
+def micro_value(a, key):
+    """The amount of one column of micro_columns.py for one food (a = USDA nutrient number -> amount)."""
+    if key in MICRO:
+        v = a.get(MICRO[key], 0)
+        if key == "vit-d" and not v:
+            v = a.get("324", 0) / 40  # only international units given: 1 IU of vitamin D is 0.025 µg
+        return v
+    if key in MICRO_X:
+        nbr, factor = MICRO_X[key]
+        return a.get(nbr, 0) * factor
+    return 0
+
+
 
 if __name__ == "__main__":
-    micro_head = next(csv.reader(open(OUT / "micro.tsv", encoding="utf-8"), delimiter="\t"))
+    micro_head = ["id"] + MICRO_IDS
     rows, micro = [], []
     convert(sys.argv[1], "sr", "USDA SR", micro_head, rows, micro)
     convert(sys.argv[2], "fndds", "USDA FNDDS", micro_head, rows, micro)

@@ -4,7 +4,7 @@ Turns the Indian Nutrient Databank (INDB.xlsx, 1,014 recipes; Anuvaad Solutions 
 into the app's food files:
 
   app/src/main/assets/food/foods-indb.tsv   same columns as foods.tsv, plus  src (source tag) and cu (cuisine)
-  app/src/main/assets/food/micro-indb.tsv   same header as micro.tsv
+  app/src/main/assets/food/micro-indb.tsv   the columns of tools/micro_columns.py
 
 Usage:  python3 tools/indb_to_tsv.py path/to/INDB.xlsx
 Needs:  pip install openpyxl
@@ -18,6 +18,9 @@ import sys
 from pathlib import Path
 
 import openpyxl
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from micro_columns import IDS as MICRO_IDS, ceilings, drop_implausible, sig
 
 OUT = Path(__file__).resolve().parent.parent / "app/src/main/assets/food"
 
@@ -81,9 +84,10 @@ def main(path):
     it = ws.iter_rows(values_only=True)
     head = next(it)
     rows = [dict(zip(head, r)) for r in it if r[0]]
-    micro_head = next(csv.reader(open(OUT / "micro.tsv", encoding="utf-8"), delimiter="\t"))
+    micro_head = ["id"] + MICRO_IDS
 
-    foods, micro = [], []
+    foods, micro, dropped = [], [], []
+    ceiling = ceilings(OUT / "micro-usda.tsv")
     for r in rows:
         code = str(r["food_code"]).strip()
         name = re.sub(r"\s+", " ", str(r["food_name"] or "")).strip()
@@ -114,8 +118,13 @@ def main(path):
             "phosphorus": num(r["phosphorus_mg"]), "potassium": num(r["potassium_mg"]), "zinc": num(r["zinc_mg"]),
             "copper": num(r["copper_mg"]), "manganese": num(r["manganese_mg"]), "selenium": num(r["selenium_ug"]),
             "vit-b7": num(r["vitb7_ug"]),
+            # the rest of what the databank gives (chromium and molybdenum come in mg, the app keeps µg)
+            "vit-d2": num(r["vitd2_ug"]), "vit-d3": num(r["vitd3_ug"]), "vit-k1": num(r["vitk1_ug"]), "vit-k2": num(r["vitk2_ug"]),
+            "carotenoids": num(r["carotenoids_ug"]), "cholesterol": num(r["cholesterol_mg"]),
+            "chromium": num(r["chromium_mg"]) * 1000, "molybdenum": num(r["molybdenum_mg"]) * 1000,
         }
-        micro.append([fid] + [fmt(values.get(k, 0), 3) for k in micro_head[1:]])
+        values = drop_implausible(values, ceiling, dropped, fid)
+        micro.append([fid] + [sig(values.get(k, 0)) for k in micro_head[1:]])
 
     with open(OUT / "foods-indb.tsv", "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, delimiter="\t", lineterminator="\n")
@@ -125,7 +134,7 @@ def main(path):
         w = csv.writer(f, delimiter="\t", lineterminator="\n")
         w.writerow(micro_head)
         w.writerows(micro)
-    print(f"{len(foods)} foods written")
+    print(f"{len(foods)} foods written; left out as impossible: {[(a, b, round(c, 1)) for a, b, c in dropped]}")
 
 
 if __name__ == "__main__":

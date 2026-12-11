@@ -175,6 +175,11 @@ abstract class AppDatabase : RoomDatabase() {
                             DefaultPlaceCategories.seed(db)
                             DefaultNutrients.seed(db)
                         }
+
+                        // Nutrients added in a later version (and their hidden/shown choice) reach a database that already exists.
+                        override fun onOpen(db: SupportSQLiteDatabase) {
+                            DefaultNutrients.seed(db)
+                        }
                     })
                     .build()
                     .also { instance = it }
