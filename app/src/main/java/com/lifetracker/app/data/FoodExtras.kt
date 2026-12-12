@@ -314,6 +314,15 @@ enum class FoodPart(val id: String, val title: String, val hint: String, val onB
     TRACKERS("trackers", "Habits", "Your picked habits, one tap each", false),
 }
 
+/** The values that can be shown under each individual food in a meal. All are visible by default. */
+enum class FoodEntryField(val id: String, val title: String, val hint: String, val onByDefault: Boolean = true) {
+    PROTEIN("protein", "Protein", "Protein grams for each food"),
+    CARBS("carbs", "Carbohydrates", "Carbohydrate grams for each food"),
+    FAT("fat", "Fat", "Fat grams for each food"),
+    WEIGHT("weight", "Weight", "Food weight in grams"),
+    CALORIES("calories", "Calories", "Calories for each food"),
+}
+
 /** The two stacks of parts on the Food tab and how a saved order is applied to them. */
 object FoodPartOrder {
     /** Above the "Details" heading, in the order they come in until you move them. */
@@ -359,6 +368,16 @@ object FoodSettings {
 
     fun setOn(context: Context, part: FoodPart, on: Boolean) {
         prefs(context).edit { putBoolean("on_" + part.id, on) }
+        changed()
+    }
+
+    /** Whether one detail is shown beneath each individual food row. */
+    fun isEntryFieldOn(context: Context, field: FoodEntryField): Boolean =
+        prefs(context).getBoolean("entry_" + field.id, field.onByDefault)
+
+    /** Hides or shows one individual-food value without changing the logged food or its totals. */
+    fun setEntryFieldOn(context: Context, field: FoodEntryField, on: Boolean) {
+        prefs(context).edit { putBoolean("entry_" + field.id, on) }
         changed()
     }
 

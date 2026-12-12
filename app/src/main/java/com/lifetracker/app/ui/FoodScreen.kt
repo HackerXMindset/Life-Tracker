@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lifetracker.app.R
 import com.lifetracker.app.data.FoodLogic
+import com.lifetracker.app.data.FoodEntryField
 import com.lifetracker.app.data.FoodPart
 import com.lifetracker.app.data.FoodPartOrder
 import com.lifetracker.app.data.FoodSettings
@@ -133,6 +134,7 @@ fun FoodScreen(vm: FoodViewModel = viewModel(), x: FoodExtrasViewModel = viewMod
     val weekMeals by x.weekMeals.collectAsState()
     val allGoals by x.goals.collectAsState()
     val shown = remember(tick) { FoodPart.entries.associateWith { FoodSettings.isOn(context, it) } }
+    val entryFields = remember(tick) { FoodEntryField.entries.filter { FoodSettings.isEntryFieldOn(context, it) }.toSet() }
     val order = remember(tick) { FoodSettings.order(context) }
     LaunchedEffect(date) { x.setDay(date) }
     val tapped = eventDays
@@ -236,6 +238,7 @@ fun FoodScreen(vm: FoodViewModel = viewModel(), x: FoodExtrasViewModel = viewMod
                     type = openMeal,
                     meals = shown,
                     library = library,
+                    entryFields = entryFields,
                     onAdd = { sheet = Sheet.Add(openMeal, focus = false) },
                     onQuick = { sheet = Sheet.Quick(openMeal) },
                     onMenu = { sheet = Sheet.MealMenu(openMeal) },
@@ -562,6 +565,7 @@ private fun MealCard(
     type: String,
     meals: List<MealEntity>,
     library: com.lifetracker.app.data.FoodLibraryData?,
+    entryFields: Set<FoodEntryField>,
     onAdd: () -> Unit,
     onQuick: () -> Unit,
     onMenu: () -> Unit,
@@ -593,7 +597,14 @@ private fun MealCard(
         }
         if (meals.isNotEmpty()) {
             Column(modifier = Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                meals.forEach { meal -> EntryRow(meal, library?.byRef(meal.foodId)?.photoAsset, onClick = { onEntry(meal) }) }
+                meals.forEach { meal ->
+                    EntryRow(
+                        meal = meal,
+                        photo = library?.byRef(meal.foodId)?.photoAsset,
+                        visibleFields = entryFields,
+                        onClick = { onEntry(meal) },
+                    )
+                }
             }
         }
         Row(
@@ -620,8 +631,16 @@ private fun MacroPill(letter: String, grams: Double, color: Color) {
 }
 
 @Composable
-private fun EntryRow(meal: MealEntity, photo: String?, onClick: () -> Unit) {
+private fun EntryRow(
+    meal: MealEntity,
+    photo: String?,
+    visibleFields: Set<FoodEntryField>,
+    onClick: () -> Unit,
+) {
     val p = LocalPaper.current
+    val showMacroRow = FoodEntryField.PROTEIN in visibleFields ||
+        FoodEntryField.CARBS in visibleFields || FoodEntryField.FAT in visibleFields
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -632,11 +651,22 @@ private fun EntryRow(meal: MealEntity, photo: String?, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         MealThumb(meal.id, photo, meal.name, 40.dp)
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(meal.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = p.ink, maxLines = 1)
-            Text(n(meal.grams) + " g", fontSize = 12.sp, color = p.ink2)
+            if (FoodEntryField.WEIGHT in visibleFields || showMacroRow) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (FoodEntryField.WEIGHT in visibleFields) {
+                        Text(n(meal.grams) + " g", fontSize = 12.sp, color = p.ink2)
+                    }
+                    if (FoodEntryField.PROTEIN in visibleFields) MacroPill("P", meal.protein, PROTEIN)
+                    if (FoodEntryField.CARBS in visibleFields) MacroPill("C", meal.carbs, CARB)
+                    if (FoodEntryField.FAT in visibleFields) MacroPill("F", meal.fat, FAT)
+                }
+            }
         }
-        Text(n(meal.kcal) + " kcal", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = p.ink)
+        if (FoodEntryField.CALORIES in visibleFields) {
+            Text(n(meal.kcal) + " kcal", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = p.ink)
+        }
     }
 }
 
