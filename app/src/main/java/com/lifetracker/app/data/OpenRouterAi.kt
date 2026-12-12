@@ -58,7 +58,7 @@ object OpenRouterAi {
     const val DEFAULT_STRONG_MODEL = "anthropic/claude-sonnet-4.5"
 
     /** Models that think first need room for it, or the answer is cut short. */
-    private const val MAX_TOKENS = 4000
+    private const val MAX_TOKENS = 8000
 
     private val JSON = "application/json; charset=utf-8".toMediaType()
     private val client by lazy {

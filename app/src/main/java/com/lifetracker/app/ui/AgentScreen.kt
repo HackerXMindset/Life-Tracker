@@ -42,13 +42,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lifetracker.app.R
+import com.lifetracker.app.data.AgentFormat
 import com.lifetracker.app.data.AgentAbout
 import com.lifetracker.app.data.AgentAction
 import com.lifetracker.app.data.AgentArea
@@ -433,7 +437,14 @@ private fun Bubble(text: String, fromUser: Boolean, error: Boolean, photo: Boole
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             if (photo) Text("📷 Photo", fontSize = 12.sp, color = if (fromUser) p.bg else p.ink2)
-            Text(text, fontSize = 15.sp, color = if (fromUser) p.bg else if (error) p.bad else p.ink)
+            val color = if (fromUser) p.bg else if (error) p.bad else p.ink
+            if (fromUser || error) Text(text, fontSize = 15.sp, color = color)
+            else {
+                val styled = remember(text) {
+                    buildAnnotatedString { AgentFormat.spans(text).forEach { if (it.bold) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(it.text) } else append(it.text) } }
+                }
+                Text(styled, fontSize = 15.sp, color = color)
+            }
         }
     }
 }

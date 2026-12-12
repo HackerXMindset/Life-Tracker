@@ -4,6 +4,12 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Assistant answers like short posts
+
+- The assistant now answers in short stacked lines: the answer first, one idea per line, key numbers in bold, a few emoji where they help. A logging confirmation stays one or two lines; questions about your data take a few lines; analysis, plans and reviews can run longer (about 300 words). The old "one or two short sentences" limit is gone.
+- The chat bubble shows **bold** and list dots properly; notifications from check-ins and scheduled tasks drop the marks.
+- Models may now write up to 8000 tokens instead of 2500, so long answers are no longer cut short.
+
 ## Several models per box, and a live model list for every provider
 
 - Settings → AI: each model box (quick, think harder) can hold several names separated by commas. They are tried in order, and when one is busy or its free allowance is used up the next answers, so spreading over many models means far fewer "try again later" stops. Gemini now starts with two quick and two think-harder models.

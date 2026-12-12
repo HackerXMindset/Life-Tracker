@@ -14,7 +14,7 @@ import org.json.JSONObject
 object AiWire {
     private val JSON = "application/json; charset=utf-8".toMediaType()
     const val ANTHROPIC_VERSION = "2023-06-01"
-    private const val MAX_TOKENS = 4000
+    private const val MAX_TOKENS = 8000
 
     /** The base address with no closing slash. */
     fun cleanBase(base: String): String = base.trim().trimEnd('/')
