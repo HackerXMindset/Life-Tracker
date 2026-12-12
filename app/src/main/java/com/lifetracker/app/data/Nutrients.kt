@@ -144,7 +144,6 @@ object DefaultNutrients {
         c("dha", "DHA (omega-3)", "mg", 0.0, 73, hidden = true),
         c("dpa", "DPA (omega-3)", "mg", 0.0, 74, hidden = true),
         c("ala", "ALA (omega-3)", "mg", 0.0, 75, hidden = true),
-        m("iodine", "Iodine", "µg", 150.0, 76, hidden = true),
     )
 
     /** Fills the table with the built-in nutrients. A row that is already there (one you changed or switched on) is left alone. */

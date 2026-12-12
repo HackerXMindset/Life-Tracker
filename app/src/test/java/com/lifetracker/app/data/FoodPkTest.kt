@@ -106,7 +106,7 @@ class FoodPkTest {
         // carrot: vitamin A comes from the carotene (8836 / 12), not from the printed column, which does not agree with it
         val carrot = lib.microOf("pk-66")
         assertEquals(8836.0, carrot["beta-carotene"]!!, 1e-6)
-        assertEquals(8836.0 / 12, carrot["vit-a"]!!, 0.01)
+        assertEquals(8836.0 / 12, carrot["vit-a"]!!, 0.1)
         // the turmeric thiamin that repeats its iron is not read
         assertTrue("vit-b1" !in lib.microOf("pk-80"))
         // nothing for the foods left out

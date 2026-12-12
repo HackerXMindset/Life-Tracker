@@ -64,7 +64,7 @@ class FoodMicroAssetTest {
         assertEquals(heads[0], heads[1])
         assertEquals(heads[0], heads[2])
         assertEquals(heads[0], heads[3])
-        assertEquals(77, heads[0].size) // id and 76 nutrients
+        assertEquals(77, heads[0].size) // id and 76 nutrients (iodine is the last: only the Pakistan table gives it)
         assertEquals(DefaultNutrients.list.map { it.id }.toSet(), heads[0].drop(1).toSet())
     }
 
