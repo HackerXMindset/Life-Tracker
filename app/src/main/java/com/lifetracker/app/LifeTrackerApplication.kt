@@ -19,6 +19,7 @@ class LifeTrackerApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         AppLog.init(this)
+        sendBroadcast(Intent(this, com.lifetracker.app.widget.WaterWidgetProvider::class.java).setAction(com.lifetracker.app.widget.WaterWidgetProvider.ACTION_REFRESH))
         com.lifetracker.app.data.TripGuess.load(this)
         // Habit reminders follow every change to the habits while the app's process is alive (Habits H12).
         HabitReminderScheduler.watch(this, CoroutineScope(SupervisorJob() + Dispatchers.IO))
