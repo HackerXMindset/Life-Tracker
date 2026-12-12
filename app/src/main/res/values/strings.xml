@@ -5,4 +5,5 @@
     <string name="tile_snap">Snap a meal</string>
     <string name="shortcut_snap_short">Snap meal</string>
     <string name="shortcut_snap_long">Snap a meal</string>
+    <string name="water_widget_description">Track and add water from your home screen</string>
 </resources>
