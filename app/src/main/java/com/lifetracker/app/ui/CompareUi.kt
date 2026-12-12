@@ -161,19 +161,21 @@ private fun AddCompareModelDialog(existing: List<CompareModel>, onAdd: (CompareM
         }
         PaperField(
             model, { model = it }, "Model name", singleLine = true,
-            placeholder = if (provider == AiProvider.OPENROUTER) "e.g. openai/gpt-4o-mini" else provider.quick.ifEmpty { "the model's name" },
+            placeholder = if (provider == AiProvider.OPENROUTER) "e.g. openai/gpt-4o-mini" else FoodAiSettings.modelList(provider.quick).firstOrNull() ?: "the model's name",
         )
         if (provider == AiProvider.OPENROUTER) {
             PaperButton("Choose from the list", { browsing = true }, style = PaperButtonStyle.Ghost, small = true)
         } else {
-            if (provider.quick.isNotEmpty()) {
+            val quick = FoodAiSettings.modelList(provider.quick).firstOrNull().orEmpty()
+            val strong = FoodAiSettings.modelList(provider.strong).firstOrNull().orEmpty()
+            if (quick.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PaperPill(provider.quick, model == provider.quick, { model = provider.quick })
+                    PaperPill(quick, model == quick, { model = quick })
                 }
             }
-            if (provider.strong.isNotEmpty() && provider.strong != provider.quick) {
+            if (strong.isNotEmpty() && strong != quick) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PaperPill(provider.strong, model == provider.strong, { model = provider.strong })
+                    PaperPill(strong, model == strong, { model = strong })
                 }
             }
         }
