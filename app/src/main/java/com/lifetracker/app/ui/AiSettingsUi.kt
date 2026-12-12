@@ -3,6 +3,7 @@ package com.lifetracker.app.ui
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -32,11 +33,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lifetracker.app.data.AiKey
 import com.lifetracker.app.data.AiProvider
 import com.lifetracker.app.data.CompareModel
 import com.lifetracker.app.data.CompareSettings
 import com.lifetracker.app.data.FoodAiSettings
 import com.lifetracker.app.data.FoodPhotoAi
+import com.lifetracker.app.data.KeyUse
 import com.lifetracker.app.data.OpenRouterAi
 import com.lifetracker.app.data.PhotoAiException
 import com.lifetracker.app.ui.theme.LocalPaper
@@ -46,49 +49,81 @@ import com.lifetracker.app.ui.theme.PaperCard
 import com.lifetracker.app.ui.theme.PaperDialog
 import com.lifetracker.app.ui.theme.PaperField
 import com.lifetracker.app.ui.theme.PaperPill
-import com.lifetracker.app.ui.theme.PaperSegmented
 import kotlinx.coroutines.launch
 
-/** What is typed on the AI form, for both providers, until it is saved. */
+/** What is typed for one provider: its keys (the pool), its two model names. */
+class ProviderDraft(context: Context, val provider: AiProvider) {
+    val keys = mutableStateListOf<AiKey>().apply {
+        val saved = FoodAiSettings.pool(context, provider)
+        addAll(if (saved.isEmpty()) listOf(AiKey("", "Key 1")) else saved)
+    }
+    var model by mutableStateOf(FoodAiSettings.model(context, provider))
+    var strong by mutableStateOf(FoodAiSettings.strongModel(context, provider))
+}
+
+/** What is typed on the AI form, for every provider, until it is saved. */
 class AiDraft(context: Context) {
     var provider by mutableStateOf(FoodAiSettings.provider(context))
-    private var gemKey by mutableStateOf(FoodAiSettings.key(context, AiProvider.GEMINI))
-    private var gemModel by mutableStateOf(FoodAiSettings.model(context, AiProvider.GEMINI))
-    private var gemStrong by mutableStateOf(FoodAiSettings.strongModel(context, AiProvider.GEMINI))
-    private var orKey by mutableStateOf(FoodAiSettings.key(context, AiProvider.OPENROUTER))
-    private var orModel by mutableStateOf(FoodAiSettings.model(context, AiProvider.OPENROUTER))
-    private var orStrong by mutableStateOf(FoodAiSettings.strongModel(context, AiProvider.OPENROUTER))
+    private val drafts = AiProvider.entries.associateWith { ProviderDraft(context, it) }
+    var customBase by mutableStateOf(FoodAiSettings.baseUrl(context, AiProvider.CUSTOM))
 
+    /** The provider on screen. */
+    val current: ProviderDraft get() = drafts.getValue(provider)
+
+    fun draftOf(who: AiProvider): ProviderDraft = drafts.getValue(who)
+
+    /** The first key typed for the provider on screen (what the old one-key form called "the key"). */
     var key: String
-        get() = if (provider == AiProvider.GEMINI) gemKey else orKey
-        set(v) { if (provider == AiProvider.GEMINI) gemKey = v else orKey = v }
+        get() = current.keys.firstOrNull()?.key.orEmpty()
+        set(v) { if (current.keys.isEmpty()) current.keys.add(AiKey(v, "Key 1")) else current.keys[0] = current.keys[0].copy(key = v) }
     var model: String
-        get() = if (provider == AiProvider.GEMINI) gemModel else orModel
-        set(v) { if (provider == AiProvider.GEMINI) gemModel = v else orModel = v }
+        get() = current.model
+        set(v) { current.model = v }
     var strong: String
-        get() = if (provider == AiProvider.GEMINI) gemStrong else orStrong
-        set(v) { if (provider == AiProvider.GEMINI) gemStrong = v else orStrong = v }
+        get() = current.strong
+        set(v) { current.strong = v }
 
     var compareOn by mutableStateOf(CompareSettings.on(context))
     val compareModels = mutableStateListOf<CompareModel>().apply { addAll(CompareSettings.models(context)) }
 
-    /** The key typed for [who], whichever provider is on screen. */
-    fun keyFor(who: AiProvider): String = if (who == AiProvider.GEMINI) gemKey else orKey
+    /** The first key typed for [who], whichever provider is on screen. */
+    fun keyFor(who: AiProvider): String = draftOf(who).keys.firstOrNull { it.key.isNotBlank() }?.key.orEmpty()
 
     /** The quick model to use: what is typed, or the usual one when the box is empty. */
     fun quickModel(): String = model.trim().ifEmpty { FoodAiSettings.defaultModel(provider) }
     fun strongModel(): String = strong.trim().ifEmpty { FoodAiSettings.defaultStrong(provider) }
 
-    /** Keeps both providers' keys and models, and makes the one on screen the one in use. */
+    /** Keeps every provider's keys and models, and makes the one on screen the one in use. */
     fun save(context: Context) {
-        FoodAiSettings.save(context, AiProvider.GEMINI, gemKey, gemModel, gemStrong)
-        FoodAiSettings.save(context, AiProvider.OPENROUTER, orKey, orModel, orStrong)
+        AiProvider.entries.forEach { who ->
+            val d = draftOf(who)
+            FoodAiSettings.savePool(context, who, d.keys.toList())
+            FoodAiSettings.saveModels(context, who, d.model, d.strong)
+        }
+        FoodAiSettings.setCustomBase(context, customBase)
         FoodAiSettings.setProvider(context, provider)
         CompareSettings.save(context, compareOn, compareModels.toList())
     }
 }
 
-/** The form: who reads the photos, the key, the two model names, and a test. Shared by the AI page and the pop-up that asks for a key. */
+/** What to tell about a provider, and where to make a key. */
+private fun providerHelp(provider: AiProvider): String = when (provider) {
+    AiProvider.GEMINI -> "A free key from Google lets Kairos read food photos and words. Open Google AI Studio, sign in, choose Create API key, and paste it here."
+    AiProvider.OPENROUTER -> "OpenRouter is one key for hundreds of models from many makers (Google, OpenAI, Anthropic, Meta and more). Make a key at openrouter.ai, " +
+        "then pick any model that can read photos. Models whose name ends in :free cost nothing but are slower and limited."
+    AiProvider.OPENAI -> "An OpenAI key (platform.openai.com). The default models read photos."
+    AiProvider.ANTHROPIC -> "An Anthropic key (console.anthropic.com). Claude models read photos and words."
+    AiProvider.GROQ -> "A Groq key (console.groq.com) is free to start and very fast. The default models read photos."
+    AiProvider.DEEPSEEK -> "A DeepSeek key (platform.deepseek.com). DeepSeek reads words only, not photos, so it is used for typed meals and the assistant; a photo goes to another provider that has a key."
+    AiProvider.NVIDIA -> "An NVIDIA key (build.nvidia.com) gives free credits for many open models. The default model reads photos."
+    AiProvider.MISTRAL -> "A Mistral key (console.mistral.ai). The default models read photos."
+    AiProvider.CUSTOM -> "Any provider that speaks the OpenAI chat format (Together, xAI, Cerebras, Fireworks, a server of your own): type its web address, a key and the model names."
+}
+
+/**
+ * The form: who reads the photos, the keys (as many as you like, the next is used when one is used up), the two model names, and a test.
+ * Shared by the AI page and the pop-up that asks for a key.
+ */
 @Composable
 fun AiForm(draft: AiDraft) {
     val p = LocalPaper.current
@@ -98,43 +133,68 @@ fun AiForm(draft: AiDraft) {
     var checkText by remember { mutableStateOf("") }
     var checkOk by remember { mutableStateOf(true) }
     var picking by remember { mutableStateOf<Int?>(null) }
-    val gemini = draft.provider == AiProvider.GEMINI
+    val provider = draft.provider
+    val current = draft.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        PaperSegmented(
-            options = AiProvider.entries.map { it.label },
-            selected = AiProvider.entries.indexOf(draft.provider),
-            onSelect = { draft.provider = AiProvider.entries[it]; checkText = "" },
-        )
-        Text(
-            if (gemini) {
-                "A free key from Google lets Kairos read food photos and words. Open Google AI Studio, sign in, choose Create API key, and paste it here."
-            } else {
-                "OpenRouter is one key for hundreds of models from many makers (Google, OpenAI, Anthropic, Meta and more). Make a key at openrouter.ai, " +
-                    "then pick any model that can read photos. Models whose name ends in :free cost nothing but are slower and limited."
-            },
-            fontSize = 13.sp, color = p.ink2,
-        )
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AiProvider.entries.forEach { who ->
+                PaperPill(who.label, who == provider, { draft.provider = who; checkText = "" })
+            }
+        }
+        Text(providerHelp(provider), fontSize = 13.sp, color = p.ink2)
+        if (provider.keyUrl.isNotEmpty()) {
+            PaperButton("Open " + provider.keyUrl.substringBefore('/'), { uriHandler.openUri("https://" + provider.keyUrl) }, style = PaperButtonStyle.Ghost, small = true)
+        }
+        if (provider.custom) {
+            PaperField(draft.customBase, { draft.customBase = it; checkText = "" }, "Web address", singleLine = true, placeholder = "https://api.together.xyz/v1")
+        }
+        current.keys.forEachIndexed { i, k ->
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                PaperField(k.key, { current.keys[i] = k.copy(key = it); checkText = "" }, if (current.keys.size > 1) "Key ${i + 1}" else "Key", singleLine = true)
+                if (current.keys.size > 1 || k.label.isNotBlank() && k.use != KeyUse.BOTH) {
+                    PaperField(k.label, { current.keys[i] = k.copy(label = it) }, "Name (to tell the keys apart)", singleLine = true)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PaperButton(
+                        "Used for: " + k.use.label,
+                        { current.keys[i] = k.copy(use = KeyUse.entries[(k.use.ordinal + 1) % KeyUse.entries.size]) },
+                        style = PaperButtonStyle.Ghost, small = true,
+                    )
+                    if (current.keys.size > 1) PaperButton("Remove", { current.keys.removeAt(i); checkText = "" }, style = PaperButtonStyle.Ghost, small = true)
+                }
+            }
+        }
+        PaperButton("Add another key", { current.keys.add(AiKey("", "Key " + (current.keys.size + 1))) }, style = PaperButtonStyle.Ghost, small = true)
+        if (current.keys.size > 1) {
+            Text(
+                "Keys are tried in this order. When one is used up or refused, the next is used. Tap \"Used for\" to keep a key for food or for the assistant only." +
+                    (if (provider == AiProvider.GEMINI) " Google counts the free allowance for each Google project, not each key: two keys made in the same project share one allowance. Make each key in a new project." else ""),
+                fontSize = 12.sp, color = p.ink2,
+            )
+        }
+        PaperField(draft.model, { draft.model = it; checkText = "" }, "Model (quick)", singleLine = true, placeholder = FoodAiSettings.defaultModel(provider).ifEmpty { "the model's name" })
+        if (provider == AiProvider.OPENROUTER) PaperButton("Choose the quick model from the list", { picking = 0 }, style = PaperButtonStyle.Ghost, small = true)
+        PaperField(draft.strong, { draft.strong = it; checkText = "" }, "Model (think harder)", singleLine = true, placeholder = FoodAiSettings.defaultStrong(provider).ifEmpty { "the model's name" })
+        if (provider == AiProvider.OPENROUTER) PaperButton("Choose the think-harder model from the list", { picking = 1 }, style = PaperButtonStyle.Ghost, small = true)
         PaperButton(
-            if (gemini) "Open Google AI Studio" else "Open OpenRouter keys",
-            { uriHandler.openUri(if (gemini) "https://aistudio.google.com/apikey" else "https://openrouter.ai/keys") },
-            style = PaperButtonStyle.Ghost, small = true,
-        )
-        PaperField(draft.key, { draft.key = it; checkText = "" }, "Key", singleLine = true)
-        PaperField(draft.model, { draft.model = it; checkText = "" }, "Model (quick)", singleLine = true, placeholder = FoodAiSettings.defaultModel(draft.provider))
-        if (!gemini) PaperButton("Choose the quick model from the list", { picking = 0 }, style = PaperButtonStyle.Ghost, small = true)
-        PaperField(draft.strong, { draft.strong = it; checkText = "" }, "Model (think harder)", singleLine = true, placeholder = FoodAiSettings.defaultStrong(draft.provider))
-        if (!gemini) PaperButton("Choose the think-harder model from the list", { picking = 1 }, style = PaperButtonStyle.Ghost, small = true)
-        PaperButton(
-            if (checking) "Testing…" else "Test the key",
+            if (checking) "Testing…" else if (current.keys.count { it.key.isNotBlank() } > 1) "Test the keys" else "Test the key",
             {
                 scope.launch {
                     checking = true
-                    val result = FoodPhotoAi.checkKey(
-                        draft.provider, draft.key,
-                        listOf("Quick" to draft.quickModel(), "Think harder" to draft.strongModel()),
-                    )
-                    checkText = result.message
-                    checkOk = result.ok
+                    val typed = current.keys.filter { it.key.isNotBlank() }
+                    val lines = ArrayList<String>()
+                    var ok = true
+                    typed.forEachIndexed { i, k ->
+                        val result = FoodPhotoAi.checkKey(
+                            provider, k.key,
+                            listOf("Quick" to draft.quickModel(), "Think harder" to draft.strongModel()),
+                            if (provider.custom) draft.customBase else provider.base,
+                        )
+                        ok = ok && result.ok
+                        lines += (if (typed.size > 1) (k.label.ifBlank { "Key ${i + 1}" } + ":\n") else "") + result.message
+                    }
+                    checkText = lines.joinToString("\n")
+                    checkOk = ok
                     checking = false
                 }
             },
@@ -142,11 +202,11 @@ fun AiForm(draft: AiDraft) {
         )
         if (checkText.isNotEmpty()) Text(checkText, fontSize = 12.5.sp, color = if (checkOk) p.ink2 else p.bad)
         Text(
-            if (gemini) "Google changes the free models from time to time. If a model stops working, type a newer name from the AI Studio list."
+            if (provider == AiProvider.GEMINI) "Google changes the free models from time to time. If a model stops working, type a newer name from the AI Studio list."
             else "\"Quick\" is tried first. \"Think harder\" is for the button of that name, and it is also the second try when the first model is busy. The test sends one short question, not a photo.",
             fontSize = 12.sp, color = p.ink2,
         )
-        Text("The keys stay on this phone and are not put in backups.", fontSize = 12.sp, color = p.ink2)
+        Text("The keys stay on this phone and are not put in backups. If every key of this provider is used up, the other providers you added a key for are tried.", fontSize = 12.sp, color = p.ink2)
     }
     picking?.let { which ->
         OpenRouterModelsDialog(

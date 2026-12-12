@@ -4,6 +4,14 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## 🔑 AI: more providers, several keys per provider, automatic switching
+
+- **New providers** next to Google Gemini and OpenRouter: **OpenAI, Anthropic Claude, Groq, DeepSeek, NVIDIA, Mistral**, and **Other (OpenAI style)** where you type any web address (Together, xAI, Cerebras, Fireworks, your own server). Anthropic uses its own format; OpenAI's newer models get the token field they require. DeepSeek reads words only, so a photo goes to another provider that has a key.
+- **Several keys for each provider.** Settings → AI shows a list of keys with "Add another key", a name for each, and "Used for: Everything / Food only / Assistant only", so the Kairos assistant and the food reader can use different keys. "Test the keys" tests each one.
+- **Automatic switching.** The order is: the next key (same model), then the other model, then the next provider that has a key. A key whose allowance is used up rests (a minute and a half, or until midnight in California for a daily limit); a key that is refused or has no credit rests for hours. Resting keys are skipped without wasting a call, and if all are resting the message says when the first is back.
+- Keys made in the same Google project share one allowance (Google counts per project): the form says so.
+- Travel Mode AI works with any of the providers. Older one-key settings keep working: the saved key becomes Key 1.
+
 ## 🧪 Food: every vitamin, mineral and other nutrient the food tables give, for every food
 
 - **75 nutrients per food instead of 23.** The food tables (USDA, the Indian Nutrient Databank and IFCT) hold much more than the 23 the app kept, and now all of it is read: vitamin forms (retinol, D2/D3, K1/K2, the tocopherols and tocotrienols, folate forms, added B12/E), carotenoids (beta, alpha and gamma carotene, lycopene, lutein, zeaxanthin, cryptoxanthin), more minerals (fluoride, chromium, molybdenum, cobalt, lithium, nickel, aluminium and the toxic arsenic, cadmium, lead, mercury where IFCT measured them), and cholesterol, caffeine, theobromine, alcohol, betaine, plant sterols and omega-3 (EPA, DHA, DPA, ALA).

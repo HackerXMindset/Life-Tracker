@@ -76,8 +76,8 @@ object CompareSettings {
 
     /** Whether there is a key to read with: any provider on the compare list, or the one in use. */
     fun keyReady(context: Context): Boolean =
-        if (active(context)) models(context).any { FoodAiSettings.key(context, it.provider).isNotEmpty() }
-        else FoodAiSettings.key(context).isNotEmpty()
+        if (active(context)) models(context).any { FoodAiSettings.ready(context, KeyUse.FOOD, it.provider) }
+        else FoodAiSettings.anyReady(context, KeyUse.FOOD)
 
     fun noticeSeen(context: Context): Boolean = providersUsed(context).all { FoodAiSettings.noticeSeen(context, it) }
 

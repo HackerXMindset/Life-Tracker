@@ -18,6 +18,7 @@ import com.lifetracker.app.data.AppLog
 import com.lifetracker.app.data.ChatInfo
 import com.lifetracker.app.data.ChatMessage
 import com.lifetracker.app.data.FoodAiSettings
+import com.lifetracker.app.data.KeyUse
 import com.lifetracker.app.data.FoodPhotoAi
 import com.lifetracker.app.data.PhotoAiException
 import java.time.LocalDate
@@ -110,7 +111,7 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun ready(): Boolean = FoodAiSettings.key(context).isNotEmpty()
+    private fun ready(): Boolean = FoodAiSettings.anyReady(context, KeyUse.ASSISTANT)
 
     fun needsKey(): Boolean = !ready()
 

@@ -1,5 +1,7 @@
 package com.lifetracker.app.ui
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,7 +32,6 @@ import com.lifetracker.app.ui.theme.PaperDialog
 import com.lifetracker.app.ui.theme.PaperField
 import com.lifetracker.app.ui.theme.PaperIconButton
 import com.lifetracker.app.ui.theme.PaperPill
-import com.lifetracker.app.ui.theme.PaperSegmented
 import com.lifetracker.app.ui.theme.PaperToggle
 import java.util.Locale
 
@@ -155,19 +156,25 @@ private fun AddCompareModelDialog(existing: List<CompareModel>, onAdd: (CompareM
         onConfirm = { candidate?.let(onAdd) },
         confirmEnabled = candidate != null && !duplicate && !looksWrong,
     ) {
-        PaperSegmented(AiProvider.entries.map { it.label }, AiProvider.entries.indexOf(provider), { provider = AiProvider.entries[it]; model = "" })
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AiProvider.entries.forEach { who -> PaperPill(who.label, who == provider, { provider = who; model = "" }) }
+        }
         PaperField(
             model, { model = it }, "Model name", singleLine = true,
-            placeholder = if (provider == AiProvider.OPENROUTER) "e.g. openai/gpt-4o-mini" else FoodAiSettings.DEFAULT_MODEL,
+            placeholder = if (provider == AiProvider.OPENROUTER) "e.g. openai/gpt-4o-mini" else provider.quick.ifEmpty { "the model's name" },
         )
         if (provider == AiProvider.OPENROUTER) {
             PaperButton("Choose from the list", { browsing = true }, style = PaperButtonStyle.Ghost, small = true)
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PaperPill(FoodAiSettings.DEFAULT_MODEL, model == FoodAiSettings.DEFAULT_MODEL, { model = FoodAiSettings.DEFAULT_MODEL })
+            if (provider.quick.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PaperPill(provider.quick, model == provider.quick, { model = provider.quick })
+                }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PaperPill(FoodAiSettings.DEFAULT_STRONG_MODEL, model == FoodAiSettings.DEFAULT_STRONG_MODEL, { model = FoodAiSettings.DEFAULT_STRONG_MODEL })
+            if (provider.strong.isNotEmpty() && provider.strong != provider.quick) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PaperPill(provider.strong, model == provider.strong, { model = provider.strong })
+                }
             }
         }
         when {

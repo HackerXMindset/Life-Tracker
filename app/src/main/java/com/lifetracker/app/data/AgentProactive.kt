@@ -284,7 +284,7 @@ object AgentProactive {
     /** Once, after the AI key is set: the assistant says hello in the check-ins chat and offers a morning plan and an evening review. */
     suspend fun welcome(context: Context) {
         val app = context.applicationContext
-        if (AgentProactiveSettings.welcomed(app) || !Features.isOn(app, Feature.AGENT) || FoodAiSettings.key(app).isEmpty()) return
+        if (AgentProactiveSettings.welcomed(app) || !Features.isOn(app, Feature.AGENT) || !FoodAiSettings.anyReady(app, KeyUse.ASSISTANT)) return
         AgentProactiveSettings.setWelcomed(app)
         val actions = welcomeActions { UUID.randomUUID().toString() }.map { AgentTools.prepare(app, it, null) }
         deliver(app, "Your assistant", welcomeText(), actions, "welcome")
@@ -310,7 +310,7 @@ object AgentProactive {
     /** Runs one task: asks the AI with the task's words (a few lookups allowed), checks what it proposes and delivers it as a message with confirm cards. */
     suspend fun runTask(app: Context, task: AgentTask) {
         val title = "Scheduled: " + task.prompt.take(40)
-        if (FoodAiSettings.key(app).isEmpty()) {
+        if (!FoodAiSettings.anyReady(app, KeyUse.ASSISTANT)) {
             deliver(app, title, "I could not run \"${task.prompt}\": add your AI key first (Settings → AI).", emptyList(), "task", error = true)
             return
         }

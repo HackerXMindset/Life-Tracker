@@ -11,10 +11,37 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Where food photos and words are read. Each has its own key and its own two model names. */
-enum class AiProvider(val key: String, val label: String, val company: String) {
-    GEMINI("gemini", "Google Gemini", "Google"),
-    OPENROUTER("openrouter", "OpenRouter", "OpenRouter");
+/** How a provider's web address speaks. */
+enum class AiStyle { GEMINI, OPENAI, ANTHROPIC }
+
+/**
+ * Where food photos and words are read, and where the assistant thinks. Each has its own keys and its own two model names.
+ * [base] is the web address the requests go to ("" for the one you type yourself); [photos] is whether the default models can read pictures
+ * (a typed meal works with any); the default model names are only a start, they can be changed in the AI settings.
+ */
+enum class AiProvider(
+    val key: String,
+    val label: String,
+    val company: String,
+    val style: AiStyle = AiStyle.OPENAI,
+    val base: String = "",
+    val photos: Boolean = true,
+    val quick: String = "",
+    val strong: String = "",
+    val keyUrl: String = "",
+) {
+    GEMINI("gemini", "Google Gemini", "Google", AiStyle.GEMINI, "https://generativelanguage.googleapis.com/v1beta", true, "gemini-3.5-flash-lite", "gemini-3.8-flash", "aistudio.google.com/apikey"),
+    OPENROUTER("openrouter", "OpenRouter", "OpenRouter", AiStyle.OPENAI, "https://openrouter.ai/api/v1", true, "google/gemini-2.5-flash", "anthropic/claude-sonnet-4.5", "openrouter.ai/keys"),
+    OPENAI("openai", "OpenAI", "OpenAI", AiStyle.OPENAI, "https://api.openai.com/v1", true, "gpt-4.1-mini", "gpt-4.1", "platform.openai.com/api-keys"),
+    ANTHROPIC("anthropic", "Anthropic Claude", "Anthropic", AiStyle.ANTHROPIC, "https://api.anthropic.com/v1", true, "claude-haiku-4-5-20251001", "claude-sonnet-5-5", "console.anthropic.com/settings/keys"),
+    GROQ("groq", "Groq", "Groq", AiStyle.OPENAI, "https://api.groq.com/openai/v1", true, "meta-llama/llama-4-scout-17b-16e-instruct", "meta-llama/llama-4-maverick-17b-128e-instruct", "console.groq.com/keys"),
+    DEEPSEEK("deepseek", "DeepSeek", "DeepSeek", AiStyle.OPENAI, "https://api.deepseek.com/v1", false, "deepseek-chat", "deepseek-reasoner", "platform.deepseek.com/api_keys"),
+    NVIDIA("nvidia", "NVIDIA", "NVIDIA", AiStyle.OPENAI, "https://integrate.api.nvidia.com/v1", true, "meta/llama-3.2-90b-vision-instruct", "meta/llama-3.2-90b-vision-instruct", "build.nvidia.com"),
+    MISTRAL("mistral", "Mistral", "Mistral", AiStyle.OPENAI, "https://api.mistral.ai/v1", true, "mistral-small-latest", "pixtral-large-latest", "console.mistral.ai/api-keys"),
+    CUSTOM("custom", "Other (OpenAI style)", "your provider", AiStyle.OPENAI, "", true, "", "", "");
+
+    /** Whether this is the one whose address is typed in the settings. */
+    val custom: Boolean get() = this == CUSTOM
 
     companion object {
         fun of(key: String?): AiProvider = entries.firstOrNull { it.key == key } ?: GEMINI
@@ -92,14 +119,14 @@ object OpenRouterAi {
         val why = detail(body)
         val named = if (model.isNotBlank()) " (model $model)" else ""
         return when (code) {
-            401 -> PhotoAiException("OpenRouter did not accept the key. Check it in the AI settings.")
-            402 -> PhotoAiException("OpenRouter says there is no credit left. Add credit at openrouter.ai/credits, or choose a free model (its name ends in :free).")
+            401 -> PhotoAiException("OpenRouter did not accept the key. Check it in the AI settings.", keyProblem = true)
+            402 -> PhotoAiException("OpenRouter says there is no credit left. Add credit at openrouter.ai/credits, or choose a free model (its name ends in :free).", keyProblem = true)
             403 -> PhotoAiException("OpenRouter refused this request$named" + (if (why.isNotEmpty()) ": $why" else "") + ". Try another model.")
             404 -> PhotoAiException(
                 if ("image" in why.lowercase()) "The model $model cannot read photos. Choose one that takes images in the AI settings."
                 else "OpenRouter has no way to run the model $model. Check the name in the AI settings.",
             )
-            408, 429 -> PhotoAiException("This model is busy, or its free allowance is used up for now. Try the other model, or wait a minute.")
+            408, 429 -> PhotoAiException("This model is busy, or its free allowance is used up for now. Try the other model, or wait a minute.", busy = true, coolMs = AiHealth.coolFor(body))
             400 -> PhotoAiException("OpenRouter refused the request$named" + (if (why.isNotEmpty()) ": $why" else "") + ". Check the model name in the AI settings.")
             else -> PhotoAiException("OpenRouter had a problem (error $code). Try again in a minute.")
         }
