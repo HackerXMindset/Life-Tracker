@@ -55,6 +55,7 @@ import com.lifetracker.app.data.FoodLogic
 import com.lifetracker.app.data.FoodPhotoAi
 import com.lifetracker.app.data.IngredientText
 import com.lifetracker.app.data.PhotoAiException
+import com.lifetracker.app.data.FoodEntryField
 import com.lifetracker.app.data.FoodPart
 import com.lifetracker.app.data.FoodSettings
 import com.lifetracker.app.data.FoodStats
@@ -127,6 +128,24 @@ fun TrackersSheet(onDismiss: () -> Unit) {
                 }
             }
             if (!reorder) Text("Water and Protein shake share one row, which sits where the higher of the two is.", fontSize = 12.sp, color = p.ink2)
+
+            if (!reorder) {
+                MonoLabel("Individual food details")
+                PaperCard(modifier = Modifier.fillMaxWidth(), padding = 12.dp, shadow = false) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        FoodEntryField.entries.forEach { field ->
+                            val on = remember(tick) { FoodSettings.isEntryFieldOn(context, field) }
+                            SettingRow(field.title, field.hint, on) {
+                                FoodSettings.setEntryFieldOn(context, field, it)
+                            }
+                        }
+                    }
+                }
+                Text(
+                    "These values appear under each food in a meal. Hiding a value does not change meal or daily totals.",
+                    fontSize = 12.sp, color = p.ink2,
+                )
+            }
 
             MonoLabel("Photo reading")
             SettingRow("Reading animation", "Plays while a photo or your words are read", remember(tick) { FoodSettings.readingAnimation(context) }) {
