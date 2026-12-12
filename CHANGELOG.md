@@ -2,6 +2,11 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 🍚 Food: a plain or cooked food is no longer read from a raw USDA row
+
+- **The same safety the IFCT and Pakistani rows already had, now for USDA.** 1,500 USDA rows say "raw" or "uncooked" in their name ("Rice, white, long-grain, regular, raw"; "Chicken, breast, meat only, raw"). A meal the AI called "boiled rice", "chicken breast" or "rice" with no word about cooking could be matched to one of them, with the calories of the uncooked food. Now a raw USDA row is used only when the AI said raw, or for foods people eat as they are (fruit, milk, nuts, a cucumber or tomato). A USDA row that says cooked, boiled, fried and so on is not used when the AI said raw.
+- The prompt marks raw USDA rows [raw] so the AI picks the cooked one for a cooked dish. If only a raw row exists, the AI's own numbers are kept, as before.
+
 ## 🧪 Food: every vitamin, mineral and other nutrient the food tables give, for every food
 
 - **75 nutrients per food instead of 23.** The food tables (USDA, the Indian Nutrient Databank and IFCT) hold much more than the 23 the app kept, and now all of it is read: vitamin forms (retinol, D2/D3, K1/K2, the tocopherols and tocotrienols, folate forms, added B12/E), carotenoids (beta, alpha and gamma carotene, lycopene, lutein, zeaxanthin, cryptoxanthin), more minerals (fluoride, chromium, molybdenum, cobalt, lithium, nickel, aluminium and the toxic arsenic, cadmium, lead, mercury where IFCT measured them), and cholesterol, caffeine, theobromine, alcohol, betaine, plant sterols and omega-3 (EPA, DHA, DPA, ALA).
