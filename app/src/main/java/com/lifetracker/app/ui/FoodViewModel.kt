@@ -185,7 +185,7 @@ class FoodViewModel(app: Application) : AndroidViewModel(app) {
             val day = selected.value.toString()
             val current = dao.water(day)?.ml ?: 0
             dao.setWater(WaterEntity(day, (current + deltaMl).coerceAtLeast(0)))
-            getApplication<Application>().sendBroadcast(android.content.Intent("com.lifetracker.app.widget.WATER_REFRESH"))
+            getApplication<Application>().sendBroadcast(android.content.Intent(getApplication(), com.lifetracker.app.widget.WaterWidgetProvider::class.java).setAction(com.lifetracker.app.widget.WaterWidgetProvider.ACTION_REFRESH))
         }
     }
 
