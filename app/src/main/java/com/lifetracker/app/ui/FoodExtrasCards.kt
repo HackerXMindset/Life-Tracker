@@ -102,6 +102,22 @@ fun TrackersSheet(onDismiss: () -> Unit) {
                 Box(Modifier.weight(1f)) { SheetTitle("What to show", if (reorder) "Use the arrows to move a part. Tap Done when finished." else "Switch parts of the Food tab on or off.") }
                 PaperPill(if (reorder) "Done" else "Reorder", reorder, { reorder = !reorder })
             }
+            MonoLabel("Individual food details")
+            PaperCard(modifier = Modifier.fillMaxWidth(), padding = 12.dp, shadow = false) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FoodEntryField.entries.forEach { field ->
+                        val on = remember(tick) { FoodSettings.isEntryFieldOn(context, field) }
+                        SettingRow(field.title, field.hint, on) {
+                            FoodSettings.setEntryFieldOn(context, field, it)
+                        }
+                    }
+                }
+            }
+            Text(
+                "These values appear under each food in a meal. Hiding a value does not change meal or daily totals.",
+                fontSize = 12.sp, color = p.ink2,
+            )
+
             val order = remember(tick) { FoodSettings.order(context) }
             listOf("Above the details" to FoodPartOrder.TOP, "Details" to FoodPartOrder.DETAILS).forEach { (heading, group) ->
                 MonoLabel(heading)
@@ -128,24 +144,6 @@ fun TrackersSheet(onDismiss: () -> Unit) {
                 }
             }
             if (!reorder) Text("Water and Protein shake share one row, which sits where the higher of the two is.", fontSize = 12.sp, color = p.ink2)
-
-            if (!reorder) {
-                MonoLabel("Individual food details")
-                PaperCard(modifier = Modifier.fillMaxWidth(), padding = 12.dp, shadow = false) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        FoodEntryField.entries.forEach { field ->
-                            val on = remember(tick) { FoodSettings.isEntryFieldOn(context, field) }
-                            SettingRow(field.title, field.hint, on) {
-                                FoodSettings.setEntryFieldOn(context, field, it)
-                            }
-                        }
-                    }
-                }
-                Text(
-                    "These values appear under each food in a meal. Hiding a value does not change meal or daily totals.",
-                    fontSize = 12.sp, color = p.ink2,
-                )
-            }
 
             MonoLabel("Photo reading")
             SettingRow("Reading animation", "Plays while a photo or your words are read", remember(tick) { FoodSettings.readingAnimation(context) }) {
