@@ -19,7 +19,8 @@ object TravelAiSettings {
     fun enabled(context: Context) = prefs(context).getBoolean("enabled", false)
     fun separate(context: Context) = prefs(context).getBoolean("separate", false)
     fun provider(context: Context): AiProvider = AiProvider.of(prefs(context).getString("provider", null))
-    fun key(context: Context): String = if (separate(context)) prefs(context).getString("key", "").orEmpty().trim() else FoodAiSettings.key(context)
+    fun key(context: Context): String = if (separate(context)) prefs(context).getString("key", "").orEmpty().trim()
+    else FoodAiSettings.keys(context, FoodAiSettings.provider(context), KeyUse.ASSISTANT).firstOrNull()?.key.orEmpty()
     fun model(context: Context): String = if (separate(context)) prefs(context).getString("model", "").orEmpty().trim().ifEmpty { FoodAiSettings.defaultModel(provider(context)) } else FoodAiSettings.model(context)
     fun save(context: Context, enabled: Boolean, separate: Boolean, provider: AiProvider, key: String, model: String) {
         prefs(context).edit {
@@ -59,9 +60,7 @@ object TravelModeAi {
                 Request.Builder().url("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + key)
                     .post(body.toString().toRequestBody(jsonType)).build()
             } else {
-                val body = JSONObject().put("model", model).put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
-                    .put("temperature", 0.1).put("max_tokens", 120)
-                OpenRouterAi.request("/chat/completions", key).post(body.toString().toRequestBody(jsonType)).build()
+                AiWire.request(provider, FoodAiSettings.baseUrl(context, provider), key, model, null, prompt, 200)
             }
             val response = client.newCall(request).execute()
             val raw = response.use { res ->
@@ -71,7 +70,7 @@ object TravelModeAi {
             }
             val answer = if (provider == AiProvider.GEMINI) {
                 JSONObject(raw).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")?.optJSONObject(0)?.optString("text").orEmpty()
-            } else OpenRouterAi.answerText(raw)
+            } else AiWire.answerText(provider, raw)
             val start = answer.indexOf('{'); val end = answer.lastIndexOf('}')
             if (start < 0 || end <= start) throw IOException("AI returned an unreadable answer. Try again.")
             val mode = JSONObject(answer.substring(start, end + 1)).optString("mode").trim().lowercase()

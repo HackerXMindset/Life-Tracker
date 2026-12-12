@@ -153,7 +153,7 @@ object AgentNudgeScheduler {
         val facts = AgentNudgeData.today(app)
         if (!facts.hasContent) return
         val text = try {
-            if (FoodAiSettings.key(app).isEmpty()) AgentNudgeRules.localRecap(facts)
+            if (!FoodAiSettings.anyReady(app, KeyUse.ASSISTANT)) AgentNudgeRules.localRecap(facts)
             else AgentNudgeRules.parseRecap(FoodPhotoAi.ask(app, AgentNudgeRules.recapPrompt(facts, LocalDate.now().toString()), null, false)).ifBlank { AgentNudgeRules.localRecap(facts) }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e

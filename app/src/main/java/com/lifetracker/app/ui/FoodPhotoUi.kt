@@ -34,6 +34,7 @@ import androidx.core.content.FileProvider
 import com.lifetracker.app.data.AiProvider
 import com.lifetracker.app.data.CompareSettings
 import com.lifetracker.app.data.FoodAiSettings
+import com.lifetracker.app.data.KeyUse
 import com.lifetracker.app.data.FoodPhotoAi
 import com.lifetracker.app.data.PhotoAiException
 import com.lifetracker.app.data.PhotoFood
@@ -126,7 +127,7 @@ fun PhotoFill(onFilled: (PhotoFood) -> Unit) {
     /** Asks for the key and shows the one-time notice first, then does [action]. */
     fun guarded(action: () -> Unit) {
         when {
-            FoodAiSettings.key(context).isEmpty() -> { pending = action; showKey = true }
+            !FoodAiSettings.anyReady(context, KeyUse.FOOD) -> { pending = action; showKey = true }
             !FoodAiSettings.noticeSeen(context) -> { pending = action; showNotice = true }
             else -> action()
         }
@@ -200,8 +201,10 @@ fun PhotoNoticeDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
         val parts = used.map { provider ->
             if (provider == AiProvider.GEMINI) {
                 "Google's Gemini gets the photo (or the words you typed or said) and your note. On Google's free plan they may be used to improve Google's products and be seen by reviewers."
-            } else {
+            } else if (provider == AiProvider.OPENROUTER) {
                 "OpenRouter gets the photo (or the words) and your note and passes them to the model you chose and its maker. Each model has its own privacy rules, and free models may keep what they are sent."
+            } else {
+                "${provider.company} gets the photo (or the words) and your note. Its own privacy terms apply, and free plans may keep what they are sent."
             }
         }
         Text(

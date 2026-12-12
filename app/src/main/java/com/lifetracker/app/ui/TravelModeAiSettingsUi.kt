@@ -1,8 +1,11 @@
 package com.lifetracker.app.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,7 +46,9 @@ fun TravelModeAiSettingsCard() {
             Text("API key", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = paper.ink)
             PaperSegmented(options = listOf("Use Food/Kairos key", "Use a separate key"), selected = if (separate) 1 else 0, onSelect = { separate = it == 1; saved = false })
             if (separate) {
-                PaperSegmented(options = AiProvider.entries.map { it.label }, selected = AiProvider.entries.indexOf(provider), onSelect = { provider = AiProvider.entries[it]; saved = false })
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AiProvider.entries.forEach { who -> PaperPill(who.label, who == provider, { provider = who; saved = false }) }
+                }
                 PaperField(key, { key = it; saved = false }, "Travel AI API key", singleLine = true)
                 PaperField(model, { model = it; saved = false }, "Travel AI model", singleLine = true, placeholder = FoodAiSettings.defaultModel(provider))
             } else {
