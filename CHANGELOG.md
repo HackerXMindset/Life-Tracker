@@ -4,6 +4,12 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## The assistant remembers what you tell it
+
+- After a message, a quick model checks whether something lasting was said (who someone is, a goal, a routine, a usual meal, a correction) and keeps it as a short fact. Facts that fit a new message are sent with it, so the assistant knows what you told it weeks ago without being reminded; pinned facts always go in.
+- New: chat list → Memory. See every fact, search, pin (a pinned fact is never changed by itself), add your own, delete, or turn learning off. Facts you typed or pinned are never changed or removed by the automatic upkeep; a fact that repeats an old one only refreshes it; passwords, codes and long numbers are never stored.
+- Facts are kept on the phone and travel with the backup. Not built yet: matching by meaning (embeddings) and the nightly tidy-up; facts are found by words, close spellings, how new they are and how often they were useful.
+
 ## Test models on my meals, and the assistant sees what you ate
 
 - Settings → AI → "Test models on my meals": reads meals you corrected again from their names with each model (the compare list, or the models typed on the form) and shows how far each one is from the numbers you ended up with, plus the time. "Try … first" moves the closest model to the front of both model boxes.

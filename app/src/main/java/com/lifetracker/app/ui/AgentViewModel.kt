@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.lifetracker.app.data.AgentAction
 import com.lifetracker.app.data.AgentAutopilot
+import com.lifetracker.app.data.AgentMemory
 import com.lifetracker.app.data.AgentTurn
 import com.lifetracker.app.data.AgentHistory
 import com.lifetracker.app.data.AgentLookup
@@ -154,9 +155,15 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                 val past = if (continuation) messagesOf(chatId) else messagesOf(chatId).dropLast(1)
                 val sum = AgentHistory.summary(context, chatId)
                 // Always the same: what the app holds now, the chat (older part as a summary), and what this turn adds.
+                // What it remembers from earlier chats that fits this message (and the pinned facts), read once for the whole turn.
+                val memoryBlock = if (said.isEmpty()) "" else {
+                    val chosen = AgentMemory.relevant(AgentMemory.load(context), said, System.currentTimeMillis())
+                    if (chosen.isNotEmpty()) AgentMemory.update(context) { AgentMemory.markUsed(it, chosen.map { f -> f.id }.toSet(), System.currentTimeMillis()) }
+                    AgentMemory.block(chosen)
+                }
                 suspend fun promptFor(extra: String = "", problems: String = "", left: Int = 0) = AgentRules.prompt(
                     AgentTools.snapshot(context), AgentRules.historyFor(past, sum.upTo), shown, LocalDate.now().toString(), clock, photo != null,
-                    extra, problems, left, sum.text, AgentVisibility.offLabels(context),
+                    extra, problems, left, sum.text, AgentVisibility.offLabels(context), memoryBlock,
                 )
                 val prompt = promptFor()
                 val strong = continuation || AgentRules.needsStrong(said, photo != null)
@@ -219,6 +226,7 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                 update(chatId) { it + message }
                 made = message
                 foldHistory(chatId)
+                if (!continuation && !message.error) rememberFrom(said, reply)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: PhotoAiException) {
@@ -272,6 +280,22 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** When a chat has grown long, the older messages are folded into a short summary (by the quick model); a failure just tries again next time. */
+    /** After an exchange, asks a quick model whether something lasting was said, and merges what it finds into the memory. */
+    private fun rememberFrom(said: String, reply: String) {
+        if (!AgentMemory.auto(context) || !AgentMemory.worthExtracting(said)) return
+        viewModelScope.launch {
+            try {
+                val similar = AgentMemory.relevant(AgentMemory.load(context), said, System.currentTimeMillis(), 8)
+                val ops = AgentMemory.parseOps(FoodPhotoAi.ask(context, AgentMemory.extractPrompt(said, reply, similar), null, false))
+                if (ops.isNotEmpty()) AgentMemory.update(context) { AgentMemory.merge(it, ops, System.currentTimeMillis()) { newId().take(6) } }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.e("Agent", "Could not update the memory: " + e.javaClass.simpleName + " " + e.message)
+            }
+        }
+    }
+
     private fun foldHistory(chatId: String) {
         viewModelScope.launch {
             try {
