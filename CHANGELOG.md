@@ -2,18 +2,7 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
-## 🇵🇰 Food: the Pakistani foods now have their vitamins and minerals too (and iodine finally has numbers)
 
-- **Typed in from the book's vitamin and mineral pages:** calcium, phosphorus, iron, zinc, iodine, thiamin (B1), riboflavin (B2), niacin (B3), vitamin C, beta-carotene, vitamin A and cholesterol for all 194 Pakistani foods (190 have at least one number; pure oils print only zeros). They count in your Nutrients like any other food's.
-- **Vitamin A:** the book's vitamin A column does not agree with its own carotene column for about two thirds of the plant foods (a spinach-type leaf with 52 mcg carotene prints 70,830), so for plants vitamin A is worked out from the carotene (12 mcg = 1 µg), as IFCT is read. For milk, meat, fish, eggs and fats the printed number is kept.
-- **Iodine** was already in your Nutrients list (target 150 µg) but no food had a number for it; only the Pakistan table gives it, so now those foods do. The book's column says "ppm", but the numbers only make sense as parts per billion, so they are read as a tenth of a microgram in 100 g (cow milk 1.1).
-- **Not read:** one thiamin of 16.8 for turmeric, which is its iron figure copied into the wrong column.
-- Made with `tools/pk_to_tsv.py` from `tools/pk-micro.txt`.
-
-## 🇵🇰 Food: three Pakistani foods put back (lentil cooked, jaman, paneer)
-
-- **Lentil cooked (Masur), jaman and paneer are back (194 Pakistani foods).** They had been left out because the energy printed in the book does not match their own protein, carbs and fat (paneer prints 35 kcal). Their moisture, protein, fat, carbs and ash do add up to 100 g, so the macros are right and only the energy was wrong: it is now worked out from the macros (lentil cooked 124 kcal, jaman 59, paneer 347).
-- **Still left out:** sunflower seed, yogurt, chicken meat and instant coffee, whose numbers do not add up to 100 g even without the energy (95, 94, 106 and 47 g), so there is no printed figure to trust.
 
 ## 🧪 Food: every vitamin, mineral and other nutrient the food tables give, for every food
 
