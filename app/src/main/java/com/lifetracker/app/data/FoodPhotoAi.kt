@@ -358,8 +358,11 @@ object FoodPhotoAi {
         }
     }
 
+    /** The most a model may write in one answer: food JSON is short, but an assistant answer can be long. */
+    const val MAX_ANSWER_TOKENS = 8000
+
     fun requestBody(jpeg: ByteArray, prompt: String, model: String): JSONObject {
-        val config = JSONObject().put("maxOutputTokens", 2500).put("responseMimeType", "application/json")
+        val config = JSONObject().put("maxOutputTokens", MAX_ANSWER_TOKENS).put("responseMimeType", "application/json")
         thinkingLevel(model)?.let { config.put("thinkingConfig", JSONObject().put("thinkingLevel", it)) }
         val parts = JSONArray()
             .put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", Base64.getEncoder().encodeToString(jpeg))))
@@ -371,7 +374,7 @@ object FoodPhotoAi {
 
     /** The same request without a photo, for a meal that was typed or spoken. */
     fun requestBodyText(prompt: String, model: String): JSONObject {
-        val config = JSONObject().put("maxOutputTokens", 2500).put("responseMimeType", "application/json")
+        val config = JSONObject().put("maxOutputTokens", MAX_ANSWER_TOKENS).put("responseMimeType", "application/json")
         thinkingLevel(model)?.let { config.put("thinkingConfig", JSONObject().put("thinkingLevel", it)) }
         return JSONObject()
             .put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))

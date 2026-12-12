@@ -12,7 +12,7 @@ class OpenRouterAiTest {
     fun aPhotoGoesInAsADataUrlNextToThePrompt() {
         val body = OpenRouterAi.requestBody(byteArrayOf(1, 2, 3), "What is this?", " google/gemini-2.5-flash ")
         assertEquals("google/gemini-2.5-flash", body.getString("model"))
-        assertEquals(4000, body.getInt("max_tokens"))
+        assertEquals(8000, body.getInt("max_tokens"))
         val content = body.getJSONArray("messages").getJSONObject(0).getJSONArray("content")
         assertEquals(2, content.length())
         assertEquals("text", content.getJSONObject(0).getString("type"))
