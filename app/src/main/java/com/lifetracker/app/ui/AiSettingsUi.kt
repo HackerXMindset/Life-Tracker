@@ -258,7 +258,7 @@ fun AiSettingsScreen(onBack: () -> Unit) {
         item {
             Text(
                 "Only used when you press Camera, Gallery, Label or type a meal for the AI to read. What is sent is the photo or the words and your note, plus your own portion sizes and a few of your past corrections. " +
-                    "Nothing else leaves the phone. Barcodes go to Open Food Facts, which sees only the number.",
+                    "Nothing else leaves the phone. Barcodes go to Open Food Facts, which sees only the number; so do the words you typed when you press Search packaged foods online.",
                 fontSize = 12.sp, color = p.ink2,
             )
         }
