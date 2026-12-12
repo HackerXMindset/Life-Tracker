@@ -73,11 +73,8 @@ object AgentTools {
         }
 
         val goal = db.foodDao().allGoals().filter { it.date <= today.toString() }.maxByOrNull { it.date }
-        val meals = if (AgentVisibility.isOn(context, AgentArea.FOOD)) db.foodDao().mealsBetweenOnce(today.minusDays(1).toString(), today.toString()) else emptyList()
-        val eatenToday = meals.filter { it.date == today.toString() }.sumOf { it.kcal }
-        if (AgentVisibility.isOn(context, AgentArea.FOOD)) out.append("FOOD today: ${Math.round(eatenToday)} kcal eaten" + (goal?.let { " of ${Math.round(it.kcal)} kcal goal" } ?: "") + "\n")
-        meals.sortedWith(compareByDescending<MealEntity> { it.date }.thenByDescending { it.minuteOfDay }).take(15).forEach { m ->
-            out.append("#${AgentRules.shortRef(m.id)} ${m.date} ${AgentFood.clock(m.minuteOfDay)} ${m.mealType} ${m.name} ${Math.round(m.kcal)} kcal\n")
+        if (AgentVisibility.isOn(context, AgentArea.FOOD)) {
+            out.append(AgentLookups.foodSnapshot(db.foodDao().mealsBetweenOnce(today.minusDays(6).toString(), today.toString()), goal, today))
         }
 
         if (AgentVisibility.isOn(context, AgentArea.MONEY)) {

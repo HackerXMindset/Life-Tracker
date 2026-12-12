@@ -398,6 +398,7 @@ fun AiSettingsScreen(onBack: () -> Unit) {
             }
         }
         item { CompareSettingsCard(draft) }
+        item { ModelTestCard(draft) }
         item { TravelModeAiSettingsCard() }
         item {
             Text(

@@ -125,6 +125,46 @@ object AgentLookups {
         return out.toString().trimEnd()
     }
 
+    /**
+     * What the assistant always sees about food: today in full (what was eaten, with grams, calories and macros, and what is left of
+     * the goal), the six days before as daily totals, and the newest meals with their refs so they can be edited. [meals] may be older;
+     * only the last seven days are used. Everything comes from the app's own numbers.
+     */
+    fun foodSnapshot(meals: List<MealEntity>, goal: FoodGoalEntity?, today: LocalDate): String {
+        fun n(v: Double) = Math.round(v).toString()
+        val todayKey = today.toString()
+        val from = today.minusDays(6).toString()
+        val week = meals.filter { it.date in from..todayKey }
+        val mine = week.filter { it.date == todayKey }
+        val out = StringBuilder()
+        out.append("FOOD today: ${n(mine.sumOf { it.kcal })} kcal eaten, protein ${n(mine.sumOf { it.protein })} g, carbs ${n(mine.sumOf { it.carbs })} g, fat ${n(mine.sumOf { it.fat })} g")
+        if (goal != null) {
+            out.append(
+                "; goal ${n(goal.kcal)} kcal, protein ${n(goal.protein)} g, carbs ${n(goal.carbs)} g, fat ${n(goal.fat)} g" +
+                    "; left ${n(goal.kcal - mine.sumOf { it.kcal })} kcal, protein ${n(goal.protein - mine.sumOf { it.protein })} g",
+            )
+        }
+        out.append("\n")
+        val days = (0..6).map { today.minusDays(it.toLong()) }
+        out.append("FOOD last 7 days (kcal / protein g / carbs g / fat g):\n")
+        for (d in days) {
+            val key = d.toString()
+            val rows = week.filter { it.date == key }
+            val label = key + " " + d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH)
+            out.append(
+                if (rows.isEmpty()) "- $label: nothing logged\n"
+                else "- $label: ${n(rows.sumOf { it.kcal })} / ${n(rows.sumOf { it.protein })} / ${n(rows.sumOf { it.carbs })} / ${n(rows.sumOf { it.fat })} (${rows.size} meals)\n",
+            )
+        }
+        val newest = week.sortedWith(compareByDescending<MealEntity> { it.date }.thenByDescending { it.minuteOfDay })
+        val shown = newest.filter { it.date == todayKey }.take(30) + newest.filter { it.date == today.minusDays(1).toString() }.take(10)
+        if (shown.isNotEmpty()) out.append("Meals of today and yesterday (ref date time type name grams kcal, protein/carbs/fat g):\n")
+        shown.forEach { m ->
+            out.append("#${AgentRules.shortRef(m.id)} ${m.date} ${AgentFood.clock(m.minuteOfDay)} ${m.mealType} ${m.name} ${n(m.grams)} g ${n(m.kcal)} kcal, ${n(m.protein)}/${n(m.carbs)}/${n(m.fat)}\n")
+        }
+        return out.toString()
+    }
+
     /** [habits] is name to habit id; days are counted when the habit has any check that day. */
     fun habitReport(habits: List<Pair<String, String>>, completions: List<CompletionEntity>, from: String, to: String): String {
         val rows = completions.filter { inRange(it.date, from, to) && it.count > 0 }

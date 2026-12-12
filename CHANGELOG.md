@@ -4,6 +4,11 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Test models on my meals, and the assistant sees what you ate
+
+- Settings → AI → "Test models on my meals": reads meals you corrected again from their names with each model (the compare list, or the models typed on the form) and shows how far each one is from the numbers you ended up with, plus the time. "Try … first" moves the closest model to the front of both model boxes.
+- The assistant now always sees today's meals in full (grams, calories, protein, carbs, fat), what is left of today's goal, and the last 7 days as daily totals, so it can answer "how is my protein this week?" without a lookup. It still only sees food when Food is switched on under "What it can see".
+
 ## Assistant answers like short posts
 
 - The assistant now answers in short stacked lines: the answer first, one idea per line, key numbers in bold, a few emoji where they help. A logging confirmation stays one or two lines; questions about your data take a few lines; analysis, plans and reviews can run longer (about 300 words). The old "one or two short sentences" limit is gone.
