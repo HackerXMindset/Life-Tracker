@@ -60,11 +60,26 @@ object FoodGrounding {
     /** Whether a database food may stand for [wanted] given the state the AI named: raw tables are not used for cooked food. */
     private fun stateOk(f: LibraryFood, cooked: Boolean, raw: Boolean): Boolean {
         // The IFCT table is of raw food. A plain name is read from it only for foods that are eaten as they are.
-        if (f.id.startsWith("ifct-") || isRawPk(f)) return raw || (!cooked && f.cat in EATEN_RAW)
+        if (f.id.startsWith("ifct-") || isRawPk(f) || isRawUsda(f)) return raw || (!cooked && eatenRaw(f))
+        // A USDA row that says it is cooked is not used when the AI said the food was raw.
+        if (raw && isUsda(f) && USDA_DONE.containsMatchIn(f.name)) return false
         // The other Pakistani rows are cooked foods (boiled rice, chapati) or things with no raw form (milk, oil, sugar).
         if (f.id.startsWith("pk-") && raw) return false
         return true
     }
+
+    /** Whether a raw-table row of a food that people eat as it is (a plain "cucumber" or "tomato" is fine from a raw row). */
+    private fun eatenRaw(f: LibraryFood): Boolean = f.cat in EATEN_RAW || words(f.name).any { it in EATEN_RAW_NAMES }
+
+    private val EATEN_RAW_NAMES = setOf("cucumber", "tomato", "onion", "lettuce", "radish", "carrot", "salad", "lemon", "lime", "coriander", "mint")
+
+    private val USDA_RAW = Regex("\\b(raw|uncooked)\\b", RegexOption.IGNORE_CASE)
+    private val USDA_DONE = Regex("\\b(cooked|boiled|fried|roasted|baked|grilled|broiled|steamed|stewed|braised|sauteed|simmered|microwaved|heated)\\b", RegexOption.IGNORE_CASE)
+
+    private fun isUsda(f: LibraryFood) = f.id.startsWith("sr-") || f.id.startsWith("fndds-")
+
+    /** A row of the USDA tables that is of the raw food: its name says raw or uncooked and nothing says it was cooked. */
+    fun isRawUsda(f: LibraryFood): Boolean = isUsda(f) && USDA_RAW.containsMatchIn(f.name) && !USDA_DONE.containsMatchIn(f.name)
 
     private val PK_COOKED = Regex("\\b(cooked|boiled|fried)\\b", RegexOption.IGNORE_CASE)
     private val PK_RAW_CATS = setOf(FoodCat.Fruit, FoodCat.Veg, FoodCat.Meat, FoodCat.Fish, FoodCat.Egg, FoodCat.Grain, FoodCat.Legume, FoodCat.Nut)
@@ -244,7 +259,7 @@ object FoodGrounding {
         return "${f.id} | ${f.name}${if (isRaw(f)) " [raw]" else ""} | ${Math.round(p.kcal)} kcal | P ${g(p.protein)} C ${g(p.carbs)} F ${g(p.fat)} fibre ${g(p.fiber)} per 100 g$serving"
     }
 
-    private fun isRaw(f: LibraryFood) = f.id.startsWith("ifct-") || f.canCook || isRawPk(f)
+    private fun isRaw(f: LibraryFood) = f.id.startsWith("ifct-") || f.canCook || isRawPk(f) || isRawUsda(f)
 
     /**
      * The paragraph for the prompt, or "" when there is no shortlist. The foods that match [text] come first, then the [habit] foods

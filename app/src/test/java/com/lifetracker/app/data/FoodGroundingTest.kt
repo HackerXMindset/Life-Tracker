@@ -182,4 +182,26 @@ class FoodGroundingTest {
         assertEquals("dinner", FoodGrounding.mealAt(21))
         assertEquals("dinner", FoodGrounding.mealAt(2))
     }
+
+    @Test
+    fun usdaRowsThatSayRawAreNotUsedForCookedOrPlainMeat() {
+        val rawRice = lib.food("sr-168877")!! // Rice, white, long-grain, regular, raw, enriched
+        val cookedRice = lib.food("sr-168878")!! // Rice, white, long-grain, regular, enriched, cooked
+        assertTrue(FoodGrounding.isRawUsda(rawRice))
+        assertFalse(FoodGrounding.isRawUsda(cookedRice))
+        assertTrue(FoodGrounding.line(rawRice).contains("[raw]"))
+        assertFalse(FoodGrounding.line(cookedRice).contains("[raw]"))
+        for (name in listOf("boiled rice", "cooked rice", "rice", "chicken breast", "grilled chicken", "fried fish", "mutton", "beef steak", "prawns")) {
+            val m = FoodGrounding.match(name, lib)
+            assertTrue("$name -> ${m?.id} ${m?.name}", m == null || !FoodGrounding.isRawUsda(m))
+        }
+        // when the AI says raw, a USDA row that says cooked is not taken
+        for (name in listOf("raw rice", "raw chicken breast")) {
+            val m = FoodGrounding.match(name, lib)
+            assertTrue("$name -> ${m?.id} ${m?.name}", m == null || !((m.id.startsWith("sr-") || m.id.startsWith("fndds-")) && m.name.contains("cooked", ignoreCase = true)))
+        }
+        // foods that are eaten as they are are still found from a raw row
+        assertNotNull(FoodGrounding.match("apple", lib))
+        assertNotNull(FoodGrounding.match("cucumber", lib))
+    }
 }
