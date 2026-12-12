@@ -129,6 +129,8 @@ fun QuickPhotoScreen(
     queued: QueuedPhoto? = null,
     /** Choose the photo from the gallery instead of taking one. */
     fromGallery: Boolean = false,
+    /** A barcode number already known (picked from the online search): it is looked up at once instead of scanning. */
+    knownCode: String = "",
 ) {
     val context = LocalContext.current
     val p = LocalPaper.current
@@ -304,6 +306,7 @@ fun QuickPhotoScreen(
 
     fun proceed() {
         when {
+            source == CheckSource.Barcode && knownCode.isNotBlank() -> { code = knownCode; read(false) }
             source == CheckSource.Barcode -> scan()
             !CompareSettings.keyReady(context) -> showKey = true
             !CompareSettings.noticeSeen(context) -> showNotice = true
@@ -842,13 +845,14 @@ fun QuickPhotoScreen(
 @Composable
 fun PhotoCheckWindow(
     startMeal: String, date: LocalDate, source: CheckSource, onAdded: () -> Unit, onClose: () -> Unit, fromGallery: Boolean = false,
+    knownCode: String = "",
 ) {
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         PaperBackground {
-            QuickPhotoScreen(onClose = onClose, startMeal = startMeal, date = date, onAdded = onAdded, initialSource = source, fromGallery = fromGallery)
+            QuickPhotoScreen(onClose = onClose, startMeal = startMeal, date = date, onAdded = onAdded, initialSource = source, fromGallery = fromGallery, knownCode = knownCode)
         }
     }
 }

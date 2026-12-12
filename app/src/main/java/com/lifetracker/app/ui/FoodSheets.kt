@@ -237,6 +237,8 @@ fun AddFoodWindow(vm: FoodViewModel, startMeal: String, focus: Boolean, onClose:
     var added by remember { mutableIntStateOf(0) }
     var check by remember { mutableStateOf<CheckSource?>(null) }
     var checkGallery by remember { mutableStateOf(false) }
+    var checkCode by remember { mutableStateOf("") }
+    var online by remember { mutableStateOf(false) }
     var browse by remember { mutableStateOf(false) }
     var quick by remember { mutableStateOf(false) }
     var just by remember { mutableStateOf<JustAdded?>(null) }
@@ -391,12 +393,15 @@ fun AddFoodWindow(vm: FoodViewModel, startMeal: String, focus: Boolean, onClose:
             }
         }
 
-        AddRouteRow(onRoute = { checkGallery = false; check = it }, onGallery = { checkGallery = true; check = CheckSource.Meal })
+        AddRouteRow(onRoute = { checkGallery = false; checkCode = ""; check = it }, onGallery = { checkGallery = true; checkCode = ""; check = CheckSource.Meal })
 
         if (query.isNotBlank()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PaperButton("Describe it with AI", { checkGallery = false; check = CheckSource.Text(query.trim()) }, Modifier.weight(1f), style = PaperButtonStyle.Ghost, small = true)
+                PaperButton("Describe it with AI", { checkGallery = false; checkCode = ""; check = CheckSource.Text(query.trim()) }, Modifier.weight(1f), style = PaperButtonStyle.Ghost, small = true)
                 PaperButton("Just calories", { quick = true }, Modifier.weight(1f), style = PaperButtonStyle.Ghost, small = true)
+            }
+            if (query.trim().length >= 3) {
+                PaperButton("Search packaged foods online", { online = true }, Modifier.fillMaxWidth(), style = PaperButtonStyle.Ghost, small = true)
             }
         }
 
@@ -499,7 +504,14 @@ fun AddFoodWindow(vm: FoodViewModel, startMeal: String, focus: Boolean, onClose:
     }
 
     check?.let { source ->
-        PhotoCheckWindow(startMeal = startMeal, date = day, source = source, onAdded = { added += 1 }, onClose = { check = null }, fromGallery = checkGallery)
+        PhotoCheckWindow(startMeal = startMeal, date = day, source = source, onAdded = { added += 1 }, onClose = { check = null }, fromGallery = checkGallery, knownCode = checkCode)
+    }
+    if (online) {
+        OnlineFoodDialog(
+            query = query.trim(),
+            onPick = { hit -> online = false; checkGallery = false; checkCode = hit.code; check = CheckSource.Barcode },
+            onDismiss = { online = false },
+        )
     }
     if (quick) {
         QuickAddSheet(

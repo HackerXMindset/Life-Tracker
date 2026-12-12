@@ -2,6 +2,12 @@
 
 Every release page shows the sections below that were added since the last release, newest first. Older sections stay here as the history.
 
+## 📦 Food: search packaged foods by name (Open Food Facts)
+
+- **New button "Search packaged foods online"** in Add food, under the search box once you have typed three letters or more. It lists packaged foods with that name from Open Food Facts, Indian products first, then the rest of the world, most scanned first, each with its calories per 100 g. It searches only when you press it, never while you type (Open Food Facts asks apps not to).
+- **Picking one opens the same check page as a scanned barcode**: the product is looked up by its number, you fix the amount or any number, and it is added as a barcode food. Entries with no calories or an impossible number (over 950 kcal in 100 g) are not listed.
+- Only the words you typed are sent, and only when you press the button; the AI settings page now says so.
+
 ## 🇵🇰 Food: the Pakistani foods now have their vitamins and minerals too (and iodine finally has numbers)
 
 - **Typed in from the book's vitamin and mineral pages:** calcium, phosphorus, iron, zinc, iodine, thiamin (B1), riboflavin (B2), niacin (B3), vitamin C, beta-carotene, vitamin A and cholesterol for all 194 Pakistani foods (190 have at least one number; pure oils print only zeros). They count in your Nutrients like any other food's.
