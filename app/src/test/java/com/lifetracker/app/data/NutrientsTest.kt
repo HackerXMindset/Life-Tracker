@@ -16,11 +16,11 @@ class NutrientsTest {
         assertEquals(list.size, list.map { it.id }.toSet().size)
         assertTrue(list.none { it.id.contains('=') || it.id.contains(';') })
         assertTrue(list.all { it.builtIn })
-        // The 24 starters are shown with a daily target; the 52 more that the food tables hold start hidden (their numbers are kept).
+        // The 24 starters are shown with a daily target; the 53 more that the food tables hold start hidden (their numbers are kept).
         val shown = list.filter { !it.hidden }
         assertEquals(24, shown.size)
         assertTrue(shown.all { it.target > 0 })
-        assertEquals(76, list.size)
+        assertEquals(77, list.size)
         assertEquals(setOf(NutrientGroup.VITAMIN, NutrientGroup.MINERAL, NutrientGroup.COMPOUND), list.map { it.group }.toSet())
         assertEquals(list.map { it.sortOrder }.sorted(), list.map { it.sortOrder }.distinct().sorted())
     }

@@ -60,11 +60,12 @@ class FoodMicroAssetTest {
 
     @Test
     fun everyFileHasEveryNutrientColumnInTheSameOrder() {
-        val heads = listOf("micro.tsv", "micro-indb.tsv", "micro-usda.tsv").map { File(assets, it).readLines().first().split('\t') }
+        val heads = listOf("micro.tsv", "micro-indb.tsv", "micro-usda.tsv", "micro-pk.tsv").map { File(assets, it).readLines().first().split('\t') }
         assertEquals(heads[0], heads[1])
         assertEquals(heads[0], heads[2])
-        assertEquals(76, heads[0].size) // id and 75 nutrients: all but iodine, which no table gives
-        assertEquals(DefaultNutrients.list.map { it.id }.filter { it != "iodine" }.toSet(), heads[0].drop(1).toSet())
+        assertEquals(heads[0], heads[3])
+        assertEquals(77, heads[0].size) // id and 76 nutrients
+        assertEquals(DefaultNutrients.list.map { it.id }.toSet(), heads[0].drop(1).toSet())
     }
 
     @Test

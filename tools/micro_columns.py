@@ -44,12 +44,14 @@ NUTRIENTS = [
     ("campesterol", "Campesterol", "mg", "compound", 0), ("stigmasterol", "Stigmasterol", "mg", "compound", 0), ("beta-sitosterol", "Beta-sitosterol", "mg", "compound", 0),
     ("epa", "EPA (omega-3)", "mg", "compound", 0), ("dha", "DHA (omega-3)", "mg", "compound", 0), ("dpa", "DPA (omega-3)", "mg", "compound", 0),
     ("ala", "ALA (omega-3)", "mg", "compound", 0),
+    # only the Pakistan table gives it
+    ("iodine", "Iodine", "µg", "mineral", 150),
 ]
 IDS = [n[0] for n in NUTRIENTS]
 
 # The most 100 g of food can plausibly hold, to catch a number in a source that is plainly a typing or unit mistake (a value over
 # it is left out and listed). For the nutrients USDA measures, 3 times the largest value of USDA SR and FNDDS is used (see ceilings()).
-HAND_CEILING = {"vit-b7": 500, "chromium": 2000, "molybdenum": 2000, "cobalt": 2000, "lithium": 5000, "nickel": 20000, "vit-d-25oh": 100, "vit-d2": 150}
+HAND_CEILING = {"vit-b7": 500, "chromium": 2000, "molybdenum": 2000, "cobalt": 2000, "lithium": 5000, "nickel": 20000, "vit-d-25oh": 100, "vit-d2": 150, "iodine": 2000}
 
 
 def sig(v, digits=4):
