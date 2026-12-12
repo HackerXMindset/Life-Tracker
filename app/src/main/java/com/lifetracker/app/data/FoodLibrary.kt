@@ -183,7 +183,7 @@ object FoodLibrary {
     private const val MICRO_FILE = "food/micro.tsv"
     private const val ALIASES_FILE = "food/aliases.tsv"
     private val EXTRA_FILES = listOf("food/foods-india.tsv", "food/foods-ifct.tsv", "food/foods-indb.tsv", "food/foods-usda.tsv", "food/foods-pk.tsv")
-    private val EXTRA_MICRO_FILES = listOf("food/micro-indb.tsv", "food/micro-usda.tsv")
+    private val EXTRA_MICRO_FILES = listOf("food/micro-indb.tsv", "food/micro-usda.tsv", "food/micro-pk.tsv")
 
     @Volatile
     private var cached: FoodLibraryData? = null

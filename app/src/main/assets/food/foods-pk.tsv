@@ -31,6 +31,7 @@ pk-29	Cow pea, cooked (Rawan)	116	9.5	20.3	0.9	1.6											legume			Pakistan F
 pk-30	Kidney bean, raw (Moth)	339	22	59.6	1.6	4.5											legume			Pakistan FCT 2001	pk
 pk-31	Kidney bean, cooked (Moth)	154	11.4	25.7	1	1.9											legume			Pakistan FCT 2001	pk
 pk-32	Lentil, raw (Masur)	348	24.8	59.7	1.1	3.6											legume			Pakistan FCT 2001	pk
+pk-33	Lentil, cooked (Masur)	124	11.2	16.6	1.4	2											legume			Pakistan FCT 2001	pk
 pk-34	Mung bean, raw	337	22.5	63.8	1.4	3.5											legume			Pakistan FCT 2001	pk
 pk-35	Mung bean, cooked	120	9.2	23.4	0.7	1											legume			Pakistan FCT 2001	pk
 pk-36	Mash bean, raw	363	23.4	62.2	1.5	2.2											legume			Pakistan FCT 2001	pk
@@ -89,6 +90,7 @@ pk-89	Fig, fresh (Angeer)	76	1.2	17.3	0.3	1.7											fruit			Pakistan FCT 200
 pk-90	Grapes, blue (Angoor)	74	0.5	16.2	0.3	1											fruit			Pakistan FCT 2001	pk
 pk-91	Grapes, green (Angoor)	71	0.5	15	0.3	1											fruit			Pakistan FCT 2001	pk
 pk-92	Guava, whole (Amrud)	73	1	15.3	0.4	5.6											fruit			Pakistan FCT 2001	pk
+pk-93	Jaman	59	1	13.3	0.2	0.3											fruit			Pakistan FCT 2001	pk
 pk-94	Lemon (Limu)	30	0.7	8.5	0.7	0.7											fruit			Pakistan FCT 2001	pk
 pk-95	Lichi (lychee)	62	0.9	15.3	0.2	0.2											fruit			Pakistan FCT 2001	pk
 pk-96	Lime	36	0.6	7.3	0.1	0.6											fruit			Pakistan FCT 2001	pk
@@ -126,6 +128,7 @@ pk-127	Sesame seed (Till)	580	19.2	17	51.6	3.5											nut			Pakistan FCT 2001
 pk-128	Raisin (Kish Mish)	312	3.1	77.1	0.8	0.7											fruit			Pakistan FCT 2001	pk
 pk-129	Buttermilk (Lassi)	31	0.8	0.6	1.2				1								dairy			Pakistan FCT 2001	pk
 pk-130	Curd (Dahi)	52	2.9	3.3	3.1												dairy			Pakistan FCT 2001	pk
+pk-131	Cheese (Paneer)	347	22.4	4.2	26.7												dairy			Pakistan FCT 2001	pk
 pk-132	Cream (Balai)	361	2.3	2.2	38.9												dairy			Pakistan FCT 2001	pk
 pk-133	Milk, buffalo, fluid whole	105	4.5	4.4	7.8				1								dairy			Pakistan FCT 2001	pk
 pk-134	Milk, cow, fluid whole	66	3.3	4.6	3.9				1								dairy			Pakistan FCT 2001	pk
