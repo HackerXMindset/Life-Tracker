@@ -102,6 +102,15 @@ object FoodAiSettings {
     fun strongModel(context: Context, provider: AiProvider = provider(context)): String =
         prefs(context).getString(slot(provider, "strong"), null)?.trim().orEmpty().ifEmpty { defaultStrong(provider) }
 
+    /** A model field can hold several names, separated by commas or line breaks: they are tried in order. */
+    fun modelList(text: String): List<String> = text.split(',', '\n', ';').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+
+    /** [text] with [id] added at the end, unless it is already there. */
+    fun addModel(text: String, id: String): String {
+        val list = modelList(text)
+        return if (list.any { it.equals(id.trim(), ignoreCase = true) } || id.isBlank()) list.joinToString(", ") else (list + id.trim()).joinToString(", ")
+    }
+
     /** The one-time "your photo goes to ..." notice is shown once for each provider. */
     fun noticeSeen(context: Context, provider: AiProvider = provider(context)): Boolean = prefs(context).getBoolean(slot(provider, "notice"), false)
 
@@ -555,9 +564,9 @@ object FoodPhotoAi {
             if (keys.isEmpty() || (withPhoto && !provider.photos)) continue
             val base = FoodAiSettings.baseUrl(context, provider)
             if (base.isBlank()) continue
-            val first = if (strong) FoodAiSettings.strongModel(context, provider) else FoodAiSettings.model(context, provider)
-            val second = if (strong) FoodAiSettings.model(context, provider) else FoodAiSettings.strongModel(context, provider)
-            for (model in modelOrder(first, second)) for (k in keys) all += Attempt(provider, base, k.key, model)
+            val first = FoodAiSettings.modelList(if (strong) FoodAiSettings.strongModel(context, provider) else FoodAiSettings.model(context, provider))
+            val second = FoodAiSettings.modelList(if (strong) FoodAiSettings.model(context, provider) else FoodAiSettings.strongModel(context, provider))
+            for (model in (first + second).distinctBy { it.lowercase() }) for (k in keys) all += Attempt(provider, base, k.key, model)
         }
         return all.filter { !AiHealth.resting(it.provider, it.key, it.model, nowMs) }
     }
@@ -579,7 +588,7 @@ object FoodPhotoAi {
         if (attempts.isEmpty()) {
             val now = System.currentTimeMillis()
             val back = AiProvider.entries.flatMap { p ->
-                FoodAiSettings.keys(context, p, job).flatMap { k -> listOf(FoodAiSettings.model(context, p), FoodAiSettings.strongModel(context, p)).map { m -> AiHealth.backAt(p, k.key, m, now) } }
+                FoodAiSettings.keys(context, p, job).flatMap { k -> (FoodAiSettings.modelList(FoodAiSettings.model(context, p)) + FoodAiSettings.modelList(FoodAiSettings.strongModel(context, p))).map { m -> AiHealth.backAt(p, k.key, m, now) } }
             }.filter { it > 0 }
             throw when {
                 back.isNotEmpty() -> PhotoAiException("Every key is resting (used up, or refused). The first is back " + AiHealth.inText(back.min() - now) + ".", busy = true)

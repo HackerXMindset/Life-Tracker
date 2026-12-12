@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifetracker.app.data.AiKey
+import com.lifetracker.app.data.AiModels
 import com.lifetracker.app.data.AiProvider
 import com.lifetracker.app.data.CompareModel
 import com.lifetracker.app.data.CompareSettings
@@ -92,6 +93,21 @@ class AiDraft(context: Context) {
     /** The quick model to use: what is typed, or the usual one when the box is empty. */
     fun quickModel(): String = model.trim().ifEmpty { FoodAiSettings.defaultModel(provider) }
     fun strongModel(): String = strong.trim().ifEmpty { FoodAiSettings.defaultStrong(provider) }
+
+    /** Every model named on the form, to test: the quick ones then the think-harder ones, each once (at most [limit], so a long list does not eat the free allowance). */
+    fun modelsToTest(limit: Int = 6): List<Pair<String, String>> {
+        val quick = FoodAiSettings.modelList(quickModel()).map { "Quick" to it }
+        val strongOnes = FoodAiSettings.modelList(strongModel()).map { "Think harder" to it }
+        return (quick + strongOnes).distinctBy { it.second.lowercase() }.take(limit)
+    }
+
+    /** Puts a model picked from the list into [current]'s quick or think-harder field: it replaces the usual one, and is added after the ones already typed. */
+    fun pick(which: Int, id: String) {
+        val typed = if (which == 0) model else strong
+        val usual = if (which == 0) FoodAiSettings.defaultModel(provider) else FoodAiSettings.defaultStrong(provider)
+        val next = if (typed.isBlank() || typed.trim() == usual) id else FoodAiSettings.addModel(typed, id)
+        if (which == 0) model = next else strong = next
+    }
 
     /** Keeps every provider's keys and models, and makes the one on screen the one in use. */
     fun save(context: Context) {
@@ -172,10 +188,10 @@ fun AiForm(draft: AiDraft) {
                 fontSize = 12.sp, color = p.ink2,
             )
         }
-        PaperField(draft.model, { draft.model = it; checkText = "" }, "Model (quick)", singleLine = true, placeholder = FoodAiSettings.defaultModel(provider).ifEmpty { "the model's name" })
-        if (provider == AiProvider.OPENROUTER) PaperButton("Choose the quick model from the list", { picking = 0 }, style = PaperButtonStyle.Ghost, small = true)
-        PaperField(draft.strong, { draft.strong = it; checkText = "" }, "Model (think harder)", singleLine = true, placeholder = FoodAiSettings.defaultStrong(provider).ifEmpty { "the model's name" })
-        if (provider == AiProvider.OPENROUTER) PaperButton("Choose the think-harder model from the list", { picking = 1 }, style = PaperButtonStyle.Ghost, small = true)
+        PaperField(draft.model, { draft.model = it; checkText = "" }, "Models (quick), in the order to try", placeholder = FoodAiSettings.defaultModel(provider).ifEmpty { "the model's name" })
+        PaperButton("Choose a quick model from the list", { picking = 0 }, style = PaperButtonStyle.Ghost, small = true)
+        PaperField(draft.strong, { draft.strong = it; checkText = "" }, "Models (think harder), in the order to try", placeholder = FoodAiSettings.defaultStrong(provider).ifEmpty { "the model's name" })
+        PaperButton("Choose a think-harder model from the list", { picking = 1 }, style = PaperButtonStyle.Ghost, small = true)
         PaperButton(
             if (checking) "Testing…" else if (current.keys.count { it.key.isNotBlank() } > 1) "Test the keys" else "Test the key",
             {
@@ -187,7 +203,7 @@ fun AiForm(draft: AiDraft) {
                     typed.forEachIndexed { i, k ->
                         val result = FoodPhotoAi.checkKey(
                             provider, k.key,
-                            listOf("Quick" to draft.quickModel(), "Think harder" to draft.strongModel()),
+                            draft.modelsToTest(),
                             if (provider.custom) draft.customBase else provider.base,
                         )
                         ok = ok && result.ok
@@ -202,17 +218,85 @@ fun AiForm(draft: AiDraft) {
         )
         if (checkText.isNotEmpty()) Text(checkText, fontSize = 12.5.sp, color = if (checkOk) p.ink2 else p.bad)
         Text(
-            if (provider == AiProvider.GEMINI) "Google changes the free models from time to time. If a model stops working, type a newer name from the AI Studio list."
-            else "\"Quick\" is tried first. \"Think harder\" is for the button of that name, and it is also the second try when the first model is busy. The test sends one short question, not a photo.",
+            "Each box can hold several model names, separated by commas. They are tried in order, and when one is busy or its free allowance is used up the next one answers, so more names means fewer stops. " +
+                "\"Quick\" is tried first for everyday logging; \"Think harder\" first for the button of that name and for long questions. \"Choose from the list\" asks the provider which models your key can use. " +
+                "The test sends one short question to each model (at most six), not a photo.",
             fontSize = 12.sp, color = p.ink2,
         )
         Text("The keys stay on this phone and are not put in backups. If every key of this provider is used up, the other providers you added a key for are tried.", fontSize = 12.sp, color = p.ink2)
     }
     picking?.let { which ->
-        OpenRouterModelsDialog(
-            onPick = { id -> if (which == 0) draft.model = id else draft.strong = id; checkText = ""; picking = null },
-            onDismiss = { picking = null },
-        )
+        if (provider == AiProvider.OPENROUTER) {
+            OpenRouterModelsDialog(
+                onPick = { id -> draft.pick(which, id); checkText = ""; picking = null },
+                onDismiss = { picking = null },
+            )
+        } else {
+            ModelListDialog(
+                provider = provider,
+                base = if (provider.custom) draft.customBase else provider.base,
+                key = draft.keyFor(provider),
+                onPick = { id -> draft.pick(which, id); checkText = "" },
+                onDismiss = { picking = null },
+            )
+        }
+    }
+}
+
+/** The models a provider offers this key, read from the provider, searchable. Tap one to add it; the pop-up stays open so several can be added. */
+@Composable
+fun ModelListDialog(provider: AiProvider, base: String, key: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    val p = LocalPaper.current
+    var models by remember { mutableStateOf<List<AiModels.Entry>?>(null) }
+    var error by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
+    var chatOnly by remember { mutableStateOf(true) }
+    var attempt by remember { mutableStateOf(0) }
+    var added by remember { mutableStateOf(listOf<String>()) }
+    LaunchedEffect(attempt) {
+        models = null
+        error = ""
+        try {
+            models = AiModels.fetch(provider, base, key)
+        } catch (e: PhotoAiException) {
+            error = e.message.orEmpty()
+        } catch (e: Exception) {
+            error = "Could not load the list. Try again."
+        }
+    }
+    PaperDialog(title = provider.company + " models", onDismiss = onDismiss, dismissText = "Done") {
+        PaperField(query, { query = it }, "Search", singleLine = true, placeholder = "e.g. flash, llama, mini")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PaperPill("Chat models only", chatOnly, { chatOnly = !chatOnly })
+        }
+        val all = models
+        when {
+            error.isNotEmpty() -> {
+                Text(error, fontSize = 13.sp, color = p.bad)
+                PaperButton("Try again", { attempt++ }, style = PaperButtonStyle.Ghost, small = true)
+            }
+            all == null -> Text("Asking " + provider.company + " for the list…", fontSize = 13.sp, color = p.ink2)
+            else -> {
+                val shown = remember(all, query, chatOnly) { AiModels.filter(all, query, chatOnly) }
+                Text(
+                    shown.size.toString() + " models" + (if (shown.size > 100) ", the first 100 shown. Search to narrow it." else "") +
+                        ". The list does not say which ones can read photos; if a photo fails, try another.",
+                    fontSize = 12.sp, color = p.ink2,
+                )
+                LazyColumn(modifier = Modifier.fillMaxWidth().height(320.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(shown.take(100), key = { it.id }) { m ->
+                        val on = m.id in added
+                        Column(
+                            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { if (!on) { added = added + m.id; onPick(m.id) } }.padding(vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(m.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = p.ink, maxLines = 1)
+                            Text(m.id + if (on) " · added" else "", fontSize = 12.sp, color = p.ink2)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

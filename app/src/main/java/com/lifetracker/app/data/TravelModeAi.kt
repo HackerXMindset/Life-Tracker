@@ -21,7 +21,7 @@ object TravelAiSettings {
     fun provider(context: Context): AiProvider = AiProvider.of(prefs(context).getString("provider", null))
     fun key(context: Context): String = if (separate(context)) prefs(context).getString("key", "").orEmpty().trim()
     else FoodAiSettings.keys(context, FoodAiSettings.provider(context), KeyUse.ASSISTANT).firstOrNull()?.key.orEmpty()
-    fun model(context: Context): String = if (separate(context)) prefs(context).getString("model", "").orEmpty().trim().ifEmpty { FoodAiSettings.defaultModel(provider(context)) } else FoodAiSettings.model(context)
+    fun model(context: Context): String = FoodAiSettings.modelList(if (separate(context)) prefs(context).getString("model", "").orEmpty().trim().ifEmpty { FoodAiSettings.defaultModel(provider(context)) } else FoodAiSettings.model(context)).firstOrNull().orEmpty()
     fun save(context: Context, enabled: Boolean, separate: Boolean, provider: AiProvider, key: String, model: String) {
         prefs(context).edit {
             putBoolean("enabled", enabled); putBoolean("separate", separate)

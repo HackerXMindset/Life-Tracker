@@ -36,7 +36,7 @@ fun TravelModeAiSettingsCard() {
     var separate by remember { mutableStateOf(TravelAiSettings.separate(context)) }
     var provider by remember { mutableStateOf(TravelAiSettings.provider(context)) }
     var key by remember { mutableStateOf(if (separate) TravelAiSettings.key(context) else "") }
-    var model by remember { mutableStateOf(if (separate) TravelAiSettings.model(context) else FoodAiSettings.defaultModel(provider)) }
+    var model by remember { mutableStateOf(if (separate) TravelAiSettings.model(context) else FoodAiSettings.modelList(FoodAiSettings.defaultModel(provider)).firstOrNull().orEmpty()) }
     var saved by remember { mutableStateOf(false) }
     PaperCard(modifier = Modifier.fillMaxWidth(), padding = 14.dp, shadow = false) {
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -50,7 +50,7 @@ fun TravelModeAiSettingsCard() {
                     AiProvider.entries.forEach { who -> PaperPill(who.label, who == provider, { provider = who; saved = false }) }
                 }
                 PaperField(key, { key = it; saved = false }, "Travel AI API key", singleLine = true)
-                PaperField(model, { model = it; saved = false }, "Travel AI model", singleLine = true, placeholder = FoodAiSettings.defaultModel(provider))
+                PaperField(model, { model = it; saved = false }, "Travel AI model", singleLine = true, placeholder = FoodAiSettings.modelList(FoodAiSettings.defaultModel(provider)).firstOrNull().orEmpty())
             } else {
                 Text("Uses the currently selected Food/Kairos provider, API key and quick model.", fontSize = 12.sp, color = paper.ink2)
             }

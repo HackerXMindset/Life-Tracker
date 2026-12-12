@@ -4,6 +4,12 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Several models per box, and a live model list for every provider
+
+- Settings → AI: each model box (quick, think harder) can hold several names separated by commas. They are tried in order, and when one is busy or its free allowance is used up the next answers, so spreading over many models means far fewer "try again later" stops. Gemini now starts with two quick and two think-harder models.
+- "Choose from the list" now works for every provider (Google, OpenAI, Anthropic, Groq, DeepSeek, NVIDIA, Mistral, your own address): Kairos asks the provider which models your key can use and you tap to add them. Embedding, speech and image models are hidden unless you turn the filter off.
+- "Test the keys" now tests every model you named (at most six per key).
+
 ## 🔑 AI: more providers, several keys per provider, automatic switching
 
 - **New providers** next to Google Gemini and OpenRouter: **OpenAI, Anthropic Claude, Groq, DeepSeek, NVIDIA, Mistral**, and **Other (OpenAI style)** where you type any web address (Together, xAI, Cerebras, Fireworks, your own server). Anthropic uses its own format; OpenAI's newer models get the token field they require. DeepSeek reads words only, so a photo goes to another provider that has a key.

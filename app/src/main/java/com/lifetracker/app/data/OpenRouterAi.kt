@@ -30,7 +30,7 @@ enum class AiProvider(
     val strong: String = "",
     val keyUrl: String = "",
 ) {
-    GEMINI("gemini", "Google Gemini", "Google", AiStyle.GEMINI, "https://generativelanguage.googleapis.com/v1beta", true, "gemini-3.5-flash-lite", "gemini-3.8-flash", "aistudio.google.com/apikey"),
+    GEMINI("gemini", "Google Gemini", "Google", AiStyle.GEMINI, "https://generativelanguage.googleapis.com/v1beta", true, "gemini-3.5-flash-lite, gemini-3.1-flash-lite", "gemini-3.8-flash, gemini-3.6-flash", "aistudio.google.com/apikey"),
     OPENROUTER("openrouter", "OpenRouter", "OpenRouter", AiStyle.OPENAI, "https://openrouter.ai/api/v1", true, "google/gemini-2.5-flash", "anthropic/claude-sonnet-4.5", "openrouter.ai/keys"),
     OPENAI("openai", "OpenAI", "OpenAI", AiStyle.OPENAI, "https://api.openai.com/v1", true, "gpt-4.1-mini", "gpt-4.1", "platform.openai.com/api-keys"),
     ANTHROPIC("anthropic", "Anthropic Claude", "Anthropic", AiStyle.ANTHROPIC, "https://api.anthropic.com/v1", true, "claude-haiku-4-5-20251001", "claude-sonnet-5-5", "console.anthropic.com/settings/keys"),
