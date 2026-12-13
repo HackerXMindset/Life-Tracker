@@ -4,6 +4,11 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Phone rows show every use, in order, to the second
+
+- Tap a Phone row on the Timeline and it lists every single use in the order it happened: "6:31:12–6:34:40 pm · YouTube · 3 min 28 s". No more totals with "opened 14 times". The full list (not cut at 120 lines) is on the edit page, under "Every time, in order"; the hidden "hold an app" step is gone.
+- Times are the ones the phone recorded. Uses under 3 seconds are not kept, and two uses of one app within 2 seconds of each other are one use.
+
 ## Memory matches by meaning, and tidies itself
 
 - With a Google (Gemini) or OpenAI key, facts are also matched by meaning: "what should I have for breakfast?" now finds "usually eats oats in the morning". It falls back to matching by words when there is no key, no network or the free allowance is used up. Facts that say nearly the same are shown once.

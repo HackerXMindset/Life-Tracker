@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifetracker.app.R
+import com.lifetracker.app.data.PhoneSessionLines
 import com.lifetracker.app.data.ActivityTypeEntity
 import com.lifetracker.app.data.CallEntity
 import com.lifetracker.app.data.ChargeOverlap
@@ -595,14 +596,7 @@ private fun describe(item: DayLayout.Item, a: DayActions): Look {
             Look(
                 color = type?.displayColor() ?: quiet, title = if (b.apps.size > 1) "Phone" else b.label,
                 summary = if (b.apps.size > 1) appSummary(b.apps) else null,
-                lines = if (b.apps.size > 1) {
-                    b.apps.map { u ->
-                        u.label + " · " + formatDuration(((u.activeMs + 30_000L) / 60_000L).toInt().coerceAtLeast(1)) +
-                            if (u.opens > 1) " · opened ${u.opens} times" else ""
-                    }
-                } else {
-                    listOfNotNull(if (b.opens > 1) "opened ${b.opens} times" else null)
-                },
+                lines = PhoneSessionLines.lines(b, ZoneId.systemDefault(), withNames = b.apps.size > 1),
                 icon = (if (b.apps.size <= 1) a.appIcons[b.pkg] else null).orEmpty().ifEmpty { type?.icon.orEmpty() }.ifEmpty { "smartphone" },
                 chip = type?.name ?: "no category yet",
                 hint = type == null,
