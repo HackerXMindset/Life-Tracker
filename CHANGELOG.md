@@ -4,12 +4,7 @@ Every release page shows the sections below that were added since the last relea
 
 
 
-## Live map, trips map and path maps on Google satellite
 
-- With Settings → Maps → "Google satellite map" on, these maps use Google's satellite view with place names too: the Live map, the Trips map, and the path and place maps (a trip, a place, a popup).
-- Live: your position is the blue dot from our own readings (no second GPS request), the map follows you until you move it, and the follow button follows again. Today's path, your places and offline map areas are drawn on top.
-- Trips: each trip in its own colour, the picked one thick with a start and end dot; tap near a path to pick it, tap empty map to clear.
-- Path and place maps: the path is coloured by speed, tap a reading to pick it, noted readings and the place's shape are shown. Off, nothing changes.
 
 ## Stops open the in-app map, and Google satellite for drawing areas
 
