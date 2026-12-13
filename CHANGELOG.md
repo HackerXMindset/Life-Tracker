@@ -4,6 +4,12 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Memory matches by meaning, and tidies itself
+
+- With a Google (Gemini) or OpenAI key, facts are also matched by meaning: "what should I have for breakfast?" now finds "usually eats oats in the morning". It falls back to matching by words when there is no key, no network or the free allowance is used up. Facts that say nearly the same are shown once.
+- Once a day, when the assistant is next used, it drops repeated facts and (with 15 or more facts) asks a model to merge repeats and settle contradictions, keeping the newer fact. Facts you typed or pinned are never touched.
+- Memory screen: a "Match by meaning" switch. Only the text of a fact or of your message is sent to the embedding service. The numbers made from the facts stay on the phone and are not part of backups (they are made again when needed).
+
 ## The assistant remembers what you tell it
 
 - After a message, a quick model checks whether something lasting was said (who someone is, a goal, a routine, a usual meal, a correction) and keeps it as a short fact. Facts that fit a new message are sent with it, so the assistant knows what you told it weeks ago without being reminded; pinned facts always go in.

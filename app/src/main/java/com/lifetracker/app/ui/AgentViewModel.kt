@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.lifetracker.app.data.AgentAction
 import com.lifetracker.app.data.AgentAutopilot
 import com.lifetracker.app.data.AgentMemory
+import com.lifetracker.app.data.AgentMemoryIndex
 import com.lifetracker.app.data.AgentTurn
 import com.lifetracker.app.data.AgentHistory
 import com.lifetracker.app.data.AgentLookup
@@ -138,6 +139,15 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
 
     /** One turn: asks the AI (with lookups, checks and cards) and adds its answer. [continuation]: not a message of the user but the next step of a job. */
     private fun launchTurn(chatId: String, said: String, shown: String, photo: Uri?, continuation: Boolean) {
+        if (!continuation) viewModelScope.launch {
+            try {
+                AgentMemoryIndex.tidyIfDue(context, System.currentTimeMillis())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.e("Agent", "Could not tidy the memory: " + e.javaClass.simpleName + " " + e.message)
+            }
+        }
         working.value = true
         viewModelScope.launch {
             var made: ChatMessage? = null
@@ -157,7 +167,7 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                 // Always the same: what the app holds now, the chat (older part as a summary), and what this turn adds.
                 // What it remembers from earlier chats that fits this message (and the pinned facts), read once for the whole turn.
                 val memoryBlock = if (said.isEmpty()) "" else {
-                    val chosen = AgentMemory.relevant(AgentMemory.load(context), said, System.currentTimeMillis())
+                    val chosen = AgentMemoryIndex.recall(context, said, System.currentTimeMillis())
                     if (chosen.isNotEmpty()) AgentMemory.update(context) { AgentMemory.markUsed(it, chosen.map { f -> f.id }.toSet(), System.currentTimeMillis()) }
                     AgentMemory.block(chosen)
                 }
@@ -287,7 +297,10 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val similar = AgentMemory.relevant(AgentMemory.load(context), said, System.currentTimeMillis(), 8)
                 val ops = AgentMemory.parseOps(FoodPhotoAi.ask(context, AgentMemory.extractPrompt(said, reply, similar), null, false))
-                if (ops.isNotEmpty()) AgentMemory.update(context) { AgentMemory.merge(it, ops, System.currentTimeMillis()) { newId().take(6) } }
+                if (ops.isNotEmpty()) {
+                    AgentMemory.update(context) { AgentMemory.merge(it, ops, System.currentTimeMillis()) { newId().take(6) } }
+                    AgentMemoryIndex.sync(context)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

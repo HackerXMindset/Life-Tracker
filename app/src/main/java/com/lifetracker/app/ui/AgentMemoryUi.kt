@@ -24,6 +24,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifetracker.app.R
+import com.lifetracker.app.data.AgentEmbed
 import com.lifetracker.app.data.AgentMemory
 import com.lifetracker.app.data.MemoryFact
 import com.lifetracker.app.ui.theme.LocalPaper
@@ -42,6 +43,7 @@ fun AgentMemoryDialog(onDismiss: () -> Unit) {
     val p = LocalPaper.current
     var facts by remember { mutableStateOf(AgentMemory.load(context)) }
     var auto by remember { mutableStateOf(AgentMemory.auto(context)) }
+    var meaning by remember { mutableStateOf(AgentMemory.meaning(context)) }
     var note by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
 
@@ -61,6 +63,17 @@ fun AgentMemoryDialog(onDismiss: () -> Unit) {
             auto, { auto = !auto; AgentMemory.setAuto(context, auto) },
         )
         if (auto) Text("After a message, a quick model checks whether something lasting was said. That is one more AI request for most messages.", fontSize = 12.sp, color = p.ink2)
+        PaperPill(
+            if (meaning) "Match by meaning: on" else "Match by meaning: off",
+            meaning, { meaning = !meaning; AgentMemory.setMeaning(context, meaning) },
+        )
+        if (meaning) {
+            Text(
+                if (AgentEmbed.available(context)) "Needs the embedding service of Google or OpenAI: the text of each fact and of your message is sent there to be turned into numbers. Once a day the assistant also tidies repeats and contradictions."
+                else "Add a Google (Gemini) or OpenAI key in Settings → AI to use this; until then facts are matched by words.",
+                fontSize = 12.sp, color = p.ink2,
+            )
+        }
         PaperField(value = query, onValueChange = { query = it }, label = "Search", singleLine = true)
         val shown = remember(facts, query) {
             val wanted = AgentMemory.keywords(query)
