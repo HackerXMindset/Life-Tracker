@@ -723,6 +723,66 @@ object FoodPhotoAi {
         }
     }
 
+    /**
+     * Reads each case of [cases] (from its name only) with each model of [models], one model after the other within a model so a free
+     * allowance of a few requests a minute is not hit all at once, and the models side by side. [onStep] is told after every answer.
+     */
+    suspend fun testModels(
+        context: Context,
+        models: List<CompareModel>,
+        cases: List<ModelTest.Case>,
+        onStep: (done: Int, total: Int) -> Unit = { _, _ -> },
+    ): List<ModelTest.Score> = withContext(Dispatchers.IO) {
+        val fields = FoodFields.defs(context)
+        val lib = FoodLibrary.get(context)
+        val habit = habitFoods(context, lib)
+        val total = models.size * cases.size
+        val done = java.util.concurrent.atomic.AtomicInteger(0)
+        coroutineScope {
+            models.map { entry ->
+                async {
+                    val answers = ArrayList<Pair<Double, Double>?>()
+                    val millis = ArrayList<Long>()
+                    var problem = ""
+                    val key = FoodAiSettings.keys(context, entry.provider, KeyUse.FOOD).firstOrNull()?.key.orEmpty()
+                    for (case in cases) {
+                        if (key.isEmpty()) {
+                            problem = "Add your ${entry.provider.label} key in Settings → AI and press Save first."
+                            answers += null
+                        } else {
+                            val prompt = textPrompt(case.text, "", fields, emptyList(), FoodGrounding.promptBlock(case.text, lib, habit)) + MyPortions.promptLine(context)
+                            val started = System.currentTimeMillis()
+                            var food: PhotoFood? = null
+                            for (attempt in 0..1) {
+                                try {
+                                    food = callOne(
+                                        entry.provider, key, entry.model, null, prompt, fields,
+                                        { t, f -> FoodGrounding.ground(parse(t, f), lib) }, fallbackReady = false, base = FoodAiSettings.baseUrl(context, entry.provider),
+                                    )
+                                    break
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: PhotoAiException) {
+                                    if (problem.isEmpty()) problem = e.message.orEmpty()
+                                    if (!e.busy || attempt == 1) break
+                                    delay(20_000)
+                                } catch (e: Exception) {
+                                    if (problem.isEmpty()) problem = "Something went wrong: " + (e.message ?: e.javaClass.simpleName)
+                                    break
+                                }
+                            }
+                            answers += food?.let { it.kcal to it.protein }
+                            if (food != null) millis += System.currentTimeMillis() - started
+                            delay(1_200)
+                        }
+                        onStep(done.incrementAndGet(), total)
+                    }
+                    ModelTest.score(entry, cases, answers, millis, problem)
+                }
+            }.awaitAll()
+        }
+    }
+
     fun failure(provider: AiProvider, code: Int, body: String, model: String): PhotoAiException = when {
         provider.style == AiStyle.GEMINI -> failure(code, body, model)
         provider == AiProvider.OPENROUTER -> OpenRouterAi.failure(code, body, model)
