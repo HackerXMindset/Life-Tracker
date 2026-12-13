@@ -4,6 +4,12 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Stops open the in-app map, and Google satellite for drawing areas
+
+- Places and trips → a stop to name: "Map" now opens the area drawing on the app's own map (no more jumping to Google Maps), and saving it creates the place with that shape. Tap the stop's box for its details: every visit, and "Open in Google Maps" is there instead.
+- New: Settings → Maps → "Google satellite map" (off by default; shown only when the build has a Google Maps key). On, the draw-the-area tool uses Google's satellite view with place names. Corners are real markers: drag to move, tap the map to add, tap a corner to pick and remove it. The replay, live map and trips follow in the next updates.
+- The Google key is read from a GitHub secret named MAPS_API_KEY at build time. Without it the app builds as before and only the built-in map is offered.
+
 ## Phone rows show every use, in order, to the second
 
 - Tap a Phone row on the Timeline and it lists every single use in the order it happened: "6:31:12–6:34:40 pm · YouTube · 3 min 28 s". No more totals with "opened 14 times". The full list (not cut at 120 lines) is on the edit page, under "Every time, in order"; the hidden "hold an app" step is gone.

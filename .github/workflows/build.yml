@@ -25,6 +25,8 @@ jobs:
           gradle-version: 8.11.1
 
       - name: Build signed release APK (tests run first)
+        env:
+          MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
         run: |
           set -o pipefail
           gradle testReleaseUnitTest assembleRelease -PversionCodeOverride=${{ github.run_number }} --no-daemon 2>&1 | tee build.log

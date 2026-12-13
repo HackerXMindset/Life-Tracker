@@ -72,6 +72,10 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.LifeTracker">
+        <!-- The Google Maps key, filled in by the build from the MAPS_API_KEY secret (empty when there is none). -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${MAPS_API_KEY}" />
         <!-- Lets Google Play fetch the barcode scanner module when the app is installed. -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"

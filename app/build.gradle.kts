@@ -19,6 +19,9 @@ android {
         targetSdk = 35
         versionCode = buildNumber
         versionName = "0.9.$buildNumber"
+        // The Google Maps key comes from the build machine (a GitHub secret named MAPS_API_KEY); without it the app builds and the
+        // Google map option is simply not offered.
+        manifestPlaceholders["MAPS_API_KEY"] = System.getenv("MAPS_API_KEY") ?: ""
     }
 
     signingConfigs {
@@ -94,6 +97,8 @@ dependencies {
 
     // The map (MapLibre, open and free) and the web client it uses, which the app sets up with its own name and 4 requests at a time.
     implementation("org.maplibre.gl:android-sdk:11.13.5")
+    // Google Maps (optional, switched on in Settings -> Maps): the satellite view with place names. Needs the MAPS_API_KEY secret.
+    implementation("com.google.android.gms:play-services-maps:19.0.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     // Screen lock: the phone's own lock prompt, the front camera, and on-device face recognition.
