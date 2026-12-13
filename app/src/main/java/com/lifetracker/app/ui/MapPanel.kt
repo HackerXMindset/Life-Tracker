@@ -170,6 +170,11 @@ fun MapPanel(
 ) {
     val context = LocalContext.current
     val paper = LocalPaper.current
+    // Google's satellite view, when it is switched on (Settings > Maps).
+    if (remember { com.lifetracker.app.data.MapProvider.useGoogle(context) } && Features.isOn(context, AppFeature.MAPS)) {
+        GoogleMapPanel(path, description, modifier, height, times, selected, marked, circle, spots, onPick)
+        return
+    }
     // With Maps switched off (Settings > Features) no map picture is fetched: the path is drawn on plain paper.
     val mapsOn = Features.isOn(context, AppFeature.MAPS)
     var styleUrl by remember { mutableStateOf<String?>(null) }
@@ -364,7 +369,7 @@ private fun fit(map: MapLibreMap, path: List<Pair<Double, Double>>, circle: Path
 
 /** What the colours of the path mean. */
 @Composable
-private fun SpeedLegend() {
+internal fun SpeedLegend() {
     val paper = LocalPaper.current
     ChipFlow(maxLines = 4, spacing = 10.dp) {
         PathSpeeds.bands.forEach { b ->
