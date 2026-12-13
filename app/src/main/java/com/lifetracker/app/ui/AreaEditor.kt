@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifetracker.app.data.AppDatabase
+import com.lifetracker.app.data.MapProvider
 import com.lifetracker.app.data.MapStyleStore
 import com.lifetracker.app.data.PlaceShape
 import com.lifetracker.app.ui.theme.LocalPaper
@@ -58,6 +59,10 @@ fun AreaEditorDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    if (remember { MapProvider.useGoogle(context) }) {
+        GoogleAreaEditorDialog(startCorners, startLat, startLng, onDone, onDismiss)
+        return
+    }
     val paper = LocalPaper.current
     var styleUrl by remember { mutableStateOf<String?>(null) }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }

@@ -469,6 +469,8 @@ internal fun PlaceDialog(
     onArchiveToggle: (() -> Unit)?,
     onDismiss: () -> Unit,
     onDelete: (() -> Unit)? = null,
+    /** Opens the area drawing at once (the "Map" button of a stop that has no name yet). */
+    openMapFirst: Boolean = false,
 ) {
     var name by remember { mutableStateOf(initial?.name ?: suggestions.firstOrNull() ?: "") }
     var kind by remember { mutableStateOf(initial?.kind ?: "other") }
@@ -486,7 +488,7 @@ internal fun PlaceDialog(
     var message by remember { mutableStateOf("") }
     // A drawn area ("" for a plain circle). While it is set the circle size does not apply.
     var polygon by remember { mutableStateOf(initial?.polygon ?: "") }
-    var drawing by remember { mutableStateOf(false) }
+    var drawing by remember { mutableStateOf(openMapFirst) }
     val parsed = PlaceRules.parseCoordinates(coords)
     val context = LocalContext.current
     val start = remember { initial?.let { PauseSettings.of(it) } ?: PauseSettings() }

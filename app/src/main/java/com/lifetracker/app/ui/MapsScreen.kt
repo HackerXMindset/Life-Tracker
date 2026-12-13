@@ -1,5 +1,6 @@
 package com.lifetracker.app.ui
 
+import com.lifetracker.app.data.MapProvider
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -71,6 +72,8 @@ fun MapsScreen(onBack: () -> Unit, vm: MapsViewModel = viewModel()) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { SettingsTop("Maps", "The look of the map on trips and places", onBack) }
+        item { PaperSection("Google satellite map") }
+        item { GoogleMapSwitch() }
         item { PaperSection("Map style") }
         items(MapStyles.builtIn, key = { it.id }) { s ->
             StyleRow(s.name, "Built in · OpenFreeMap", selected == s.id, onUse = { vm.select(s.id) }, onHide = null)
@@ -320,4 +323,34 @@ private fun AddStyleDialog(onAdd: (String, String, String) -> String?, onDismiss
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+
+/** The switch for Google's satellite map: off by default, and only offered when this build has a Google Maps key. */
+@Composable
+private fun GoogleMapSwitch() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val paper = LocalPaper.current
+    val available = remember { MapProvider.googleAvailable(context) }
+    var on by remember { mutableStateOf(MapProvider.useGoogle(context)) }
+    PaperCard(modifier = Modifier.fillMaxWidth(), shadow = false) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (available) {
+                PaperPill(if (on) "Google satellite: on" else "Google satellite: off", on, { on = !on; MapProvider.setGoogle(context, on) })
+                Text(
+                    "Draws maps with Google's satellite view and place names, like the Google Maps app. For now it is used when you draw the area of a place; " +
+                        "the replay, the live map and the trips follow. Off keeps the built-in map. When on, Google gets the usual map requests " +
+                        "(which area you look at) and the key of this app. Takes effect the next time a map opens.",
+                    fontSize = 12.sp,
+                    color = paper.ink2,
+                )
+            } else {
+                Text(
+                    "This build has no Google Maps key, so only the built-in map is available. Add the key as a GitHub secret named MAPS_API_KEY and build again.",
+                    fontSize = 12.sp,
+                    color = paper.ink2,
+                )
+            }
+        }
+    }
 }

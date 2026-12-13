@@ -47,6 +47,35 @@ object PlaceShape {
     }
 
     /** The middle of the area (the average of the corners when the area is too thin to tell). */
+    /**
+     * Where a new corner at [lat], [lng] goes in the ring of [corners]: after the corner whose edge is nearest to it (distances in metres on a
+     * flat patch, which is plenty at the size of a place). With fewer than three corners it goes at the end.
+     */
+    fun insertIndex(corners: List<Pair<Double, Double>>, lat: Double, lng: Double): Int {
+        if (corners.size < 3) return corners.size
+        val kx = Math.cos(Math.toRadians(lat))
+        fun x(p: Pair<Double, Double>) = p.second * kx * M_PER_DEG
+        fun y(p: Pair<Double, Double>) = p.first * M_PER_DEG
+        val px = lng * kx * M_PER_DEG
+        val py = lat * M_PER_DEG
+        var best = 0
+        var bestD = Double.MAX_VALUE
+        for (i in corners.indices) {
+            val a = corners[i]
+            val b = corners[(i + 1) % corners.size]
+            val dx = x(b) - x(a)
+            val dy = y(b) - y(a)
+            val len2 = dx * dx + dy * dy
+            val t = if (len2 == 0.0) 0.0 else (((px - x(a)) * dx + (py - y(a)) * dy) / len2).coerceIn(0.0, 1.0)
+            val d = Math.hypot(x(a) + t * dx - px, y(a) + t * dy - py)
+            if (d < bestD) {
+                bestD = d
+                best = i
+            }
+        }
+        return best + 1
+    }
+
     fun centre(points: List<Pair<Double, Double>>): Pair<Double, Double> {
         if (points.isEmpty()) return 0.0 to 0.0
         val o = points[0]

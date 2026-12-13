@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lifetracker.app.data.MapLinks
 import com.lifetracker.app.data.LocationDays
 import com.lifetracker.app.data.PlaceRules
 import com.lifetracker.app.data.PlaceTrail
@@ -93,6 +94,8 @@ fun LocationScreen(
     val suggestions by places.suggestions.collectAsState()
     val categories by places.categories.collectAsState()
     var naming by remember { mutableStateOf<PlaceRules.Cluster?>(null) }
+    var mapFirst by remember { mutableStateOf(false) }
+    var detail by remember { mutableStateOf<PlaceRules.Cluster?>(null) }
     BackHandler(onBack = onBack)
     LaunchedEffect(clusters) { places.lookUp(clusters) }
 
@@ -118,7 +121,7 @@ fun LocationScreen(
             items(clusters, key = { it.ids.first() }) { cluster ->
                 val names = places.namesFor(cluster, suggestions)
                 val hint = names.firstOrNull()?.name
-                PaperCard(modifier = Modifier.fillMaxWidth()) {
+                PaperCard(modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { detail = cluster }) {
                     Text(
                         "${cluster.visits.size} stop${if (cluster.visits.size == 1) "" else "s"} · " + PlaceRules.durationText(cluster.totalMs),
                         fontSize = 15.sp,
@@ -136,20 +139,8 @@ fun LocationScreen(
                         names.take(3).forEach { n ->
                             PaperButton("Use \"" + n.name + "\"", { places.addPlace(n.name, "other", PlaceRules.DEFAULT_RADIUS, cluster.lat, cluster.lng) }, small = true)
                         }
-                        PaperButton(if (hint != null) "Rename" else "Name it", { naming = cluster }, style = if (hint != null) PaperButtonStyle.Ghost else PaperButtonStyle.Dark, small = true)
-                        PaperButton(
-                            "Map",
-                            {
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(Intent.ACTION_VIEW, Uri.parse("geo:${cluster.lat},${cluster.lng}?q=${cluster.lat},${cluster.lng}(${Uri.encode("Stop")})"))
-                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                    )
-                                }
-                            },
-                            style = PaperButtonStyle.Ghost,
-                            small = true,
-                        )
+                        PaperButton(if (hint != null) "Rename" else "Name it", { mapFirst = false; naming = cluster }, style = if (hint != null) PaperButtonStyle.Ghost else PaperButtonStyle.Dark, small = true)
+                        PaperButton("Map", { mapFirst = true; naming = cluster }, style = PaperButtonStyle.Ghost, small = true)
                         PaperButton("Not a place", { places.ignore(cluster) }, style = PaperButtonStyle.Ghost, small = true)
                     }
                 }
@@ -214,6 +205,52 @@ fun LocationScreen(
             onSave = { name, kind, radius, lat, lng, pause, polygon -> places.addPlace(name, kind, radius, lat, lng, pause, polygon) },
             onArchiveToggle = null,
             onDismiss = { naming = null },
+            openMapFirst = mapFirst,
+        )
+    }
+
+    detail?.let { cluster ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { detail = null },
+            title = { Text("Stop details") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "${cluster.visits.size} stop${if (cluster.visits.size == 1) "" else "s"} · " + PlaceRules.durationText(cluster.totalMs) + "\n" +
+                            PlaceRules.coordinatesText(cluster.lat, cluster.lng),
+                        fontSize = 13.sp, color = paper.ink2,
+                    )
+                    cluster.visits.sortedBy { it.startMs }.take(12).forEach { v ->
+                        Text(formatDateTime(v.startMs) + " · " + PlaceRules.durationText(v.endMs - v.startMs), fontSize = 12.sp, color = paper.ink2)
+                    }
+                    if (cluster.visits.size > 12) Text("… and ${cluster.visits.size - 12} more", fontSize = 12.sp, color = paper.ink2)
+                    PaperButton(
+                        "Open in Google Maps",
+                        {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(MapLinks.googleMaps(cluster.lat, cluster.lng))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(), style = PaperButtonStyle.Ghost, small = true,
+                    )
+                    PaperButton(
+                        "Draw the area on the map",
+                        { detail = null; mapFirst = true; naming = cluster },
+                        modifier = Modifier.fillMaxWidth(), style = PaperButtonStyle.Ghost, small = true,
+                    )
+                    PaperButton(
+                        "Name it",
+                        { detail = null; mapFirst = false; naming = cluster },
+                        modifier = Modifier.fillMaxWidth(), small = true,
+                    )
+                    PaperButton(
+                        "Not a place",
+                        { detail = null; places.ignore(cluster) },
+                        modifier = Modifier.fillMaxWidth(), style = PaperButtonStyle.Ghost, small = true,
+                    )
+                }
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { detail = null }) { Text("Close") } },
         )
     }
 }
