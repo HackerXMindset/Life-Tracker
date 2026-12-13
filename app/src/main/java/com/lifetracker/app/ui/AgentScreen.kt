@@ -83,6 +83,7 @@ fun AgentScreen(vm: AgentViewModel = viewModel()) {
     var askClear by remember { mutableStateOf(false) }
     var showChats by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
+    var showMemory by remember { mutableStateOf(false) }
     var showSee by remember { mutableStateOf(false) }
     var showNudges by remember { mutableStateOf(false) }
     var deleteChatId by remember { mutableStateOf<String?>(null) }
@@ -281,6 +282,7 @@ fun AgentScreen(vm: AgentViewModel = viewModel()) {
                     }
                 }
                 PaperButton("About you", { showChats = false; showAbout = true }, style = PaperButtonStyle.Ghost, small = true)
+                PaperButton("Memory", { showChats = false; showMemory = true }, style = PaperButtonStyle.Ghost, small = true)
                 PaperButton("What it can see", { showChats = false; showSee = true }, style = PaperButtonStyle.Ghost, small = true)
                 PaperButton("Nudges", { showChats = false; showNudges = true }, style = PaperButtonStyle.Ghost, small = true)
             }
@@ -368,6 +370,8 @@ fun AgentScreen(vm: AgentViewModel = viewModel()) {
             }
         }
     }
+
+    if (showMemory) AgentMemoryDialog(onDismiss = { showMemory = false })
 
     if (showAbout) {
         var facts by remember { mutableStateOf(AgentAbout.list(context)) }
