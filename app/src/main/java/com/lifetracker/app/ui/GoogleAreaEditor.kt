@@ -64,10 +64,26 @@ internal fun GoogleAreaEditorDialog(
     LaunchedEffect(map, corners, picked) {
         val m = map ?: return@LaunchedEffect
         val pts = corners.map { LatLng(it.first, it.second) }
-        val poly = polygon ?: m.addPolygon(
-            PolygonOptions().strokeWidth(5f).strokeColor(sun).fillColor((sun and 0x00FFFFFF) or 0x38000000),
-        ).also { polygon = it }
-        poly.points = pts
+        val poly = polygon
+        if (pts.size >= 3) {
+            if (poly == null) {
+                // Google Maps rejects an empty PolygonOptions point list. Create the polygon only
+                // once there are enough corners to form a valid area.
+                polygon = m.addPolygon(
+                    PolygonOptions()
+                        .addAll(pts)
+                        .strokeWidth(5f)
+                        .strokeColor(sun)
+                        .fillColor((sun and 0x00FFFFFF) or 0x38000000),
+                )
+            } else {
+                poly.points = pts
+            }
+        } else {
+            // A polygon cannot exist with fewer than three corners.
+            poly?.remove()
+            polygon = null
+        }
         if (markers.size != pts.size) {
             markers.forEach { it.remove() }
             markers.clear()
