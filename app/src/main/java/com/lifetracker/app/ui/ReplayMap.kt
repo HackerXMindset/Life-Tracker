@@ -60,7 +60,7 @@ internal class ReplayCamera {
     var google: com.google.android.gms.maps.GoogleMap? = null
     fun zoom(by: Double) {
         map?.animateCamera(CameraUpdateFactory.zoomBy(by), 250)
-        google?.animateCamera(com.google.android.gms.maps.CameraUpdateFactory.zoomBy(by.toFloat()), 250)
+        google?.animateCamera(com.google.android.gms.maps.CameraUpdateFactory.zoomBy(by.toFloat()), 250, null)
     }
 }
 
