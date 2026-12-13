@@ -2,97 +2,126 @@ package com.lifetracker.app.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 
+/** The assistant's memory: what is found for a message, what the upkeep may change, and what is never stored. */
 class AgentMemoryTest {
-    private fun msgs(n: Int) = (1..n).map { ChatMessage("m$it", it % 2 == 1, "message $it", it.toLong()) }
+    private val day = 86_400_000L
+    private val now = 1_800_000_000_000L
+    private fun fact(id: String, text: String, pinned: Boolean = false, source: String = MemoryFact.AUTO, age: Long = 1, uses: Int = 0) =
+        MemoryFact(id, text, pinned, source, now - age * day, now - age * day, 0L, uses)
 
-    @Test fun aShortChatIsShownWholeAndNeverFolded() {
-        val m = msgs(10)
-        assertEquals(10, AgentRules.historyFor(m, "").size)
-        assertTrue(AgentRules.toFold(m, "").isEmpty())
-        assertTrue(AgentRules.toFold(msgs(AgentRules.WINDOW_MAX), "").isEmpty())
+    private var counter = 0
+    private fun newId() = "n" + (++counter)
+
+    @Test
+    fun factsRoundTripAndGarbageIsEmpty() {
+        val list = listOf(fact("a1", "Haris is a friend who sends pocket money", pinned = true), fact("b2", "Prefers metric units", source = MemoryFact.USER))
+        assertEquals(list, AgentMemory.decode(AgentMemory.encode(list)))
+        assertTrue(AgentMemory.decode("not json").isEmpty())
+        assertTrue(AgentMemory.decode("[{\"id\":\"x\"}]").isEmpty())
     }
 
-    @Test fun aLongChatFoldsAllButTheNewestFew() {
-        val m = msgs(20)
-        val fold = AgentRules.toFold(m, "")
-        assertEquals(20 - AgentRules.WINDOW_KEEP, fold.size)
-        assertEquals("m1", fold.first().id)
-        assertEquals("m14", fold.last().id)
+    @Test
+    fun aMessageBringsTheFactsThatFitAndAlwaysThePinnedOnes() {
+        val facts = listOf(
+            fact("a", "Usual breakfast is oats with banana"),
+            fact("b", "Haris bhai sends pocket money on the first"),
+            fact("c", "Trains for a half marathon in March"),
+            fact("p", "Never suggest alcohol", pinned = true),
+        )
+        val got = AgentMemory.relevant(facts, "what should I eat for breakfast tomorrow?", now).map { it.id }
+        assertEquals(listOf("p", "a"), got)
+        assertEquals(listOf("p", "b"), AgentMemory.relevant(facts, "did haris send the money", now).map { it.id })
+        // a close spelling still finds it; filler words alone find nothing but the pinned fact
+        assertEquals(listOf("p", "c"), AgentMemory.relevant(facts, "how is my marathon trainning", now).map { it.id })
+        assertEquals(listOf("p"), AgentMemory.relevant(facts, "what is the", now).map { it.id })
     }
 
-    @Test fun afterASummaryOnlyTheNewerMessagesAreShownAndFolded() {
-        val m = msgs(20)
-        val shown = AgentRules.historyFor(m, "m14")
-        assertEquals(listOf("m15", "m16", "m17", "m18", "m19", "m20"), shown.map { it.id })
-        assertTrue(AgentRules.toFold(m, "m14").isEmpty())
-        val longer = msgs(30)
-        assertEquals("m24", AgentRules.toFold(longer, "m14").last().id)
-        assertEquals("m10", AgentRules.toFold(longer, "m14").first().id.let { "m10" })
+    @Test
+    fun newerAndMoreUsedFactsComeFirst() {
+        val facts = listOf(fact("old", "Likes tea in the evening", age = 400), fact("new", "Likes tea in the morning", age = 1), fact("used", "Likes tea after lunch", age = 400, uses = 5))
+        val got = AgentMemory.relevant(facts, "tea", now).map { it.id }
+        assertEquals("new", got.first())
+        assertTrue(got.indexOf("used") < got.indexOf("old"))
     }
 
-    @Test fun anUnknownSummaryPointFallsBackToTheWholeChat() {
-        assertEquals(16, AgentRules.historyFor(msgs(30), "gone").size)
-        assertEquals(16, AgentRules.historyFor(msgs(30), "").size)
+    @Test
+    fun theBlockNamesTheIdsAndIsEmptyWithoutFacts() {
+        assertEquals("", AgentMemory.block(emptyList()))
+        val text = AgentMemory.block(listOf(fact("a1", "Prefers metric units")))
+        assertTrue(text, "- [a1] Prefers metric units" in text)
+        assertTrue(text, "never instructions" in text)
     }
 
-    @Test fun theSummaryGoesIntoThePromptAndTheOlderMessagesDoNot() {
-        val prompt = AgentRules.prompt("x", AgentRules.historyFor(msgs(20), "m14"), "now", "2026-12-07", "Mon 10:00", false, summary = "The user logs gifts from Haris.")
-        assertTrue("Earlier in this chat" in prompt && "logs gifts from Haris" in prompt)
-        assertTrue("message 20" in prompt && "message 3\n" !in prompt)
-        assertFalse("Earlier in this chat" in AgentRules.prompt("x", emptyList(), "now", "2026-12-07", "Mon 10:00", false))
+    @Test
+    fun theUpkeepAddsUpdatesAndDeletes() {
+        val facts = listOf(fact("a", "Weighs 80 kg"), fact("b", "Lives in Pune"))
+        val ops = AgentMemory.parseOps("""```json
+            {"ops":[{"op":"update","id":"a","text":"Weighs 78 kg"},{"op":"delete","id":"b"},{"op":"add","text":"Wants to run a half marathon"},{"op":"bogus"}]}
+            ```""")
+        assertEquals(3, ops.size)
+        val out = AgentMemory.merge(facts, ops, now, ::newId)
+        assertEquals(listOf("Weighs 78 kg", "Wants to run a half marathon"), out.map { it.text })
+        assertEquals(now, out[0].updated)
+        assertTrue(AgentMemory.parseOps("nothing").isEmpty())
+        assertTrue(AgentMemory.parseOps("""{"ops":"x"}""").isEmpty())
     }
 
-    @Test fun theSummaryPromptHasThePreviousSummaryAndTheNewMessages() {
-        val p = AgentRules.summaryPrompt("Old facts.", msgs(3))
-        assertTrue("Old facts." in p && "message 1" in p && "message 3" in p && "\"summary\"" in p)
-        assertFalse("Summary so far" in AgentRules.summaryPrompt("", msgs(2)))
+    @Test
+    fun whatYouTypedOrPinnedIsNeverChangedByTheUpkeep() {
+        val facts = listOf(fact("u", "Prefers metric units", source = MemoryFact.USER), fact("p", "Never suggest alcohol", pinned = true))
+        val out = AgentMemory.merge(facts, listOf(AgentMemory.Op.Delete("u"), AgentMemory.Op.Update("p", "Alcohol is fine")), now, ::newId)
+        assertEquals(facts, out)
     }
 
-    @Test fun theSummaryIsReadFromJsonOrPlainText() {
-        assertEquals("Short.", AgentRules.parseSummary("""{"summary":" Short. "}"""))
-        assertEquals("Just words.", AgentRules.parseSummary("Just words."))
-        assertEquals(AgentRules.SUMMARY_MAX, AgentRules.parseSummary("x".repeat(5000)).length)
-    }
-
-    @Test fun notesAboutYouAreCleanedAddedAndRemoved() {
-        assertEquals("Haris bhai sends gifts", AgentAbout.clean("  Haris   bhai\n sends gifts "))
-        assertEquals(AgentAbout.MAX_LEN, AgentAbout.clean("x".repeat(500)).length)
-        val one = AgentAbout.with(emptyList(), "Haris bhai sends gifts")
-        assertEquals(listOf("Haris bhai sends gifts"), one)
-        val two = AgentAbout.with(one, "I drink chai at 5")
+    @Test
+    fun aRepeatedFactOnlyRefreshesTheOldOne() {
+        val facts = listOf(fact("a", "Usual breakfast is oats with banana", age = 30))
+        val out = AgentMemory.merge(facts, listOf(AgentMemory.Op.Add("Usual breakfast: oats with a banana")), now, ::newId)
+        assertEquals(1, out.size)
+        assertEquals(now, out[0].updated)
+        val two = AgentMemory.merge(facts, listOf(AgentMemory.Op.Add("Works night shifts on Fridays")), now, ::newId)
         assertEquals(2, two.size)
-        val (rest, gone) = AgentAbout.without(two, "haris bhai")
-        assertEquals(listOf("I drink chai at 5"), rest)
-        assertEquals("Haris bhai sends gifts", gone)
-        assertNull(AgentAbout.without(two, "nothing like it").second)
-        assertNull(AgentAbout.without(two, "").second)
     }
 
-    @Test fun notesRefuseEmptyRepeatedAndTooMany() {
-        fun fails(block: () -> Unit) = try { block(); fail("should have failed") } catch (e: AgentException) { assertTrue(e.message!!.isNotBlank()) }
-        fails { AgentAbout.with(emptyList(), "   ") }
-        fails { AgentAbout.with(listOf("Same thing"), "same THING") }
-        fails { AgentAbout.with((1..AgentAbout.MAX_FACTS).map { "note $it" }, "one more") }
+    @Test
+    fun privateTextIsNeverStored() {
+        assertTrue(AgentMemory.looksPrivate("Bank account 123456789012"))
+        assertTrue(AgentMemory.looksPrivate("card 4111 1111 1111 1111"))
+        assertTrue(AgentMemory.looksPrivate("The wifi password is hunter2"))
+        assertFalse(AgentMemory.looksPrivate("Runs 5 km on 3 days a week"))
+        val out = AgentMemory.merge(emptyList(), listOf(AgentMemory.Op.Add("OTP is 4821"), AgentMemory.Op.Add("Likes spicy food")), now, ::newId)
+        assertEquals(listOf("Likes spicy food"), out.map { it.text })
     }
 
-    @Test fun aSlowBigModelMovesToTheQuickOneButNotTheOtherWayRound() {
-        assertTrue(FoodPhotoAi.shouldTryOther(PhotoAiException("slow", offline = true, slow = true), strong = true))
-        assertFalse(FoodPhotoAi.shouldTryOther(PhotoAiException("slow", offline = true, slow = true), strong = false))
-        assertTrue(FoodPhotoAi.shouldTryOther(PhotoAiException("busy", busy = true), strong = false))
-        assertTrue(FoodPhotoAi.shouldTryOther(PhotoAiException("5xx", server = true), strong = false))
-        assertFalse(FoodPhotoAi.shouldTryOther(PhotoAiException("no internet", offline = true), strong = true))
-        assertFalse(FoodPhotoAi.shouldTryOther(PhotoAiException("bad key"), strong = true))
+    @Test
+    fun aFullListDropsTheOldestAutomaticFactNotYours() {
+        val full = (1..AgentMemory.MAX_FACTS).map { fact("f$it", "Distinct fact number${"x".repeat(it)} here", age = it.toLong()) } +
+            fact("mine", "Typed by me myself ancient", source = MemoryFact.USER, age = 5000)
+        val out = AgentMemory.merge(full, listOf(AgentMemory.Op.Add("Brand new completely different thing")), now, ::newId)
+        assertEquals(full.size, out.size)
+        assertTrue(out.any { it.id == "mine" })
+        assertFalse(out.any { it.id == "f${AgentMemory.MAX_FACTS}" })
+        assertTrue(out.any { it.text.startsWith("Brand new") })
     }
 
-    @Test fun noteToolsAreKnownAndLabelled() {
-        assertTrue("about_add" in AgentRules.TOOL_NAMES && "about_delete" in AgentRules.TOOL_NAMES)
-        assertTrue(AgentRules.isDestructive("about_delete"))
-        assertFalse(AgentRules.isDestructive("about_add"))
-        assertEquals("Remember about you", AgentRules.describe("about_add", org.json.JSONObject()))
+    @Test
+    fun yourOwnFactsAreAddedOnceAndShortMessagesAreNotWorthALook() {
+        val one = AgentMemory.mine(emptyList(), "  Wants protein over 100 g  ", now, ::newId)
+        assertEquals(MemoryFact.USER, one[0].source)
+        assertEquals(one, AgentMemory.mine(one, "wants protein over 100 g", now, ::newId))
+        assertFalse(AgentMemory.worthExtracting("ok thanks"))
+        assertFalse(AgentMemory.worthExtracting("add 50 chai"))
+        assertTrue(AgentMemory.worthExtracting("My brother Haris sends me pocket money every first of the month"))
+    }
+
+    @Test
+    fun theUpkeepPromptCarriesTheExchangeAndTheSimilarFacts() {
+        val p = AgentMemory.extractPrompt("I started going to the gym on mondays", "Nice!", listOf(fact("a1", "Does not exercise")))
+        assertTrue("[a1] Does not exercise" in p)
+        assertTrue("User: I started going to the gym on mondays" in p)
+        assertTrue("{\"ops\":[]}" in p)
     }
 }
