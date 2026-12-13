@@ -4,10 +4,7 @@ Every release page shows the sections below that were added since the last relea
 
 
 
-## Replay on Google's satellite view
 
-- With Settings → Maps → "Google satellite map" on, the day replay draws on Google's satellite view with place names: the faint path so far, the bright last stretch, your places as circles, and the travel picture on the dot.
-- Following, auto zoom, + / - buttons, "show the whole day" and the drag-away-to-stop-following all work as on the built-in map. Off, nothing changes. The replay GIF export still uses the built-in map.
 
 ## Stops open the in-app map, and Google satellite for drawing areas
 

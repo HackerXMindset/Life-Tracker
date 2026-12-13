@@ -79,6 +79,11 @@ fun TripsMap(
     val context = LocalContext.current
     val paper = LocalPaper.current
     val mapsOn = Features.isOn(context, AppFeature.MAPS)
+    // Google's satellite view, when it is switched on (Settings > Maps).
+    if (mapsOn && remember { com.lifetracker.app.data.MapProvider.useGoogle(context) }) {
+        GoogleTripsMap(lines, selectedId, onPick, modifier, height)
+        return
+    }
     var styleUrl by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
     var ready by remember { mutableStateOf<Pair<MapLibreMap, Style>?>(null) }
