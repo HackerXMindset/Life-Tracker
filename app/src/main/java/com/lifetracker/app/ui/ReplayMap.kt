@@ -57,8 +57,10 @@ private fun hexOf(argb: Int) = String.format("#%06X", argb and 0xFFFFFF)
 /** Lets the screen's + and - buttons zoom the map the replay shows. */
 internal class ReplayCamera {
     var map: MapLibreMap? = null
+    var google: com.google.android.gms.maps.GoogleMap? = null
     fun zoom(by: Double) {
         map?.animateCamera(CameraUpdateFactory.zoomBy(by), 250)
+        google?.animateCamera(com.google.android.gms.maps.CameraUpdateFactory.zoomBy(by.toFloat()), 250)
     }
 }
 
@@ -83,6 +85,11 @@ internal fun ReplayMap(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    // Google's satellite view, when it is switched on (Settings > Maps): the same replay, drawn on that map.
+    if (remember { com.lifetracker.app.data.MapProvider.useGoogle(context) }) {
+        GoogleReplayMap(samples, clockMs, places, follow, autoZoom, fitRequest, icon, clockRate, camera, onUserPanned, onUserZoomed, modifier)
+        return
+    }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val paper = LocalPaper.current
     val mapsOn = Features.isOn(context, AppFeature.MAPS)
