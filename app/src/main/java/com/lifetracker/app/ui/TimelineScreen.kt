@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lifetracker.app.R
+import com.lifetracker.app.data.PhoneSessionLines
 import com.lifetracker.app.data.ActivityStats
 import com.lifetracker.app.data.ActivityTypeEntity
 import com.lifetracker.app.data.EntryEntity
@@ -454,12 +455,8 @@ fun TimelineScreen(
                 DayLayout.Kind.PHONE -> (item.ref as UsageDays.Block).let { b ->
                     editTarget = target(
                         TimelineEdits.APP, TimelineEdits.appRef(b.pkg, b.refStartMs), b.label, b.startMs, b.endMs,
-                        details = b.apps.map { u ->
-                            u.label + " · " + formatDuration(((u.activeMs + 30_000L) / 60_000L).toInt().coerceAtLeast(1)) +
-                                (if (u.opens > 1) " · opened ${u.opens} times" else "")
-                        },
-                        detailOpens = b.apps.map { u -> b.appSpans[u.pkg].orEmpty().sortedBy { it.first } },
-                        detailsTitle = if (b.apps.size > 1) "Apps in this period" else "Opened",
+                        details = PhoneSessionLines.lines(b, java.time.ZoneId.systemDefault(), withNames = b.apps.size > 1, limit = Int.MAX_VALUE),
+                        detailsTitle = "Every time, in order",
                         extraLabel = when {
                             b.apps.size < 2 -> "Set this app's category on every day"
                             b.comboId.isEmpty() -> "Always count this combination as..."
