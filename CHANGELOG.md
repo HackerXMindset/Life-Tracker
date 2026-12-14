@@ -6,6 +6,12 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## 3D replay (prototype, Google 3D terrain)
+
+- With Settings → Maps → "Google satellite map" on, the replay screen has a "3D" button under + and −. It shows the day on Google's 3D terrain (mountains stand up) with a tilted camera that follows the dot and turns the way you were going, the path drawn on the ground (faint so far, bright for the last 15 minutes), and speed and distance on top like Strava's Flyover.
+- A finger changes the angle and distance and they stay that way; dragging away from the dot stops following (Follow button returns); + and − stand nearer or further; "show the whole day" stands back above the route.
+- Needs "Maps 3D SDK for Android" enabled in Google Cloud for the same key (it is billed separately from the normal map: 5,000 free a month). If it cannot start the screen says so. Your places and elevation are not shown in 3D yet. Off by default.
+
 ## Stops open the in-app map, and Google satellite for drawing areas
 
 - Places and trips → a stop to name: "Map" now opens the area drawing on the app's own map (no more jumping to Google Maps), and saving it creates the place with that shape. Tap the stop's box for its details: every visit, and "Open in Google Maps" is there instead.

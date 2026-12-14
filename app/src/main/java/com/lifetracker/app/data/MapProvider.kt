@@ -8,6 +8,7 @@ import java.util.Locale
 object MapProvider {
     private const val PREFS = "map_provider"
     private const val GOOGLE = "google"
+    private const val REPLAY_3D = "replay_3d"
     private const val KEY_META = "com.google.android.geo.API_KEY"
 
     /** The Google Maps key the build put into the app, or null when there is none. */
@@ -25,6 +26,13 @@ object MapProvider {
 
     fun setGoogle(context: Context, on: Boolean) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(GOOGLE, on).apply()
+
+    /** True when the replay should open in the 3D view (only ever used when [useGoogle] is true). */
+    fun replay3d(context: Context): Boolean =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(REPLAY_3D, false)
+
+    fun setReplay3d(context: Context, on: Boolean) =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(REPLAY_3D, on).apply()
 }
 
 /** Links that hand a spot to another app. */

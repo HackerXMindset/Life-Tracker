@@ -76,6 +76,10 @@
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${MAPS_API_KEY}" />
+        <!-- The same key for Google's 3D map (the replay's 3D view). -->
+        <meta-data
+            android:name="com.google.android.geo.maps3d.API_KEY"
+            android:value="${MAPS_API_KEY}" />
         <!-- Lets Google Play fetch the barcode scanner module when the app is installed. -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"

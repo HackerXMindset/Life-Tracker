@@ -48,6 +48,8 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+        // Google's 3D map library is built with a newer Kotlin than this app (2.0); its classes still read fine, so skip the version check.
+        freeCompilerArgs += "-Xskip-metadata-version-check"
     }
     buildFeatures {
         compose = true
@@ -99,6 +101,8 @@ dependencies {
     implementation("org.maplibre.gl:android-sdk:11.13.5")
     // Google Maps (optional, switched on in Settings -> Maps): the satellite view with place names. Needs the MAPS_API_KEY secret.
     implementation("com.google.android.gms:play-services-maps:19.0.0")
+    // Google's 3D map (photorealistic terrain), used by the replay's optional 3D view. Same key, but the "Maps 3D SDK for Android" API must be enabled for it.
+    implementation("com.google.android.gms:play-services-maps3d:16.0.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     // Screen lock: the phone's own lock prompt, the front camera, and on-device face recognition.
