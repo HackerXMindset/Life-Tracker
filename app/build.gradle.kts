@@ -48,6 +48,8 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+        // Google's 3D map library is built with a newer Kotlin than this app (2.0); its classes still read fine, so skip the version check.
+        freeCompilerArgs += "-Xskip-metadata-version-check"
     }
     buildFeatures {
         compose = true
