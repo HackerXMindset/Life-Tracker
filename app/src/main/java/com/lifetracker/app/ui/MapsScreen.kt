@@ -74,6 +74,8 @@ fun MapsScreen(onBack: () -> Unit, vm: MapsViewModel = viewModel()) {
         item { SettingsTop("Maps", "The look of the map on trips and places", onBack) }
         item { PaperSection("Google satellite map") }
         item { GoogleMapSwitch() }
+        item { PaperSection("3D replay") }
+        item { Replay3dSwitch() }
         item { PaperSection("Map style") }
         items(MapStyles.builtIn, key = { it.id }) { s ->
             StyleRow(s.name, "Built in · OpenFreeMap", selected == s.id, onUse = { vm.select(s.id) }, onHide = null)
@@ -338,8 +340,8 @@ private fun GoogleMapSwitch() {
             if (available) {
                 PaperPill(if (on) "Google satellite: on" else "Google satellite: off", on, { on = !on; MapProvider.setGoogle(context, on) })
                 Text(
-                    "Draws maps with Google's satellite view and place names, like the Google Maps app. For now it is used when you draw the area of a place; " +
-                        "the replay, the live map and the trips follow. Off keeps the built-in map. When on, Google gets the usual map requests " +
+                    "Draws maps with Google's satellite view and place names, like the Google Maps app. It is used for drawing the area of a place, the replay, " +
+                        "the live map, the trips and the path maps. Off keeps the built-in map. When on, Google gets the usual map requests " +
                         "(which area you look at) and the key of this app. Takes effect the next time a map opens.",
                     fontSize = 12.sp,
                     color = paper.ink2,
@@ -347,6 +349,34 @@ private fun GoogleMapSwitch() {
             } else {
                 Text(
                     "This build has no Google Maps key, so only the built-in map is available. Add the key as a GitHub secret named MAPS_API_KEY and build again.",
+                    fontSize = 12.sp,
+                    color = paper.ink2,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Replay3dSwitch() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val paper = LocalPaper.current
+    val available = remember { MapProvider.googleAvailable(context) }
+    var google by remember { mutableStateOf(MapProvider.replay3dGoogle(context)) }
+    PaperCard(modifier = Modifier.fillMaxWidth(), shadow = false) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                "The \"3D\" button on the replay shows your day over real 3D terrain, like Strava's flyover. By default it uses a free web map " +
+                    "(terrain from AWS, satellite pictures from Esri, place names from Esri) shown inside the app: it needs an internet connection and " +
+                    "no Google account or key. Those servers learn which area you look at, nothing else.",
+                fontSize = 12.sp,
+                color = paper.ink2,
+            )
+            if (available) {
+                PaperPill(if (google) "3D engine: Google 3D" else "3D engine: free web map", google, { google = !google; MapProvider.setReplay3dGoogle(context, google) })
+                Text(
+                    "Google 3D needs \"Maps 3D SDK for Android\" enabled on a Google Cloud project that has a billing account (the free allowance is 5,000 uses a " +
+                        "month, but a card is required) and Google satellite switched on above. Takes effect the next time the replay opens.",
                     fontSize = 12.sp,
                     color = paper.ink2,
                 )

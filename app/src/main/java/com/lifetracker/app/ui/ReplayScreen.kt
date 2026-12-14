@@ -248,7 +248,7 @@ fun ReplayScreen(from: LocalDate, to: LocalDate, title: String, onBack: () -> Un
     val camera = remember { ReplayCamera() }
     val appContext = androidx.compose.ui.platform.LocalContext.current
     val googleOn = remember { com.lifetracker.app.data.MapProvider.useGoogle(appContext) }
-    var threeD by remember { mutableStateOf(googleOn && com.lifetracker.app.data.MapProvider.replay3d(appContext)) }
+    var threeD by remember { mutableStateOf(com.lifetracker.app.data.MapProvider.replay3d(appContext)) }
     val cum = remember(d) { d?.let { ReplayRules.cumulative(it.samples) } ?: DoubleArray(0) }
     // A card shows for a few seconds, then fades.
     LaunchedEffect(recent.lastOrNull()) {
@@ -364,7 +364,7 @@ fun ReplayScreen(from: LocalDate, to: LocalDate, title: String, onBack: () -> Un
             Column(modifier = Modifier.align(Alignment.CenterEnd).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 MiniButton("+", false) { autoZoom = false; camera.zoom(1.0) }
                 MiniButton("\u2212", false) { autoZoom = false; camera.zoom(-1.0) }
-                if (googleOn) MiniButton("3D", threeD) { threeD = !threeD; com.lifetracker.app.data.MapProvider.setReplay3d(appContext, threeD) }
+                MiniButton("3D", threeD) { threeD = !threeD; com.lifetracker.app.data.MapProvider.setReplay3d(appContext, threeD) }
             }
         }
         if (d != null) {
