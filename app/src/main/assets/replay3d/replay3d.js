@@ -81,11 +81,27 @@
     });
 
     var errors = 0;
+    var errBy = {};
+    var lastErr = '';
     map.on('error', function (e) {
       errors++;
-      if (errors <= 3 || errors % 20 === 0) Android.problem(String((e && e.error && e.error.message) || 'map error'));
+      var src = (e && e.sourceId) || '?';
+      errBy[src] = (errBy[src] || 0) + 1;
+      lastErr = String((e && e.error && e.error.message) || 'map error').slice(0, 80);
+      if (errors <= 3 || errors % 20 === 0) Android.problem(lastErr);
     });
     map.on('idle', function () { Android.idle(); });
+    // What the map is doing, once a second, for the app to show (so a blank map can be told apart from a slow one).
+    var tiles = {};
+    map.on('sourcedata', function (e) { if (e.tile && e.sourceId) tiles[e.sourceId] = (tiles[e.sourceId] || 0) + 1; });
+    setInterval(function () {
+      var c = map.getCanvas();
+      var gl = c && (c.getContext('webgl2') || c.getContext('webgl'));
+      var c0 = map.getCenter();
+      var ok = Object.keys(tiles).map(function (k) { return k + ' ' + tiles[k] + (errBy[k] ? '/' + errBy[k] + 'err' : ''); }).join(', ');
+      Android.status('canvas ' + (c ? c.width + 'x' + c.height : '-') + ' z' + map.getZoom().toFixed(1) + ' p' + map.getPitch().toFixed(0) +
+        ' @' + c0.lat.toFixed(3) + ',' + c0.lng.toFixed(3) + ' | tiles: ' + (ok || 'none') + (lastErr ? ' | ' + lastErr : '') + (gl ? '' : ' | no webgl'));
+    }, 1000);
   }
 
   var lastDot = null;

@@ -107,6 +107,7 @@ internal fun WebReplayMap(
     var pageReady by remember { mutableStateOf(false) }
     var loaded by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
+    var status by remember { mutableStateOf("") }
     var speedKmh by remember { mutableStateOf(0.0) }
     var distanceM by remember { mutableStateOf(0.0) }
     val cam = remember { WebCam() }
@@ -147,6 +148,8 @@ internal fun WebReplayMap(
             addJavascriptInterface(
                 object {
                     @JavascriptInterface fun ready() { post { pageReady = true } }
+
+                    @JavascriptInterface fun status(text: String) { post { status = text } }
 
                     @JavascriptInterface fun idle() { post { loaded = true; problem = null } }
 
@@ -212,6 +215,16 @@ internal fun WebReplayMap(
         ) {
             Stat3d("Speed", String.format(Locale.US, "%.1f", speedKmh), "km/h")
             Stat3d("Distance", String.format(Locale.US, "%.2f", distanceM / 1000.0), "km")
+        }
+        // What the map is doing (tiles loaded and failed, size, zoom): small, so a blank map can be told apart from a slow one.
+        if (status.isNotEmpty()) {
+            Text(
+                status,
+                modifier = Modifier.align(Alignment.BottomStart).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 6.dp, vertical = 2.dp),
+                fontSize = 9.sp,
+                lineHeight = 11.sp,
+                color = Color.White,
+            )
         }
         val note = problem
         if (!loaded) {
