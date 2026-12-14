@@ -6,6 +6,10 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## 3D replay: blank-map check
+
+- If the 3D replay's map stays blank (some phones draw nothing with 3D terrain), the page now reads a few pixels back after the dot is on screen, and if only the background was drawn it switches the terrain off and checks again. The small status line at the bottom shows what it found ("px BLANK ... -> terrain off" or "px drawn ...").
+
 ## Free 3D replay (real terrain, no Google needed)
 
 - The replay's "3D" button now works for everyone, with no key and no billing: it shows your day over real 3D terrain (AWS terrain tiles under Esri satellite pictures with place names), in a web map inside the app (MapLibre GL JS, the same recipe the open-source flyover tools use).
