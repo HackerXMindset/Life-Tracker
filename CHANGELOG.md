@@ -6,6 +6,10 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## 3D replay: test page
+
+- A small "test page" button on the 3D replay swaps the map for a plain red page with a 2D drawing and a WebGL drawing, to find out which parts of the web view can be seen on a phone where the map shows black. It will go once the black map is fixed.
+
 ## 3D replay: blank-map check
 
 - If the 3D replay's map stays blank (some phones draw nothing with 3D terrain), the page now reads a few pixels back after the dot is on screen, and if only the background was drawn it switches the terrain off and checks again. The small status line at the bottom shows what it found ("px BLANK ... -> terrain off" or "px drawn ...").

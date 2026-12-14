@@ -9,6 +9,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -108,6 +109,7 @@ internal fun WebReplayMap(
     var loaded by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf("") }
+    var testPage by remember { mutableStateOf(false) }
     var speedKmh by remember { mutableStateOf(0.0) }
     var distanceM by remember { mutableStateOf(0.0) }
     val cam = remember { WebCam() }
@@ -216,6 +218,21 @@ internal fun WebReplayMap(
             Stat3d("Speed", String.format(Locale.US, "%.1f", speedKmh), "km/h")
             Stat3d("Distance", String.format(Locale.US, "%.2f", distanceM / 1000.0), "km")
         }
+        // A test: swap the map for a plain page (red, with a 2D drawing and a WebGL drawing) to tell which parts of a web view can be seen.
+        Text(
+            if (testPage) "[ back to the map ]" else "[ test page ]",
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(bottom = 40.dp, end = 6.dp)
+                .background(Color.Black.copy(alpha = 0.7f))
+                .clickable {
+                    testPage = !testPage
+                    web.loadUrl("https://$WEB_HOST/replay3d/" + if (testPage) "diag.html" else "index.html")
+                }
+                .padding(8.dp),
+            fontSize = 12.sp,
+            color = Color.White,
+        )
         // What the map is doing (tiles loaded and failed, size, zoom): small, so a blank map can be told apart from a slow one.
         if (status.isNotEmpty()) {
             Text(

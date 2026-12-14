@@ -1,0 +1,35 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; padding: 0; background: #b00020; color: #fff; font: 16px sans-serif; }
+  .row { padding: 8px 12px; }
+  canvas { display: block; margin: 6px 12px; border: 2px solid #fff; }
+</style>
+</head>
+<body>
+<div class="row"><b>Test page.</b> If you can read this on a red page, the web view itself is shown.</div>
+<div class="row">1. A white box with a blue square and a moving dot (2D canvas):</div>
+<canvas id="c2d" width="300" height="90" style="background:#fff"></canvas>
+<div class="row">2. A box that flips between green and yellow (WebGL):</div>
+<canvas id="cgl" width="300" height="90"></canvas>
+<div class="row" id="info">starting</div>
+<script>
+  var c2 = document.getElementById('c2d').getContext('2d');
+  var gl = document.getElementById('cgl').getContext('webgl');
+  var n = 0;
+  function tick() {
+    n++;
+    c2.clearRect(0, 0, 300, 90);
+    c2.fillStyle = '#0033cc'; c2.fillRect(10, 10, 60, 60);
+    c2.fillStyle = '#e00'; c2.beginPath(); c2.arc(100 + (n * 3) % 180, 45, 12, 0, 6.3); c2.fill();
+    if (gl) { gl.clearColor(n % 60 < 30 ? 0 : 1, 1, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+    document.getElementById('info').textContent = 'frame ' + n + ' | webgl ' + (gl ? 'yes' : 'NO') + ' | dpr ' + devicePixelRatio + ' | ' + innerWidth + 'x' + innerHeight;
+    requestAnimationFrame(tick);
+  }
+  tick();
+</script>
+</body>
+</html>
