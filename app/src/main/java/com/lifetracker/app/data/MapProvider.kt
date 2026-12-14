@@ -9,6 +9,7 @@ object MapProvider {
     private const val PREFS = "map_provider"
     private const val GOOGLE = "google"
     private const val REPLAY_3D = "replay_3d"
+    private const val REPLAY_3D_GOOGLE = "replay_3d_google"
     private const val KEY_META = "com.google.android.geo.API_KEY"
 
     /** The Google Maps key the build put into the app, or null when there is none. */
@@ -30,6 +31,13 @@ object MapProvider {
     /** True when the replay should open in the 3D view (only ever used when [useGoogle] is true). */
     fun replay3d(context: Context): Boolean =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(REPLAY_3D, false)
+
+    /** True when the 3D replay should use Google's 3D map (needs a billing-enabled Google project) instead of the free web terrain map. */
+    fun replay3dGoogle(context: Context): Boolean =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(REPLAY_3D_GOOGLE, false)
+
+    fun setReplay3dGoogle(context: Context, on: Boolean) =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(REPLAY_3D_GOOGLE, on).apply()
 
     fun setReplay3d(context: Context, on: Boolean) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(REPLAY_3D, on).apply()

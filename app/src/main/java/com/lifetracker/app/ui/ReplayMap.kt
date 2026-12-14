@@ -91,8 +91,14 @@ internal fun ReplayMap(
     val context = LocalContext.current
     // Google's satellite view, when it is switched on (Settings > Maps): the same replay, drawn on that map. With [threeD], Google's 3D terrain.
     val google = remember { com.lifetracker.app.data.MapProvider.useGoogle(context) }
-    if (google && threeD) {
-        Google3dReplayMap(samples, clockMs, places, follow, autoZoom, fitRequest, icon, clockRate, camera, onUserPanned, onUserZoomed, modifier)
+    val google3d = remember { google && com.lifetracker.app.data.MapProvider.replay3dGoogle(context) }
+    if (threeD && Features.isOn(context, AppFeature.MAPS)) {
+        if (google3d) {
+            Google3dReplayMap(samples, clockMs, places, follow, autoZoom, fitRequest, icon, clockRate, camera, onUserPanned, onUserZoomed, modifier)
+        } else {
+            // The free 3D terrain map (a web map in a web view).
+            WebReplayMap(samples, clockMs, follow, autoZoom, fitRequest, icon, clockRate, camera, onUserPanned, onUserZoomed, modifier)
+        }
         return
     }
     if (google) {

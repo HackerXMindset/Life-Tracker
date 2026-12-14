@@ -6,6 +6,13 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Free 3D replay (real terrain, no Google needed)
+
+- The replay's "3D" button now works for everyone, with no key and no billing: it shows your day over real 3D terrain (AWS terrain tiles under Esri satellite pictures with place names), in a web map inside the app (MapLibre GL JS, the same recipe the open-source flyover tools use).
+- A tilted camera follows the dot and turns the way you were going, the path is drawn on the ground (faint so far, bright for the last 15 minutes), and speed and distance are on top. A finger changes the angle, tilt and zoom and they stay; dragging the dot away stops following; + and − zoom; "show the whole day" shows all of it.
+- Needs internet for the map. Settings → Maps → "3D replay" can switch the engine to Google 3D (the earlier prototype), which needs a billing-enabled Google project. Your places and elevation are not drawn in 3D yet.
+- Settings → Maps wording for Google satellite now matches what it covers.
+
 ## 3D replay (prototype, Google 3D terrain)
 
 - With Settings → Maps → "Google satellite map" on, the replay screen has a "3D" button under + and −. It shows the day on Google's 3D terrain (mountains stand up) with a tilted camera that follows the dot and turns the way you were going, the path drawn on the ground (faint so far, bright for the last 15 minutes), and speed and distance on top like Strava's Flyover.

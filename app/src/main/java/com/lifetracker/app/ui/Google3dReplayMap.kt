@@ -70,7 +70,7 @@ private class Cam3d {
     var headingOffset = 0.0
 }
 
-private fun bearingDeg(a: Pair<Double, Double>, b: Pair<Double, Double>): Double {
+internal fun bearingDeg(a: Pair<Double, Double>, b: Pair<Double, Double>): Double {
     val p1 = Math.toRadians(a.first)
     val p2 = Math.toRadians(b.first)
     val dl = Math.toRadians(b.second - a.second)
@@ -79,14 +79,14 @@ private fun bearingDeg(a: Pair<Double, Double>, b: Pair<Double, Double>): Double
     return (Math.toDegrees(atan2(y, x)) + 360.0) % 360.0
 }
 
-private fun metresBetween(a: Pair<Double, Double>, b: Pair<Double, Double>): Double {
+internal fun metresBetween(a: Pair<Double, Double>, b: Pair<Double, Double>): Double {
     val dLat = (b.first - a.first) * 111_320.0
     val dLng = (b.second - a.second) * 111_320.0 * cos(Math.toRadians((a.first + b.first) / 2))
     return hypot(dLat, dLng)
 }
 
 /** [current] turned towards [target] by [k] of the way, the short way round. */
-private fun turnTowards(current: Double, target: Double, k: Double): Double {
+internal fun turnTowards(current: Double, target: Double, k: Double): Double {
     var d = (target - current) % 360.0
     if (d > 180.0) d -= 360.0
     if (d < -180.0) d += 360.0
@@ -394,7 +394,7 @@ private fun applyCamera(map: GoogleMap3D, cam: Cam3d, lat: Double, lng: Double, 
 }
 
 @Composable
-private fun Stat3d(label: String, value: String, unit: String) {
+internal fun Stat3d(label: String, value: String, unit: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, fontSize = 11.sp, color = Color.White.copy(alpha = 0.8f))
         Text(value, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
