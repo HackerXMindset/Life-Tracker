@@ -58,7 +58,10 @@ private fun hexOf(argb: Int) = String.format("#%06X", argb and 0xFFFFFF)
 internal class ReplayCamera {
     var map: MapLibreMap? = null
     var google: com.google.android.gms.maps.GoogleMap? = null
+    /** Set by the 3D view: zooms by changing how far the camera stands from the dot. */
+    var zoom3d: ((Double) -> Unit)? = null
     fun zoom(by: Double) {
+        zoom3d?.invoke(by)
         map?.animateCamera(CameraUpdateFactory.zoomBy(by), 250)
         google?.animateCamera(com.google.android.gms.maps.CameraUpdateFactory.zoomBy(by.toFloat()), 250, null)
     }
@@ -83,10 +86,16 @@ internal fun ReplayMap(
     onUserPanned: () -> Unit,
     onUserZoomed: () -> Unit,
     modifier: Modifier = Modifier,
+    threeD: Boolean = false,
 ) {
     val context = LocalContext.current
-    // Google's satellite view, when it is switched on (Settings > Maps): the same replay, drawn on that map.
-    if (remember { com.lifetracker.app.data.MapProvider.useGoogle(context) }) {
+    // Google's satellite view, when it is switched on (Settings > Maps): the same replay, drawn on that map. With [threeD], Google's 3D terrain.
+    val google = remember { com.lifetracker.app.data.MapProvider.useGoogle(context) }
+    if (google && threeD) {
+        Google3dReplayMap(samples, clockMs, places, follow, autoZoom, fitRequest, icon, clockRate, camera, onUserPanned, onUserZoomed, modifier)
+        return
+    }
+    if (google) {
         GoogleReplayMap(samples, clockMs, places, follow, autoZoom, fitRequest, icon, clockRate, camera, onUserPanned, onUserZoomed, modifier)
         return
     }
