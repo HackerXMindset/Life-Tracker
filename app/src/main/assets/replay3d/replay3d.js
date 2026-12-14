@@ -94,13 +94,44 @@
     // What the map is doing, once a second, for the app to show (so a blank map can be told apart from a slow one).
     var tiles = {};
     map.on('sourcedata', function (e) { if (e.tile && e.sourceId) tiles[e.sourceId] = (tiles[e.sourceId] || 0) + 1; });
+    // A blank-map check: a few seconds after the camera first lands on the dot, read a few pixels back. The background is exactly #101010, so
+    // pixels that are all that colour mean nothing but the background was drawn. Then the terrain is switched off (some phones draw
+    // nothing with it) and the check is run again.
+    var px = '-';
+    var checkAt = 0;
+    var attempts = 0;
+    var wantRead = false;
+    window.armCheck = function () { if (!checkAt) checkAt = Date.now() + 4000; };
+    map.on('render', function () {
+      if (!wantRead) return;
+      wantRead = false;
+      var gl = map.getCanvas().getContext('webgl2') || map.getCanvas().getContext('webgl');
+      if (!gl) { px = 'nogl'; return; }
+      var w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, buf = new Uint8Array(4), blank = true, seen = [];
+      [[0.3, 0.3], [0.7, 0.3], [0.5, 0.5], [0.3, 0.7], [0.7, 0.7]].forEach(function (q) {
+        gl.readPixels(Math.floor(w * q[0]), Math.floor(h * q[1]), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+        seen.push(buf[0] + ',' + buf[1] + ',' + buf[2]);
+        if (Math.abs(buf[0] - 16) > 3 || Math.abs(buf[1] - 16) > 3 || Math.abs(buf[2] - 16) > 3) blank = false;
+      });
+      px = (blank ? 'BLANK ' : 'drawn ') + seen[2];
+      if (blank && attempts === 0 && map.getTerrain()) {
+        map.setTerrain(null);
+        px += ' -> terrain off';
+        attempts = 1;
+        checkAt = Date.now() + 4000;
+      }
+    });
+    setInterval(function () {
+      if (checkAt && Date.now() >= checkAt) { checkAt = 0; wantRead = true; map.triggerRepaint(); }
+    }, 500);
     setInterval(function () {
       var c = map.getCanvas();
       var gl = c && (c.getContext('webgl2') || c.getContext('webgl'));
       var c0 = map.getCenter();
       var ok = Object.keys(tiles).map(function (k) { return k + ' ' + tiles[k] + (errBy[k] ? '/' + errBy[k] + 'err' : ''); }).join(', ');
       Android.status('canvas ' + (c ? c.width + 'x' + c.height : '-') + ' z' + map.getZoom().toFixed(1) + ' p' + map.getPitch().toFixed(0) +
-        ' @' + c0.lat.toFixed(3) + ',' + c0.lng.toFixed(3) + ' | tiles: ' + (ok || 'none') + (lastErr ? ' | ' + lastErr : '') + (gl ? '' : ' | no webgl'));
+        ' @' + c0.lat.toFixed(3) + ',' + c0.lng.toFixed(3) + ' | tiles: ' + (ok || 'none') + (lastErr ? ' | ' + lastErr : '') + (gl ? '' : ' | no webgl') +
+        ' | px ' + px + ' | terrain ' + (map.getTerrain() ? 'on' : 'off'));
     }, 1000);
   }
 
@@ -121,6 +152,7 @@
   window.f = function (lat, lng, bearing, pitch, zoom, jump) {
     if (!map || !marker) return;
     lastDot = [lng, lat];
+    if (window.armCheck) window.armCheck();
     map.getSource('dot').setData({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [lng, lat] } });
     marker.setLngLat([lng, lat]);
     marker.getElement().style.display = '';
