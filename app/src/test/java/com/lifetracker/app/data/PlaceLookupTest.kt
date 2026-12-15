@@ -38,4 +38,42 @@ class PlaceLookupTest {
         assertEquals("28.6100_77.2100", PlaceLookup.key(28.61001, 77.21002))
         assertEquals(PlaceLookup.key(28.61001, 77.21002), PlaceLookup.key(28.61004, 77.20996))
     }
+
+    @Test
+    fun googlePlacesComeNearestFirstWithTheirKind() {
+        val json = """{"places":[
+            {"displayName":{"text":"Sharma Medical","languageCode":"en"},"primaryTypeDisplayName":{"text":"Pharmacy"},"location":{"latitude":28.6105,"longitude":77.2100}},
+            {"displayName":{"text":"Chai Corner"},"primaryTypeDisplayName":{"text":"Cafe"},"location":{"latitude":28.61002,"longitude":77.2100}},
+            {"displayName":{"text":"chai corner"},"location":{"latitude":28.6101,"longitude":77.2100}},
+            {"displayName":{"text":""},"location":{"latitude":28.6100,"longitude":77.2100}}
+        ]}"""
+        val out = GooglePlaces.parse(json, 28.6100, 77.2100)
+        assertEquals(listOf("Chai Corner", "Sharma Medical"), out.map { it.name })
+        assertEquals("Cafe", out[0].kind)
+        assertEquals("Chai Corner (Cafe)", out[0].label())
+    }
+
+    @Test
+    fun googlePlacesGarbageOrNoneGivesNothing() {
+        assertTrue(GooglePlaces.parse("oops", 0.0, 0.0).isEmpty())
+        assertTrue(GooglePlaces.parse("{}", 0.0, 0.0).isEmpty())
+    }
+
+    @Test
+    fun googleRequestAsksForTheClosestWithinTheRadius() {
+        val o = org.json.JSONObject(GooglePlaces.requestBody(28.61, 77.21, "en"))
+        assertEquals("DISTANCE", o.getString("rankPreference"))
+        assertEquals("en", o.getString("languageCode"))
+        val circle = o.getJSONObject("locationRestriction").getJSONObject("circle")
+        assertEquals(GooglePlaces.RADIUS_M, circle.getDouble("radius"), 0.001)
+        assertEquals(28.61, circle.getJSONObject("center").getDouble("latitude"), 0.0001)
+        assertTrue(!org.json.JSONObject(GooglePlaces.requestBody(1.0, 2.0, "")).has("languageCode"))
+    }
+
+    @Test
+    fun googleErrorsAreShortAndSayWhy() {
+        val body = """{"error":{"code":403,"message":"Places API (New) has not been used in project 123 before or it is disabled.\nEnable it by visiting..."}}"""
+        assertEquals("Google said 403: Places API (New) has not been used in project 123 before or it is disabled.", GooglePlaces.errorText(403, body))
+        assertEquals("Google said 500", GooglePlaces.errorText(500, "<html>"))
+    }
 }

@@ -6,6 +6,12 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Place names from Google
+
+- New: Settings → Maps → "Place names from Google" (off by default; shown only when the build has a Google key). On, the names suggested for a stop you have not named come first from Google Places (businesses and landmarks within 100 m, nearest first, with their kind, for example "Cafe"), then from OpenStreetMap, then the street address. This is in the review list, the "Where are you?" notification and the background name lookup.
+- Google gets only the coordinates of that stop and the app's key, once per stop. Turning the switch on or off makes the app look the spots up again. The page shows what the last lookup did, or why it failed (for example "Places API (New)" not enabled for the key).
+- Needs "Places API (New)" enabled on the Google Cloud project (and added to the key's API restrictions if it is limited).
+
 ## Flyover replay: full screen and steadier camera
 
 - With the flyover on, the replay now fills the whole screen (no menu bar), like Huawei's: your name and the clock float on top, and the controls fold into a small bar at the bottom (timeline, Play/Pause, Follow, Whole day; "All controls" opens the rest).

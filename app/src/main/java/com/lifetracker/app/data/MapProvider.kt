@@ -10,6 +10,8 @@ object MapProvider {
     private const val GOOGLE = "google"
     private const val REPLAY_3D = "replay_3d"
     private const val REPLAY_3D_GOOGLE = "replay_3d_google"
+    private const val PLACES = "google_places"
+    private const val PLACES_NOTE = "google_places_note"
     private const val REPLAY_ENGINE = "replay_3d_engine"
     private const val FLYOVER_SATELLITE = "flyover_satellite"
     private const val KEY_META = "com.google.android.geo.API_KEY"
@@ -59,6 +61,20 @@ object MapProvider {
 
     fun setReplay3dEngine(context: Context, engine: String) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(REPLAY_ENGINE, engine).apply()
+
+    /** True when stop names are also looked up in Google Places (own switch, off by default; only with a key built in). */
+    fun googlePlaces(context: Context): Boolean =
+        googleAvailable(context) && context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(PLACES, false)
+
+    fun setGooglePlaces(context: Context, on: Boolean) =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(PLACES, on).apply()
+
+    /** What the last Google Places lookup did (worked, or why not), for the settings page. */
+    fun placesNote(context: Context): String =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(PLACES_NOTE, "").orEmpty()
+
+    fun setPlacesNote(context: Context, note: String) =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(PLACES_NOTE, note).apply()
 
     /** True when the flyover replay shows Google's satellite pictures instead of the dark map. */
     fun flyoverSatellite(context: Context): Boolean =

@@ -1,5 +1,6 @@
 package com.lifetracker.app.data
 
+import android.content.Context
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -8,9 +9,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
- * Suggests names for a spot by asking OpenStreetMap: the named shops, stations, landmarks and other places within 80 m
- * (Overpass), then the street address (Nominatim) when there are few. This is the only thing in the app that uses the
- * internet, and it sends only the coordinates of a stop you have not named, once per spot, when the review list is open.
+ * Suggests names for a spot by asking Google Places (only when switched on) and OpenStreetMap: the named shops, stations, landmarks and other places within 80 m
+ * (Overpass), then the street address (Nominatim) when there are few. Besides the maps, this is the only thing in the
+ * app that uses the internet, and it sends only the coordinates of a stop you have not named, once per spot, when the review list is open.
  */
 object PlaceLookup {
     private const val USER_AGENT = "LifeTracker/1.0 (private personal app; one lookup per unnamed stop)"
@@ -39,15 +40,19 @@ object PlaceLookup {
     fun key(lat: Double, lng: Double): String = String.format(java.util.Locale.ENGLISH, "%.4f_%.4f", lat, lng)
 
     /** The best few names for the spot (exact places first, the street address last), or an empty list with no internet. */
-    suspend fun suggestAll(lat: Double, lng: Double, lang: String): List<PlaceNames.Suggestion> = withContext(Dispatchers.IO) {
-        val nearby = runCatching { overpass(lat, lng) }.getOrNull()?.let { parseOverpass(it, lat, lng, lang) }.orEmpty()
+    suspend fun suggestAll(lat: Double, lng: Double, lang: String, context: Context? = null): List<PlaceNames.Suggestion> = withContext(Dispatchers.IO) {
+        // Google's places first when that is switched on (Settings > Maps), then the OpenStreetMap ones.
+        val google = if (context != null) GooglePlaces.nearby(context, lat, lng, lang) else emptyList()
+        val osm = runCatching { overpass(lat, lng) }.getOrNull()?.let { parseOverpass(it, lat, lng, lang) }.orEmpty()
+        val seen = HashSet<String>()
+        val nearby = (google + osm).filter { seen.add(it.name.lowercase()) }
         val address = if (nearby.size >= 3) null else runCatching { nominatim(lat, lng, lang) }.getOrNull()?.let { parseNominatim(it) }
             ?.let { PlaceNames.Suggestion(it, PlaceNames.Source.ADDRESS, 0.0) }
         PlaceNames.combine(emptyList(), nearby, address)
     }
 
     /** The single best name, or null (kept for callers that want one). */
-    suspend fun suggest(lat: Double, lng: Double, lang: String = ""): String? = suggestAll(lat, lng, lang).firstOrNull()?.name
+    suspend fun suggest(lat: Double, lng: Double, lang: String = "", context: Context? = null): String? = suggestAll(lat, lng, lang, context).firstOrNull()?.name
 
     private fun overpass(lat: Double, lng: Double): String {
         val around = "around:${PlaceNames.NEAR_M},$lat,$lng"

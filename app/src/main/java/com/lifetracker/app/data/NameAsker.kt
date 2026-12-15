@@ -85,7 +85,7 @@ object NameAsker {
         val places = AppDatabase.get(context).placeDao().allPlaces()
         var found = settings.suggestions(key)
         if (found == null) {
-            found = PlaceLookup.suggestAll(v.lat, v.lng, settings.nameLanguage)
+            found = PlaceLookup.suggestAll(v.lat, v.lng, settings.nameLanguage, context)
             if (found.isNotEmpty()) settings.setSuggestions(key, found)
         }
         val names = PlaceNames.combine(PlaceNames.remembered(places, v.lat, v.lng), found, null)

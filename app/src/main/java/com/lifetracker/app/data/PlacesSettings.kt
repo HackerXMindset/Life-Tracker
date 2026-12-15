@@ -244,6 +244,11 @@ class PlacesSettings(context: Context) {
         return suggestion(key)?.let { if (it.isEmpty()) emptyList() else listOf(PlaceNames.Suggestion(it, PlaceNames.Source.NEARBY, 0.0)) }
     }
 
+    /** Forgets every name found so far, so the spots are looked up again (used when the Google switch changes). */
+    fun clearSuggestions() = prefs.edit {
+        prefs.all.keys.filter { it.startsWith("sugs_") || it.startsWith("sug_") }.forEach { remove(it) }
+    }
+
     fun setSuggestions(key: String, list: List<PlaceNames.Suggestion>) = prefs.edit { putString("sugs_$key", PlaceNames.encode(list)) }
 
     /** The language for suggested names: "en" (English where the map has it) or empty for the name as written on the map. */
