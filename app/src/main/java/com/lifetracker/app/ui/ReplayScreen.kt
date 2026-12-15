@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.heightIn
@@ -332,8 +334,8 @@ fun ReplayScreen(from: LocalDate, to: LocalDate, title: String, onBack: () -> Un
         com.lifetracker.app.data.MapProvider.replay3dEngine(appContext) == com.lifetracker.app.data.MapProvider.ENGINE_FLYOVER
     LaunchedEffect(full) { onFullScreen(full) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onFullScreen(false) } }
-    val topInset = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val navInset = androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val topInset = androidx.compose.foundation.layout.WindowInsets.Companion.statusBars.asPaddingValues().calculateTopPadding()
+    val navInset = androidx.compose.foundation.layout.WindowInsets.Companion.navigationBars.asPaddingValues().calculateBottomPadding()
     val density = androidx.compose.ui.platform.LocalDensity.current
     var barPx by remember { mutableIntStateOf(0) }
     val barDp = with(density) { barPx.toDp() }

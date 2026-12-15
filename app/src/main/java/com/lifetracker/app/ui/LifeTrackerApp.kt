@@ -177,7 +177,7 @@ fun LifeTrackerApp() {
 
     // The Money tab brings its own floating bar and handles the system bars itself, so the app's bar steps aside there.
     // The 3D replay fills the whole screen (no menu bar), like Huawei's.
-    var replayFull by remember { mutableStateOf(false) }
+    var replayFull by rememberSaveable { mutableStateOf(false) }
     val moneyShell = tab == Tab.Money && page == null && openTrip == null && openPlace == null && replayRange == null
     Scaffold(
         // The paper behind the whole app shows through; the menu bar floats on it.
