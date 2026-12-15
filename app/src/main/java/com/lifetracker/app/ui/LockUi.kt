@@ -38,6 +38,8 @@ import com.lifetracker.app.data.AppDatabase
 import com.lifetracker.app.data.FaceMath
 import com.lifetracker.app.data.FaceStore
 import com.lifetracker.app.data.FaceVerifier
+import com.lifetracker.app.data.FaceWatch
+import com.lifetracker.app.data.WatchResult
 import com.lifetracker.app.data.FrameCheck
 import com.lifetracker.app.data.LockMode
 import com.lifetracker.app.data.LockRules
@@ -90,7 +92,47 @@ fun LockGate(screen: String, content: @Composable () -> Unit) {
             LockState.leave(screen, LockSettings.stayMinutes(context))
         }
     }
-    if (LockState.isOpen(screen)) content() else LockScreen(screen, mode)
+    if (LockState.isOpen(screen)) {
+        content()
+        FaceWatcher(screen)
+    } else {
+        LockScreen(screen, mode)
+    }
+}
+
+/** Optional (Settings > Lock): while this screen is open, looks through the front camera about once a second and locks if it is not you. No picture is shown or kept. */
+@Composable
+private fun FaceWatcher(screen: String) {
+    val context = LocalContext.current
+    val on = remember { LockSettings.watchFace(context) }
+    if (!on) return
+    val saved = remember { FaceStore.load(context) }
+    if (saved.isEmpty()) return
+    val threshold = remember { LockSettings.strictness(context).threshold }
+    val graceMs = remember { LockSettings.watchGraceSec(context) * 1000L }
+    val blockPhoto = remember { LockSettings.blockPhoto(context) }
+    val camera = rememberCameraAccess()
+    if (!camera.granted) return
+    val watch = remember(screen) { FaceWatch(threshold, graceMs, SystemClock.elapsedRealtime()) }
+    var failed by remember { mutableStateOf(false) }
+    // A camera that sends nothing (covered, blocked) still runs the clock out.
+    LaunchedEffect(watch) {
+        while (true) {
+            delay(500)
+            (watch.expire(SystemClock.elapsedRealtime()) as? WatchResult.Lock)?.let { LockState.lockByWatch(it.reason) }
+        }
+    }
+    FaceScanEffect(
+        active = !failed,
+        checkLive = blockPhoto,
+        onError = { failed = true },
+        everyMs = 1000L,
+        onAnalysis = { a ->
+            val similarity = a.embedding?.let { FaceMath.bestSimilarity(saved, it) } ?: -1f
+            val r = watch.onFrame(FrameCheck(a.faces, a.bigEnough, a.live ?: true, similarity), SystemClock.elapsedRealtime())
+            if (r is WatchResult.Lock) LockState.lockByWatch(r.reason)
+        },
+    )
 }
 
 @Composable
@@ -104,6 +146,10 @@ private fun LockScreen(screen: String, mode: LockMode) {
         Icon(painterResource(R.drawable.ic_p_lock), contentDescription = null, tint = p.ink, modifier = Modifier.size(40.dp))
         Spacer(Modifier.height(12.dp))
         Text("$screen is locked", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = p.ink, textAlign = TextAlign.Center)
+        if (LockState.watchReason.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            Text(LockState.watchReason, fontSize = 13.sp, color = p.ink2, textAlign = TextAlign.Center)
+        }
         Spacer(Modifier.height(16.dp))
         if (mode == LockMode.FACE) FaceLockPanel(screen) else PhoneLockPanel(screen)
     }

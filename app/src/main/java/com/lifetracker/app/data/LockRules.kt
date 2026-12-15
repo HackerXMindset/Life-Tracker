@@ -51,6 +51,12 @@ object LockRules {
     const val OPEN = Long.MAX_VALUE
     const val MAX_FACE_ATTEMPTS = 3
 
+    /** Seconds without a clear match before the face watch locks a screen, with the usual one first. */
+    val WATCH_GRACE_OPTIONS: List<Int> = listOf(3, 2, 5, 10, 30)
+    const val DEFAULT_WATCH_GRACE_SEC = 3
+
+    fun cleanWatchGrace(seconds: Int): Int = if (seconds in WATCH_GRACE_OPTIONS) seconds else DEFAULT_WATCH_GRACE_SEC
+
     /** Minutes a screen stays unlocked after you leave it, with the words for each. 0 locks it as soon as you leave. */
     val STAY_OPTIONS: List<Pair<Int, String>> = listOf(0 to "Every time", 1 to "1 minute", 5 to "5 minutes", 15 to "15 minutes", 30 to "30 minutes", 60 to "1 hour")
     const val DEFAULT_STAY = 5
