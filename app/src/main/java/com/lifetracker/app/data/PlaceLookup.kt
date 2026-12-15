@@ -40,12 +40,14 @@ object PlaceLookup {
     fun key(lat: Double, lng: Double): String = String.format(java.util.Locale.ENGLISH, "%.4f_%.4f", lat, lng)
 
     /** The best few names for the spot (exact places first, the street address last), or an empty list with no internet. */
-    suspend fun suggestAll(lat: Double, lng: Double, lang: String, context: Context? = null): List<PlaceNames.Suggestion> = withContext(Dispatchers.IO) {
+    suspend fun suggestAll(lat: Double, lng: Double, lang: String, context: Context? = null, facts: PlaceNameAi.Facts? = null): List<PlaceNames.Suggestion> = withContext(Dispatchers.IO) {
         // Google's places first when that is switched on (Settings > Maps), then the OpenStreetMap ones.
         val google = if (context != null) GooglePlaces.nearby(context, lat, lng, lang) else emptyList()
         val osm = runCatching { overpass(lat, lng) }.getOrNull()?.let { parseOverpass(it, lat, lng, lang) }.orEmpty()
         val seen = HashSet<String>()
-        val nearby = (google + osm).filter { seen.add(it.name.lowercase()) }
+        val merged = (google + osm).filter { seen.add(it.name.lowercase()) }
+        // With AI on (Places > Names), a model puts the real places in the order you most likely visited them; it cannot add any.
+        val nearby = if (context != null) PlaceNameAi.orderOrKeep(context, merged, facts) else merged
         val address = if (nearby.size >= 3) null else runCatching { nominatim(lat, lng, lang) }.getOrNull()?.let { parseNominatim(it) }
             ?.let { PlaceNames.Suggestion(it, PlaceNames.Source.ADDRESS, 0.0) }
         PlaceNames.combine(emptyList(), nearby, address)

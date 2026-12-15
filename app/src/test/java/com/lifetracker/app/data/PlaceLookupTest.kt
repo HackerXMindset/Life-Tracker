@@ -76,4 +76,41 @@ class PlaceLookupTest {
         assertEquals("Google said 403: Places API (New) has not been used in project 123 before or it is disabled.", GooglePlaces.errorText(403, body))
         assertEquals("Google said 500", GooglePlaces.errorText(500, "<html>"))
     }
+
+    private fun sug(name: String, kind: String = "", d: Double = 10.0) = PlaceNames.Suggestion(name, PlaceNames.Source.NEARBY, d, kind)
+
+    @Test
+    fun aiOrderUsesOnlyNumbersThatExistAndKeepsEveryPlace() {
+        val list = listOf(sug("A"), sug("B"), sug("C"), sug("D"))
+        val out = PlaceNameAi.reorder(list, "Sure! {\"order\":[3, 9, 3, 1, 0, -2]} done")!!
+        assertEquals(listOf("C", "A", "B", "D"), out.map { it.name })
+    }
+
+    @Test
+    fun aiOrderGarbageKeepsThePlainOrder() {
+        val list = listOf(sug("A"), sug("B"))
+        assertNull(PlaceNameAi.reorder(list, "I think A"))
+        assertNull(PlaceNameAi.reorder(list, "{\"order\":[]}"))
+        assertNull(PlaceNameAi.reorder(list, "{\"order\":[7]}"))
+        assertNull(PlaceNameAi.reorder(list, "{\"names\":[\"Z\"]}"))
+    }
+
+    @Test
+    fun aiPromptListsNumberedPlacesAndNoCoordinates() {
+        val facts = PlaceNameAi.Facts(listOf(9, 10), listOf(25, 40), listOf(1, 3))
+        val text = PlaceNameAi.prompt(listOf(sug("Chai Corner", "Cafe", 12.0), sug("City Library", "", 40.0)), facts)
+        assertTrue(text.contains("1. Chai Corner (Cafe), 12 m away"))
+        assertTrue(text.contains("2. City Library, 40 m away"))
+        assertTrue(text.contains("Started at hours (24h, local): 9, 10"))
+        assertTrue(text.contains("Weekdays: Mon, Wed"))
+        assertTrue(text.contains("never invent"))
+    }
+
+    @Test
+    fun aiPromptSendsAtMostTwelvePlaces() {
+        val many = (1..20).map { sug("P$it") }
+        val text = PlaceNameAi.prompt(many, null)
+        assertTrue(text.contains("12. P12"))
+        assertTrue(!text.contains("13. P13"))
+    }
 }
