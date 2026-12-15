@@ -94,6 +94,7 @@ internal fun GoogleReplayMap(
     onUserZoomed: () -> Unit,
     modifier: Modifier = Modifier,
     flyover: Boolean = false,
+    overlayPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(0.dp),
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -116,6 +117,7 @@ internal fun GoogleReplayMap(
     val fly = remember { FlyState() }
     var distanceM by remember { mutableStateOf(0.0) }
     var progress by remember { mutableStateOf(0f) }
+    var speedKmh by remember { mutableStateOf(0.0) }
     val cumulative = remember(samples) { ReplayRules.cumulative(samples) }
     val profile = remember(samples) { speedProfile(samples) }
 
@@ -131,6 +133,8 @@ internal fun GoogleReplayMap(
             GoogleMapView(modifier = Modifier.fillMaxSize()) { map ->
                 map.uiSettings.isMapToolbarEnabled = false
                 map.uiSettings.isCompassEnabled = false
+                // The flyover camera is the dot's: a finger can turn, tilt and zoom it but not drag it away (Follow would switch off by accident).
+                map.uiSettings.isScrollGesturesEnabled = !flyover
                 map.uiSettings.isRotateGesturesEnabled = flyover
                 map.uiSettings.isTiltGesturesEnabled = flyover
                 if (flyover) map.isBuildingsEnabled = true
@@ -153,7 +157,8 @@ internal fun GoogleReplayMap(
                     }
                     if (kotlin.math.abs(map.cameraPosition.zoom - zoomAtStart) > 0.05) zoomedNow()
                     val here = ReplayRules.positionAt(samplesNow, clock)
-                    if (here != null) {
+                    // (The flyover cannot be dragged; turning it moves the middle a little, which the next frame puts back.)
+                    if (here != null && !flyover) {
                         val p = map.projection.toScreenLocation(LatLng(here.first, here.second))
                         val c = map.projection.toScreenLocation(map.cameraPosition.target)
                         val off = kotlin.math.hypot((p.x - c.x).toDouble(), (p.y - c.y).toDouble())
@@ -175,13 +180,16 @@ internal fun GoogleReplayMap(
                 ) { Text(icon, fontSize = 20.sp) }
             }
             if (flyover) {
-                FlyoverOverlay(
-                    distanceM = distanceM,
-                    progress = progress,
-                    profile = profile,
-                    satellite = satellite,
-                    onSatellite = { satellite = !satellite; com.lifetracker.app.data.MapProvider.setFlyoverSatellite(context, satellite) },
-                )
+                Box(modifier = Modifier.fillMaxSize().padding(overlayPadding)) {
+                    FlyoverOverlay(
+                        distanceM = distanceM,
+                        progress = progress,
+                        speedKmh = speedKmh,
+                        profile = profile,
+                        satellite = satellite,
+                        onSatellite = { satellite = !satellite; com.lifetracker.app.data.MapProvider.setFlyoverSatellite(context, satellite) },
+                    )
+                }
             }
         }
     }
@@ -265,6 +273,7 @@ internal fun GoogleReplayMap(
                         bright.paint(ReplayRules.trail(samples, now))
                         distanceM = ReplayRules.distanceAt(samples, cumulative, now)
                         progress = ((now - first).toFloat() / span).coerceIn(0f, 1f)
+                        speedKmh = ReplayRules.groundSpeedMs(samples, now) * 3.6
                         fly.pins.forEach { it.marker.isVisible = it.atM <= distanceM }
                     } else {
                         faint.paint(ReplayRules.trail(samples, now))
@@ -279,8 +288,8 @@ internal fun GoogleReplayMap(
                 if (here != null && following && !touching && flyover) {
                     val target = LatLng(here.first, here.second)
                     if (!fly.padded) {
-                        // The dot sits in the lower part of the picture, so more of the road ahead shows.
-                        map.setPadding(0, with(density) { 220.dp.roundToPx() }, 0, 0)
+                        // The dot sits a little above the middle (about 40% down, like the phone replay) with its path coming up from below.
+                        map.setPadding(0, 0, 0, (context.resources.displayMetrics.heightPixels * 0.20f).toInt())
                         fly.padded = true
                     }
                     // Which way you are heading: from a little behind the dot to a little ahead of it.
@@ -335,7 +344,7 @@ private const val FLYOVER_LINE = 0xFFFF7A1A.toInt()
 
 /** What the flyover keeps between frames: the angle a finger left, the bearing last set, whether the dot-low padding is on, the distance pins. */
 private class FlyState {
-    var tilt = 60f
+    var tilt = 55f
     var bearingOffset = 0f
     var setBearing = 0f
     var padded = false
@@ -400,6 +409,7 @@ private fun speedProfile(samples: List<ReplayRules.Sample>): List<Float> {
 private fun BoxScope.FlyoverOverlay(
     distanceM: Double,
     progress: Float,
+    speedKmh: Double,
     profile: List<Float>,
     satellite: Boolean,
     onSatellite: () -> Unit,
@@ -407,7 +417,7 @@ private fun BoxScope.FlyoverOverlay(
     Text(
         if (satellite) "dark map" else "satellite",
         modifier = Modifier
-            .align(Alignment.TopStart)
+            .align(Alignment.TopEnd)
             .padding(10.dp)
             .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
             .clickable { onSatellite() }
@@ -415,6 +425,18 @@ private fun BoxScope.FlyoverOverlay(
         fontSize = 12.sp,
         color = Color.White,
     )
+    // Speed, in a small glass badge above the graph on the right (like the phone replay's heart-rate and steps badges).
+    Row(
+        modifier = Modifier
+            .align(Alignment.BottomEnd)
+            .padding(end = 14.dp, bottom = 62.dp)
+            .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Text(String.format(java.util.Locale.US, "%.0f", speedKmh), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text(" km/h", fontSize = 11.sp, color = Color.White.copy(alpha = 0.8f), modifier = Modifier.padding(bottom = 2.dp))
+    }
     Column(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(

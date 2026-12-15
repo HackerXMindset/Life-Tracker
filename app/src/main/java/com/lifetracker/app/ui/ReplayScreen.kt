@@ -27,6 +27,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -180,7 +186,7 @@ private fun ReplayStrip(day: ReplayDay, clock: Long, quiet: List<ReplayRules.Qui
  * reaches it. The speed only changes how fast the clock runs.
  */
 @Composable
-fun ReplayScreen(from: LocalDate, to: LocalDate, title: String, onBack: () -> Unit) {
+fun ReplayScreen(from: LocalDate, to: LocalDate, title: String, onBack: () -> Unit, onFullScreen: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val paper = LocalPaper.current
     val zone = remember { ZoneId.systemDefault() }
@@ -324,7 +330,18 @@ fun ReplayScreen(from: LocalDate, to: LocalDate, title: String, onBack: () -> Un
         if (trip != null) modeIcon(trip.mode) else "\uD83D\uDCCD"
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    val full = threeD && googleOn && d != null && Features.isOn(appContext, AppFeature.MAPS) &&
+        com.lifetracker.app.data.MapProvider.replay3dEngine(appContext) == com.lifetracker.app.data.MapProvider.ENGINE_FLYOVER
+    LaunchedEffect(full) { onFullScreen(full) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onFullScreen(false) } }
+    val topInset = androidx.compose.foundation.layout.WindowInsets.Companion.statusBars.asPaddingValues().calculateTopPadding()
+    val navInset = androidx.compose.foundation.layout.WindowInsets.Companion.navigationBars.asPaddingValues().calculateBottomPadding()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    var barPx by remember { mutableIntStateOf(0) }
+    val barDp = with(density) { barPx.toDp() }
+    var controlsOpen by remember { mutableStateOf(false) }
+
+    val headerRow: @Composable () -> Unit = {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -337,7 +354,9 @@ fun ReplayScreen(from: LocalDate, to: LocalDate, title: String, onBack: () -> Un
             )
             Text(ReplayRules.clockText(clock, zone), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = paper.ink)
         }
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+    }
+    val mapArea: @Composable (Modifier) -> Unit = { mod ->
+        Box(modifier = mod.fillMaxWidth()) {
             ReplayMap(
                 samples = d?.samples.orEmpty(),
                 clockMs = clock,
@@ -352,10 +371,11 @@ fun ReplayScreen(from: LocalDate, to: LocalDate, title: String, onBack: () -> Un
                 onUserZoomed = { autoZoom = false },
                 modifier = Modifier.fillMaxSize(),
                 threeD = threeD,
+                overlayPadding = if (full) PaddingValues(top = topInset + 48.dp, bottom = barDp) else PaddingValues(0.dp),
             )
             recent.lastOrNull()?.takeIf { cardAlpha > 0.01f }?.let { e ->
                 Column(
-                    modifier = Modifier.align(Alignment.TopStart).alpha(cardAlpha).padding(8.dp).background(paper.surface.copy(alpha = 0.92f), Wobble.Small).padding(horizontal = 8.dp, vertical = 5.dp),
+                    modifier = Modifier.align(Alignment.TopStart).padding(top = if (full) topInset + 48.dp else 0.dp).alpha(cardAlpha).padding(8.dp).background(paper.surface.copy(alpha = 0.92f), Wobble.Small).padding(horizontal = 8.dp, vertical = 5.dp),
                 ) {
                     Text(ReplayRules.clockText(e.ms, zone) + " \u00b7 " + e.title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = paper.ink, maxLines = 2)
                     if (e.subtitle.isNotEmpty()) Text(e.subtitle, fontSize = 10.sp, color = paper.ink2)
@@ -367,6 +387,8 @@ fun ReplayScreen(from: LocalDate, to: LocalDate, title: String, onBack: () -> Un
                 MiniButton("3D", threeD) { threeD = !threeD; com.lifetracker.app.data.MapProvider.setReplay3d(appContext, threeD) }
             }
         }
+    }
+    val panel: @Composable () -> Unit = {
         if (d != null) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
@@ -411,6 +433,53 @@ fun ReplayScreen(from: LocalDate, to: LocalDate, title: String, onBack: () -> Un
                         onValueChangeFinished = { settings.speed = speed },
                         valueRange = 0f..1f,
                         modifier = Modifier.weight(1f).padding(start = 8.dp),
+                    )
+                }
+            }
+        }
+    }
+    if (!full) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            headerRow()
+            mapArea(Modifier.weight(1f))
+            panel()
+        }
+    } else {
+        // 3D flyover: the map fills the whole screen like Huawei's replay; the name and clock float on top, the controls fold into a bar at the bottom.
+        Box(modifier = Modifier.fillMaxSize()) {
+            mapArea(Modifier.fillMaxSize())
+            Row(
+                modifier = Modifier.align(Alignment.TopStart).fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent))).padding(top = topInset, start = 16.dp, end = 16.dp, bottom = 6.dp).padding(top = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text("\u2039 Back", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.clickable(onClick = onBack).padding(vertical = 4.dp))
+                Text("Replay $title", fontSize = 13.sp, color = Color.White.copy(alpha = 0.8f), modifier = Modifier.weight(1f), maxLines = 1)
+                Text(ReplayRules.clockText(clock, zone), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            }
+            if (d != null) {
+                Column(
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { barPx = it.height }
+                        .background(paper.surface.copy(alpha = 0.94f)).padding(bottom = navInset),
+                ) {
+                    if (controlsOpen) {
+                        Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) { panel() }
+                    } else {
+                        Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            ReplayStrip(d, clock, quiet) { playing = false; jump(it) }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                MiniButton(if (playing) "Pause" else "Play", true) { playing = !playing }
+                                MiniButton("Follow", follow) { follow = !follow }
+                                MiniButton("Whole day", false) { follow = false; fit++ }
+                                Text(ReplayRules.speedLabel(speed), fontSize = 11.sp, color = paper.ink2, modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                    Text(
+                        if (controlsOpen) "\u25be Fewer controls" else "\u25b4 All controls",
+                        fontSize = 12.sp, color = paper.ink2,
+                        modifier = Modifier.fillMaxWidth().clickable { controlsOpen = !controlsOpen }.padding(vertical = 8.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     )
                 }
             }

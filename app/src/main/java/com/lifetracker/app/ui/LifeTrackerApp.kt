@@ -176,12 +176,14 @@ fun LifeTrackerApp() {
     }
 
     // The Money tab brings its own floating bar and handles the system bars itself, so the app's bar steps aside there.
+    // The 3D replay fills the whole screen (no menu bar), like Huawei's.
+    var replayFull by rememberSaveable { mutableStateOf(false) }
     val moneyShell = tab == Tab.Money && page == null && openTrip == null && openPlace == null && replayRange == null
     Scaffold(
         // The paper behind the whole app shows through; the menu bar floats on it.
         containerColor = Color.Transparent,
-        contentWindowInsets = if (moneyShell) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
-        bottomBar = { if (!moneyShell) PaperNavBar(selected = tab, onSelect = { tab = it; page = null; openTrip = null; openPlace = null }) },
+        contentWindowInsets = if (moneyShell || (replayFull && replayRange != null)) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
+        bottomBar = { if (!moneyShell && !(replayFull && replayRange != null)) PaperNavBar(selected = tab, onSelect = { tab = it; page = null; openTrip = null; openPlace = null }) },
     ) { padding ->
         Box(modifier = Modifier.padding(padding).fillMaxSize()) {
             val current = page
@@ -205,6 +207,7 @@ fun LifeTrackerApp() {
                         to = java.time.LocalDate.parse(replay[1]),
                         title = replay[2],
                         onBack = { replayRange = null },
+                        onFullScreen = { replayFull = it },
                     )
                 } else if (place != null) {
                     PlaceScreen(placeId = place, onBack = { openPlace = null })
