@@ -6,6 +6,18 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Place suggestions: without AI or with AI
+
+- Places → Names now has two ways to choose the suggested names for a spot you have not named: "Without AI" (the plain order, nothing sent to an AI, the default) and "With AI".
+- With AI, a model you choose puts the real places found near the spot (from Google Places and OpenStreetMap) in the order you most likely visited them, from the time of day, the weekday and how long you stayed there. It can only pick from those places, so it cannot invent or rename one. Only the names and distances of the nearby places and your visit times are sent: no coordinates, none of your own places.
+- Pick the model yourself: type it, or "Pick from the provider's list" (the provider's own list, searchable). It can use the Food/Kairos key or a separate key and provider. If the AI fails, the plain order is kept and the page says why.
+
+## Place names from Google
+
+- New: Settings → Maps → "Place names from Google" (off by default; shown only when the build has a Google key). On, the names suggested for a stop you have not named come first from Google Places (businesses and landmarks within 100 m, nearest first, with their kind, for example "Cafe"), then from OpenStreetMap, then the street address. This is in the review list, the "Where are you?" notification and the background name lookup.
+- Google gets only the coordinates of that stop and the app's key, once per stop. Turning the switch on or off makes the app look the spots up again. The page shows what the last lookup did, or why it failed (for example "Places API (New)" not enabled for the key).
+- Needs "Places API (New)" enabled on the Google Cloud project (and added to the key's API restrictions if it is limited).
+
 ## Flyover replay: full screen and steadier camera
 
 - With the flyover on, the replay now fills the whole screen (no menu bar), like Huawei's: your name and the clock float on top, and the controls fold into a small bar at the bottom (timeline, Play/Pause, Follow, Whole day; "All controls" opens the rest).

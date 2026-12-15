@@ -711,7 +711,7 @@ private fun NameSettings() {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PaperSection("Names", "for spots you have not named")
         Text(
-            "The app suggests names from OpenStreetMap: shops, stations and landmarks within 80 m, then the street. A spot you named before is suggested first.",
+            "The app suggests names from OpenStreetMap (and Google Places when switched on in Settings > Maps): shops, stations and landmarks within 80 m, then the street. A spot you named before is suggested first.",
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -720,6 +720,7 @@ private fun NameSettings() {
             selected = if (english) 0 else 1,
             onSelect = { english = it == 0; settings.nameLanguage = if (it == 0) "en" else "" },
         )
+        com.lifetracker.app.ui.PlaceAiSettingsBlock()
         SetCard {
             ToggleRow(
                 "Ask me \"Where are you?\"", ask, { ask = it; settings.askWhere = it },

@@ -74,6 +74,8 @@ fun MapsScreen(onBack: () -> Unit, vm: MapsViewModel = viewModel()) {
         item { SettingsTop("Maps", "The look of the map on trips and places", onBack) }
         item { PaperSection("Google satellite map") }
         item { GoogleMapSwitch() }
+        item { PaperSection("Place names from Google") }
+        item { GooglePlacesSwitch() }
         item { PaperSection("3D replay") }
         item { Replay3dSwitch() }
         item { PaperSection("Map style") }
@@ -349,6 +351,46 @@ private fun GoogleMapSwitch() {
             } else {
                 Text(
                     "This build has no Google Maps key, so only the built-in map is available. Add the key as a GitHub secret named MAPS_API_KEY and build again.",
+                    fontSize = 12.sp,
+                    color = paper.ink2,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GooglePlacesSwitch() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val paper = LocalPaper.current
+    val available = remember { MapProvider.googleAvailable(context) }
+    var on by remember { mutableStateOf(MapProvider.googlePlaces(context)) }
+    var note by remember { mutableStateOf(MapProvider.placesNote(context)) }
+    PaperCard(modifier = Modifier.fillMaxWidth(), shadow = false) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (available) {
+                PaperPill(
+                    if (on) "Google place names: on" else "Google place names: off", on,
+                    {
+                        on = !on
+                        MapProvider.setGooglePlaces(context, on)
+                        // Names found before came from the other source; look the spots up again.
+                        com.lifetracker.app.data.PlacesSettings(context).clearSuggestions()
+                        note = ""
+                    },
+                )
+                Text(
+                    "When you have not named a stop, the app suggests names. With this on, the businesses and landmarks Google knows within 100 m come first " +
+                        "(shops, cafes, clinics, stations), then the OpenStreetMap ones, then the street address. Google gets the coordinates of that stop and this " +
+                        "app's key, once per stop, and nothing else. It needs \"Places API (New)\" enabled on the Google Cloud project, and added to the key's " +
+                        "API restrictions if the key is limited. Google gives a free amount each month and bills a lookup after that. Off by default.",
+                    fontSize = 12.sp,
+                    color = paper.ink2,
+                )
+                if (on && note.isNotEmpty()) Text(note, fontSize = 12.sp, color = paper.ink)
+            } else {
+                Text(
+                    "This build has no Google key, so names come from OpenStreetMap only.",
                     fontSize = 12.sp,
                     color = paper.ink2,
                 )

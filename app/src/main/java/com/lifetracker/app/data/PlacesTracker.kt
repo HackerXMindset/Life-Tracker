@@ -561,7 +561,7 @@ object PlacesTracker {
             if (asked >= maxLookups) break
             if (asked > 0) delay(1_200L)
             asked++
-            val found = PlaceLookup.suggestAll(cluster.lat, cluster.lng, settings.nameLanguage)
+            val found = PlaceLookup.suggestAll(cluster.lat, cluster.lng, settings.nameLanguage, context, PlaceNameAi.Facts.of(cluster.visits))
             if (found.isNotEmpty()) settings.setSuggestions(key, found)
         }
         asked

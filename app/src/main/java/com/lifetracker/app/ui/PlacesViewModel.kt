@@ -288,7 +288,7 @@ class PlacesViewModel(private val app: Application) : AndroidViewModel(app) {
                     if (asked >= 5) break
                     if (asked > 0) kotlinx.coroutines.delay(1_200L)
                     asked++
-                    val found = PlaceLookup.suggestAll(cluster.lat, cluster.lng, settings.nameLanguage)
+                    val found = PlaceLookup.suggestAll(cluster.lat, cluster.lng, settings.nameLanguage, app, com.lifetracker.app.data.PlaceNameAi.Facts.of(cluster.visits))
                     if (found.isNotEmpty()) {
                         settings.setSuggestions(key, found)
                         suggestionFlow.value = suggestionFlow.value + (key to found)
