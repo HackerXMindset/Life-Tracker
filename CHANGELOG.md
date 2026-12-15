@@ -6,6 +6,12 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Flyover replay: full screen and steadier camera
+
+- With the flyover on, the replay now fills the whole screen (no menu bar), like Huawei's: your name and the clock float on top, and the controls fold into a small bar at the bottom (timeline, Play/Pause, Follow, Whole day; "All controls" opens the rest).
+- The camera is now laid out like the phone's own replay: the dot sits a little above the middle with its orange path coming up from below, tilted about 55 degrees, turning gently with the way you were going. The camera can no longer be dragged away from the dot by accident (a finger still turns, tilts and zooms it); this is what switched Follow off before.
+- The big distance, the speed graph and a new speed badge sit clear of the bottom bar; the "satellite" / "dark map" button moved to the top right.
+
 ## Replay "3D": flyover on Google's map
 
 - The replay's "3D" button can now show your day like the phone's own replay: Google's map in a dark blue style (or satellite, with a small "satellite" / "dark map" button in the corner), tilted so 3D buildings stand up, with the camera behind the dot turning the way you were going. It uses the same Google map as the rest of the app, so there is no extra Google service, no billing and no web view.

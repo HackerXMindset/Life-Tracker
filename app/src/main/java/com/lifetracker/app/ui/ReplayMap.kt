@@ -87,6 +87,7 @@ internal fun ReplayMap(
     onUserZoomed: () -> Unit,
     modifier: Modifier = Modifier,
     threeD: Boolean = false,
+    overlayPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(0.dp),
 ) {
     val context = LocalContext.current
     // Google's satellite view, when it is switched on (Settings > Maps): the same replay, drawn on that map. With [threeD], Google's 3D terrain.
@@ -98,7 +99,7 @@ internal fun ReplayMap(
         if (google3d) {
             Google3dReplayMap(samples, clockMs, places, follow, autoZoom, fitRequest, icon, clockRate, camera, onUserPanned, onUserZoomed, modifier)
         } else if (flyover) {
-            GoogleReplayMap(samples, clockMs, places, follow, autoZoom, fitRequest, icon, clockRate, camera, onUserPanned, onUserZoomed, modifier, flyover = true)
+            GoogleReplayMap(samples, clockMs, places, follow, autoZoom, fitRequest, icon, clockRate, camera, onUserPanned, onUserZoomed, modifier, flyover = true, overlayPadding = overlayPadding)
         } else {
             // The free 3D terrain map (a web map in a web view).
             WebReplayMap(samples, clockMs, follow, autoZoom, fitRequest, icon, clockRate, camera, onUserPanned, onUserZoomed, modifier)
