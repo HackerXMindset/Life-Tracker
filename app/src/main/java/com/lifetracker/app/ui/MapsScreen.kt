@@ -362,21 +362,26 @@ private fun Replay3dSwitch() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val paper = LocalPaper.current
     val available = remember { MapProvider.googleAvailable(context) }
-    var google by remember { mutableStateOf(MapProvider.replay3dGoogle(context)) }
+    var engine by remember { mutableStateOf(MapProvider.replay3dEngine(context)) }
+    fun choose(e: String) { engine = e; MapProvider.setReplay3dEngine(context, e) }
     PaperCard(modifier = Modifier.fillMaxWidth(), shadow = false) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                "The \"3D\" button on the replay shows your day over real 3D terrain, like Strava's flyover. By default it uses a free web map " +
-                    "(terrain from AWS, satellite pictures from Esri, place names from Esri) shown inside the app: it needs an internet connection and " +
-                    "no Google account or key. Those servers learn which area you look at, nothing else.",
+                "The \"3D\" button on the replay tilts the map and turns it the way you were going, with the path drawn as you go, the distance " +
+                    "counted big and a speed graph along the bottom.",
                 fontSize = 12.sp,
                 color = paper.ink2,
             )
             if (available) {
-                PaperPill(if (google) "3D engine: Google 3D" else "3D engine: free web map", google, { google = !google; MapProvider.setReplay3dGoogle(context, google) })
+                PaperPill("Flyover on Google's map (dark or satellite)", engine == MapProvider.ENGINE_FLYOVER, { choose(MapProvider.ENGINE_FLYOVER) })
+            }
+            PaperPill("Free terrain map (web, no account)", engine == MapProvider.ENGINE_WEB || (!available && engine != MapProvider.ENGINE_WEB), { choose(MapProvider.ENGINE_WEB) })
+            if (available) {
+                PaperPill("Google 3D terrain (needs billing)", engine == MapProvider.ENGINE_GOOGLE_3D, { choose(MapProvider.ENGINE_GOOGLE_3D) })
                 Text(
-                    "Google 3D needs \"Maps 3D SDK for Android\" enabled on a Google Cloud project that has a billing account (the free allowance is 5,000 uses a " +
-                        "month, but a card is required) and Google satellite switched on above. Takes effect the next time the replay opens.",
+                    "The flyover uses the same Google map as the rest of the app, so it needs \"Google satellite map\" switched on above and nothing else. " +
+                        "Google 3D terrain needs \"Maps 3D SDK for Android\" enabled on a Google Cloud project with a billing account. The free terrain map " +
+                        "uses AWS terrain and Esri pictures; those servers learn which area you look at, nothing else. Takes effect the next time the replay opens.",
                     fontSize = 12.sp,
                     color = paper.ink2,
                 )

@@ -6,6 +6,13 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Replay "3D": flyover on Google's map
+
+- The replay's "3D" button can now show your day like the phone's own replay: Google's map in a dark blue style (or satellite, with a small "satellite" / "dark map" button in the corner), tilted so 3D buildings stand up, with the camera behind the dot turning the way you were going. It uses the same Google map as the rest of the app, so there is no extra Google service, no billing and no web view.
+- The path is drawn in orange as you go, a big italic distance counts up in the bottom corner, a speed graph runs along the bottom with a marker for where you are, and pins show the start, every kilometre once you reach it, and the end.
+- A finger can still turn and tilt the map (it stays that way), dragging away from the dot stops following, + and - stand nearer or further, and "show the whole day" shows the flat overview.
+- Settings → Maps → 3D replay now has three choices: Flyover on Google's map (the default when Google's map is on), the free terrain map (web), and Google 3D terrain. Needs Google's map switched on for the flyover. The flat replay is unchanged.
+
 ## 3D replay: blank-map check
 
 - If the 3D replay's map stays blank (some phones draw nothing with 3D terrain), the page now reads a few pixels back after the dot is on screen, and if only the background was drawn it switches the terrain off and checks again. The small status line at the bottom shows what it found ("px BLANK ... -> terrain off" or "px drawn ...").

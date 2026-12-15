@@ -10,6 +10,8 @@ object MapProvider {
     private const val GOOGLE = "google"
     private const val REPLAY_3D = "replay_3d"
     private const val REPLAY_3D_GOOGLE = "replay_3d_google"
+    private const val REPLAY_ENGINE = "replay_3d_engine"
+    private const val FLYOVER_SATELLITE = "flyover_satellite"
     private const val KEY_META = "com.google.android.geo.API_KEY"
 
     /** The Google Maps key the build put into the app, or null when there is none. */
@@ -38,6 +40,36 @@ object MapProvider {
 
     fun setReplay3dGoogle(context: Context, on: Boolean) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(REPLAY_3D_GOOGLE, on).apply()
+
+    /**
+     * Which engine the replay's 3D button uses: [ENGINE_FLYOVER] (Google's map, dark or satellite, tilted and turning with you, no extra
+     * Google service), [ENGINE_WEB] (free terrain map in a web view) or [ENGINE_GOOGLE_3D] (Google's 3D SDK, needs billing). Not chosen yet:
+     * the flyover when Google's map is on, otherwise the free web map (or Google 3D for anyone who had picked it before).
+     */
+    fun replay3dEngine(context: Context): String {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val chosen = prefs.getString(REPLAY_ENGINE, null)
+        if (chosen != null && (chosen == ENGINE_FLYOVER || chosen == ENGINE_WEB || chosen == ENGINE_GOOGLE_3D)) return chosen
+        return when {
+            prefs.getBoolean(REPLAY_3D_GOOGLE, false) -> ENGINE_GOOGLE_3D
+            useGoogle(context) -> ENGINE_FLYOVER
+            else -> ENGINE_WEB
+        }
+    }
+
+    fun setReplay3dEngine(context: Context, engine: String) =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(REPLAY_ENGINE, engine).apply()
+
+    /** True when the flyover replay shows Google's satellite pictures instead of the dark map. */
+    fun flyoverSatellite(context: Context): Boolean =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(FLYOVER_SATELLITE, false)
+
+    fun setFlyoverSatellite(context: Context, on: Boolean) =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(FLYOVER_SATELLITE, on).apply()
+
+    const val ENGINE_FLYOVER = "flyover"
+    const val ENGINE_WEB = "web"
+    const val ENGINE_GOOGLE_3D = "google3d"
 
     fun setReplay3d(context: Context, on: Boolean) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(REPLAY_3D, on).apply()
