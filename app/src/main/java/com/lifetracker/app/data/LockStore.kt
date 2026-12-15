@@ -42,6 +42,16 @@ object LockSettings {
 
     fun setStrictness(context: Context, s: Strictness) = prefs(context).edit { putString("strictness", s.key) }
 
+    /** Where the lock applies (everywhere, except at chosen saved places, or only there). Everywhere. */
+    fun where(context: Context): LockWhere = LockWhere.of(prefs(context).getString("where", null))
+
+    fun setWhere(context: Context, where: LockWhere) = prefs(context).edit { putString("where", where.key) }
+
+    /** The ids of the saved places the rule is about. */
+    fun places(context: Context): Set<String> = prefs(context).getStringSet("where_places", emptySet()).orEmpty().toSet()
+
+    fun setPlaces(context: Context, ids: Set<String>) = prefs(context).edit { putStringSet("where_places", ids) }
+
     /** Whether a photo of you is turned away (the live-face check). On. */
     fun blockPhoto(context: Context): Boolean = prefs(context).getBoolean("block_photo", true)
 

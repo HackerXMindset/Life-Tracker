@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -27,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lifetracker.app.data.AppDatabase
 import com.lifetracker.app.data.EnrolCollector
 import com.lifetracker.app.data.FaceEngine
 import com.lifetracker.app.data.FaceMath
@@ -34,7 +36,10 @@ import com.lifetracker.app.data.FaceStore
 import com.lifetracker.app.data.LockMode
 import com.lifetracker.app.data.LockRules
 import com.lifetracker.app.data.LockSettings
+import com.lifetracker.app.data.LockWhere
 import com.lifetracker.app.data.PhoneLock
+import com.lifetracker.app.data.PlaceEntity
+import com.lifetracker.app.data.PlacesSettings
 import com.lifetracker.app.data.Strictness
 import com.lifetracker.app.ui.theme.LocalPaper
 import com.lifetracker.app.ui.theme.PaperButton
@@ -60,6 +65,10 @@ fun LockSettingsScreen(onBack: () -> Unit) {
     var strictness by remember { mutableStateOf(LockSettings.strictness(context)) }
     var blockPhoto by remember { mutableStateOf(LockSettings.blockPhoto(context)) }
     var note by remember { mutableStateOf("") }
+    var where by remember { mutableStateOf(LockSettings.where(context)) }
+    var chosenPlaces by remember { mutableStateOf(LockSettings.places(context)) }
+    val placesOn = remember { PlacesSettings(context).enabled }
+    val places by remember { AppDatabase.get(context).placeDao().observePlaces() }.collectAsState(initial = emptyList())
 
     when (sub) {
         "enrol" -> {
@@ -119,6 +128,12 @@ fun LockSettingsScreen(onBack: () -> Unit) {
                     }
                     Text("Phone lock: " + PhoneLock.statusText(context), fontSize = 12.sp, color = p.ink2)
                 }
+            }
+        }
+        item {
+            LockWhereCard(where, chosenPlaces, places, placesOn, onWhere = { where = it; LockSettings.setWhere(context, it) }) { id ->
+                chosenPlaces = if (id in chosenPlaces) chosenPlaces - id else chosenPlaces + id
+                LockSettings.setPlaces(context, chosenPlaces)
             }
         }
         item {
@@ -305,5 +320,48 @@ fun FaceTestScreen(onBack: () -> Unit) {
             "Try it in the light you usually have, with and without glasses. If you are turned away too often, choose Relaxed. If you want fewer strangers let in, choose Strict.",
             fontSize = 12.sp, color = p.ink2,
         )
+    }
+}
+
+/** Where the locks above apply: everywhere, except at chosen saved places, or only there. Needs Places tracking; unknown positions stay locked. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LockWhereCard(
+    where: LockWhere,
+    chosen: Set<String>,
+    places: List<PlaceEntity>,
+    placesOn: Boolean,
+    onWhere: (LockWhere) -> Unit,
+    onToggle: (String) -> Unit,
+) {
+    val p = LocalPaper.current
+    val active = places.filter { !it.archived }
+    PaperCard(modifier = Modifier.fillMaxWidth(), padding = 14.dp, shadow = false) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Where it locks", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = p.ink)
+            Text(
+                "Use your saved places to skip the lock where you are safe (Home), or to lock only where you need it (Office). It follows the stay Places is " +
+                    "tracking, so it changes a few minutes after you arrive or leave. When your position is not known (moving, no reading yet) the lock stays on.",
+                fontSize = 12.sp, color = p.ink2,
+            )
+            PaperSegmented(options = LockWhere.entries.map { it.label }, selected = LockWhere.entries.indexOf(where), onSelect = { onWhere(LockWhere.entries[it]) })
+            when {
+                where == LockWhere.ALWAYS -> {}
+                !placesOn -> Text("Places tracking is off, so the locks apply everywhere. Turn it on in Settings > Places.", fontSize = 12.5.sp, color = p.bad)
+                active.isEmpty() -> Text("You have no saved places yet. Add one in Places first.", fontSize = 12.5.sp, color = p.bad)
+                else -> {
+                    Text(
+                        if (where == LockWhere.EXCEPT) "No lock at:" else "Lock only at:",
+                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = p.ink,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        active.forEach { place -> PaperPill(place.name, place.id in chosen, { onToggle(place.id) }) }
+                    }
+                    if (chosen.none { id -> active.any { it.id == id } }) {
+                        Text("Pick at least one place; until then the locks apply everywhere.", fontSize = 12.5.sp, color = p.bad)
+                    }
+                }
+            }
+        }
     }
 }

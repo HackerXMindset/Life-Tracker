@@ -67,4 +67,53 @@ class LockRulesTest {
         assertFalse(LockRules.settingsLeftOpen(mapOf("Food" to LockMode.OFF, "Settings" to LockMode.OFF), "Settings"))
         assertFalse(LockRules.settingsLeftOpen(mapOf("Settings" to LockMode.PHONE), "Settings"))
     }
+
+    private fun open(placeId: String, startMs: Long = 1L, ignored: Boolean = false) =
+        PlaceVisitEntity("v$startMs", placeId, startMs, startMs, 0.0, 0.0, "auto", true, ignored)
+
+    @Test
+    fun placeNowReadsTheLatestOpenStay() {
+        assertEquals(PlaceNow.Unknown, LockRules.placeNow(null))
+        assertEquals(PlaceNow.Unknown, LockRules.placeNow(emptyList()))
+        assertEquals(PlaceNow.Unknown, LockRules.placeNow(listOf(open("home", ignored = true))))
+        assertEquals(PlaceNow.Elsewhere, LockRules.placeNow(listOf(open(""))))
+        assertEquals(PlaceNow.At("work"), LockRules.placeNow(listOf(open("home", 1), open("work", 5))))
+    }
+
+    @Test
+    fun everywhereAlwaysLocks() {
+        assertTrue(LockRules.lockApplies(LockWhere.ALWAYS, setOf("home"), true, PlaceNow.At("home")))
+    }
+
+    @Test
+    fun exceptSkipsTheLockOnlyAtAChosenPlace() {
+        val chosen = setOf("home")
+        assertFalse(LockRules.lockApplies(LockWhere.EXCEPT, chosen, true, PlaceNow.At("home")))
+        assertTrue(LockRules.lockApplies(LockWhere.EXCEPT, chosen, true, PlaceNow.At("shop")))
+        assertTrue(LockRules.lockApplies(LockWhere.EXCEPT, chosen, true, PlaceNow.Elsewhere))
+        assertTrue(LockRules.lockApplies(LockWhere.EXCEPT, chosen, true, PlaceNow.Unknown))
+    }
+
+    @Test
+    fun onlyLocksAtChosenPlacesAndWhenUnknown() {
+        val chosen = setOf("office")
+        assertTrue(LockRules.lockApplies(LockWhere.ONLY, chosen, true, PlaceNow.At("office")))
+        assertFalse(LockRules.lockApplies(LockWhere.ONLY, chosen, true, PlaceNow.At("home")))
+        assertFalse(LockRules.lockApplies(LockWhere.ONLY, chosen, true, PlaceNow.Elsewhere))
+        assertTrue(LockRules.lockApplies(LockWhere.ONLY, chosen, true, PlaceNow.Unknown))
+    }
+
+    @Test
+    fun placesRuleIsIgnoredWhenPlacesIsOffOrNothingIsChosen() {
+        assertTrue(LockRules.lockApplies(LockWhere.EXCEPT, setOf("home"), false, PlaceNow.At("home")))
+        assertTrue(LockRules.lockApplies(LockWhere.EXCEPT, emptySet(), true, PlaceNow.At("home")))
+        assertTrue(LockRules.lockApplies(LockWhere.ONLY, emptySet(), true, PlaceNow.Elsewhere))
+    }
+
+    @Test
+    fun whereKeysRoundTripAndDefaultToEverywhere() {
+        LockWhere.entries.forEach { assertEquals(it, LockWhere.of(it.key)) }
+        assertEquals(LockWhere.ALWAYS, LockWhere.of(null))
+        assertEquals(LockWhere.ALWAYS, LockWhere.of("nonsense"))
+    }
 }
