@@ -57,6 +57,7 @@ fun StatsScreen(
     onOpenCharging: () -> Unit,
     onOpenRecap: () -> Unit,
     onOpenMoney: () -> Unit,
+    onOpenHealth: () -> Unit,
     vm: TimelineViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -89,6 +90,7 @@ fun StatsScreen(
         item { ScreenHeader(label = "Stats", badge = "Saved on this phone", title = "Stats") }
         item(key = "recap") { RecapCard(onClick = onOpenRecap) }
         item(key = "money") { MoneyCard(onClick = onOpenMoney) }
+        item(key = "healthdata") { HealthDataCard(onClick = onOpenHealth) }
         item {
             MonoLabel("For " + date.format(DateTimeFormatter.ofPattern("EEEE d MMMM")) + " (change the day on the Timeline)")
         }
@@ -113,6 +115,19 @@ private fun MoneyCard(onClick: () -> Unit) {
             MonoLabel("Money")
             Text("Spending by day, week, month or year", fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = p.ink)
             Text("What you spent, what came in, where it went and your top places.", fontSize = 12.sp, color = p.ink2)
+        }
+    }
+}
+
+/** The way into Stats → Health data: everything Health Connect holds from your band, saved on this phone. */
+@Composable
+private fun HealthDataCard(onClick: () -> Unit) {
+    val p = com.lifetracker.app.ui.theme.LocalPaper.current
+    com.lifetracker.app.ui.theme.PaperCard(modifier = Modifier.fillMaxWidth(), padding = 14.dp, shadow = false, onClick = onClick) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            MonoLabel("Health data")
+            Text("Everything from your band, kept for good", fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = p.ink)
+            Text("Heart rate, oxygen, sleep, workouts and routes copied from Health Connect.", fontSize = 12.sp, color = p.ink2)
         }
     }
 }
