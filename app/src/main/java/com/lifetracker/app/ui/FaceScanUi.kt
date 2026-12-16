@@ -57,7 +57,7 @@ fun rememberCameraAccess(onDenied: () -> Unit = {}): CameraAccess {
  * reason when the camera or a model cannot start.
  */
 @Composable
-fun FaceScanEffect(active: Boolean, checkLive: Boolean, onError: (String) -> Unit, onAnalysis: (FaceEngine.Analysis) -> Unit) {
+fun FaceScanEffect(active: Boolean, checkLive: Boolean, onError: (String) -> Unit, everyMs: Long = 0L, onAnalysis: (FaceEngine.Analysis) -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val latestAnalysis by rememberUpdatedState(onAnalysis)
@@ -69,6 +69,7 @@ fun FaceScanEffect(active: Boolean, checkLive: Boolean, onError: (String) -> Uni
         val worker = Executors.newSingleThreadExecutor()
         val stopped = AtomicBoolean(false)
         val failed = AtomicBoolean(false)
+        var lastAt = 0L
         var provider: ProcessCameraProvider? = null
         fun fail(text: String) {
             if (failed.compareAndSet(false, true)) main.execute { if (!stopped.get()) latestError(text) }
@@ -85,7 +86,9 @@ fun FaceScanEffect(active: Boolean, checkLive: Boolean, onError: (String) -> Uni
                     .build()
                 analysis.setAnalyzer(worker) { image ->
                     try {
-                        if (!stopped.get() && !failed.get()) {
+                        val nowMs = android.os.SystemClock.elapsedRealtime()
+                        if (!stopped.get() && !failed.get() && nowMs - lastAt >= everyMs) {
+                            lastAt = nowMs
                             val raw = image.toBitmap()
                             val turn = image.imageInfo.rotationDegrees
                             val upright = if (turn == 0) raw else Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, Matrix().apply { postRotate(turn.toFloat()) }, true)

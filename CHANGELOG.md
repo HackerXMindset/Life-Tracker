@@ -6,6 +6,12 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Lock: keep checking my face
+
+- New, optional (Settings → Lock → "Keep checking my face", off by default): while a locked screen is open, the front camera looks about once a second, with nothing shown or kept, and locks the screens if it is not you.
+- A single face that is clearly someone else locks at once. No face, several faces, a photo or an unsure match lock only after a few seconds without a clear match (3 s by default; choose 2, 3, 5, 10 or 30), so a glance away or a bad angle does not lock you out. The lock screen says why it locked.
+- Only while the app is open on screen. It uses noticeable battery and Android shows its camera-in-use dot. Needs your face saved and camera access; works for screens locked with Phone lock or Face scan, and not where the places rule skips the lock.
+
 ## Lock: choose where it applies
 
 - Settings → Lock → "Where it locks": Everywhere (as before), "Not at my places" (no lock while you are at the saved places you pick, for example Home) or "Only at my places" (lock only at the places you pick, and also when your position is not known).

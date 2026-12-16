@@ -7,6 +7,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
@@ -56,6 +57,16 @@ object LockSettings {
     fun blockPhoto(context: Context): Boolean = prefs(context).getBoolean("block_photo", true)
 
     fun setBlockPhoto(context: Context, on: Boolean) = prefs(context).edit { putBoolean("block_photo", on) }
+
+    /** Keep checking the face (about once a second) while a locked screen is open. Off. */
+    fun watchFace(context: Context): Boolean = prefs(context).getBoolean("watch_face", false)
+
+    fun setWatchFace(context: Context, on: Boolean) = prefs(context).edit { putBoolean("watch_face", on) }
+
+    /** Seconds without a clear match before the watch locks. */
+    fun watchGraceSec(context: Context): Int = LockRules.cleanWatchGrace(prefs(context).getInt("watch_grace", LockRules.DEFAULT_WATCH_GRACE_SEC))
+
+    fun setWatchGraceSec(context: Context, seconds: Int) = prefs(context).edit { putInt("watch_grace", LockRules.cleanWatchGrace(seconds)) }
 }
 
 /**
@@ -127,6 +138,7 @@ object LockState {
     }
 
     fun unlock(screen: String) {
+        watchReason = ""
         until[screen] = LockRules.OPEN
         misses[screen] = 0
     }
@@ -152,6 +164,14 @@ object LockState {
     fun lockAll() {
         for (screen in until.keys.toList()) until[screen] = 0L
         tick++
+    }
+
+    /** Why the face watch locked the screens, shown once on the lock screen. */
+    var watchReason by mutableStateOf("")
+
+    fun lockByWatch(reason: String) {
+        watchReason = reason
+        lockAll()
     }
 
     fun misses(screen: String): Int = misses[screen] ?: 0

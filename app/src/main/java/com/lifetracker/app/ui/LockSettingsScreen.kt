@@ -66,6 +66,10 @@ fun LockSettingsScreen(onBack: () -> Unit) {
     var blockPhoto by remember { mutableStateOf(LockSettings.blockPhoto(context)) }
     var note by remember { mutableStateOf("") }
     var where by remember { mutableStateOf(LockSettings.where(context)) }
+    var watch by remember { mutableStateOf(LockSettings.watchFace(context)) }
+    var watchGrace by remember { mutableIntStateOf(LockSettings.watchGraceSec(context)) }
+    var watchNote by remember { mutableStateOf("") }
+    val camera = rememberCameraAccess { watchNote = "Camera access was refused." }
     var chosenPlaces by remember { mutableStateOf(LockSettings.places(context)) }
     val placesOn = remember { PlacesSettings(context).enabled }
     val places by remember { AppDatabase.get(context).placeDao().observePlaces() }.collectAsState(initial = emptyList())
@@ -148,6 +152,43 @@ fun LockSettingsScreen(onBack: () -> Unit) {
                     Text(
                         "A screen stays open while you use it. It locks again this long after you leave it or the app. \"Every time\" locks it the moment you leave. " +
                             "Closing the app locks everything.",
+                        fontSize = 12.sp, color = p.ink2,
+                    )
+                }
+            }
+        }
+        item {
+            PaperCard(modifier = Modifier.fillMaxWidth(), padding = 14.dp, shadow = false) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("Keep checking my face", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = p.ink)
+                            Text(
+                                "While a locked screen is open, the front camera looks about once a second (nothing is shown or kept). A different face locks it at once; " +
+                                    "no face, several faces or a photo lock it after a few seconds.",
+                                fontSize = 12.sp, color = p.ink2,
+                            )
+                        }
+                        PaperToggle(watch, {
+                            when {
+                                it && !faceSaved -> watchNote = "Add your face first (My face, below)."
+                                it && !camera.granted -> { watchNote = "Camera access is needed."; camera.ask() }
+                                else -> { watchNote = ""; watch = it; LockSettings.setWatchFace(context, it) }
+                            }
+                        })
+                    }
+                    if (watchNote.isNotEmpty()) Text(watchNote, fontSize = 12.5.sp, color = p.bad)
+                    if (watch) {
+                        Text("Lock after no clear match for:", fontSize = 12.5.sp, color = p.ink)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            LockRules.WATCH_GRACE_OPTIONS.sorted().forEach { sec ->
+                                PaperPill(sec.toString() + " s", watchGrace == sec, { watchGrace = sec; LockSettings.setWatchGraceSec(context, sec) })
+                            }
+                        }
+                    }
+                    Text(
+                        "Uses noticeable battery while a locked screen is open, only while the app is open on screen, and Android shows its camera-in-use dot. " +
+                            "Works for screens locked with Phone lock or Face scan, and needs your face saved.",
                         fontSize = 12.sp, color = p.ink2,
                     )
                 }

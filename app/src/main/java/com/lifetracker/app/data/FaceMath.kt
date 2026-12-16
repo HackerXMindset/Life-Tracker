@@ -176,3 +176,47 @@ class EnrolCollector(private val needed: Int = 6, private val minGapMs: Long = 4
         return Outcome.ACCEPTED
     }
 }
+
+/** What the watch decided about one picture. */
+sealed class WatchResult {
+    object Fine : WatchResult()
+
+    /** Lock the screens now, for [reason] (shown on the lock screen). */
+    data class Lock(val reason: String) : WatchResult()
+}
+
+/**
+ * Watches over a screen that is open: [onFrame] is given a picture about once a second. A clear match (your face, live, close enough) keeps it open.
+ * A single face that is clearly someone else (well below your match level) locks at once. Anything else (nobody there, several faces, too far, a photo,
+ * an unsure match) only locks when it has gone on for [graceMs] without a clear match, so a glance away or a bad angle does not lock you out.
+ */
+class FaceWatch(private val threshold: Float, private val graceMs: Long, startMs: Long) {
+    private var lastClearAt = startMs
+
+    fun onFrame(frame: FrameCheck, nowMs: Long): WatchResult {
+        val single = frame.faces == 1 && frame.bigEnough
+        if (single && frame.live && frame.similarity >= threshold) {
+            lastClearAt = nowMs
+            return WatchResult.Fine
+        }
+        if (single && frame.live && frame.similarity >= 0f && frame.similarity < threshold - OTHER_MARGIN) {
+            return WatchResult.Lock("A different face was in front of the camera")
+        }
+        return expire(nowMs, frame)
+    }
+
+    /** Called on a timer too, so a camera that sends nothing still runs out. */
+    fun expire(nowMs: Long, frame: FrameCheck? = null): WatchResult =
+        if (nowMs - lastClearAt >= graceMs) WatchResult.Lock(reasonFor(frame, graceMs)) else WatchResult.Fine
+
+    private fun reasonFor(frame: FrameCheck?, graceMs: Long): String = when {
+        frame == null || frame.faces == 0 -> "No face was seen for " + graceMs / 1000 + " seconds"
+        frame.faces > 1 -> "More than one face was in view"
+        else -> "Your face could not be confirmed for " + graceMs / 1000 + " seconds"
+    }
+
+    companion object {
+        /** A single face this far under the match level is taken to be someone else, not you at a bad angle. */
+        const val OTHER_MARGIN = 0.15f
+    }
+}

@@ -116,4 +116,61 @@ class LockRulesTest {
         assertEquals(LockWhere.ALWAYS, LockWhere.of(null))
         assertEquals(LockWhere.ALWAYS, LockWhere.of("nonsense"))
     }
+
+    private fun frame(faces: Int = 1, big: Boolean = true, live: Boolean = true, sim: Float = 0.9f) = FrameCheck(faces, big, live, sim)
+
+    @Test
+    fun watchStaysOpenWhileItIsYou() {
+        val w = FaceWatch(0.70f, 3_000L, 0L)
+        for (t in 1..20) assertEquals(WatchResult.Fine, w.onFrame(frame(), t * 1000L))
+    }
+
+    @Test
+    fun watchLocksAtOnceOnAClearlyDifferentFace() {
+        val w = FaceWatch(0.70f, 3_000L, 0L)
+        val r = w.onFrame(frame(sim = 0.30f), 1_000L)
+        assertTrue(r is WatchResult.Lock)
+        assertEquals("A different face was in front of the camera", (r as WatchResult.Lock).reason)
+    }
+
+    @Test
+    fun watchForgivesAnUnsureMatchForTheGraceTime() {
+        val w = FaceWatch(0.70f, 3_000L, 0L)
+        assertEquals(WatchResult.Fine, w.onFrame(frame(sim = 0.60f), 1_000L))
+        assertEquals(WatchResult.Fine, w.onFrame(frame(sim = 0.60f), 2_000L))
+        assertTrue(w.onFrame(frame(sim = 0.60f), 3_000L) is WatchResult.Lock)
+    }
+
+    @Test
+    fun watchLocksWhenNobodyIsThereForTheGraceTimeAndAClearMatchResetsIt() {
+        val w = FaceWatch(0.70f, 3_000L, 0L)
+        assertEquals(WatchResult.Fine, w.onFrame(frame(faces = 0, big = false, sim = -1f), 2_000L))
+        assertEquals(WatchResult.Fine, w.onFrame(frame(), 2_500L))
+        assertEquals(WatchResult.Fine, w.onFrame(frame(faces = 0, big = false, sim = -1f), 5_000L))
+        val r = w.onFrame(frame(faces = 0, big = false, sim = -1f), 5_500L)
+        assertEquals("No face was seen for 3 seconds", (r as WatchResult.Lock).reason)
+    }
+
+    @Test
+    fun watchSeveralFacesAndPhotosOnlyLockAfterTheGraceTime() {
+        val w = FaceWatch(0.70f, 3_000L, 0L)
+        assertEquals(WatchResult.Fine, w.onFrame(frame(faces = 2, big = false, sim = -1f), 1_000L))
+        val r = w.onFrame(frame(faces = 2, big = false, sim = -1f), 3_000L)
+        assertEquals("More than one face was in view", (r as WatchResult.Lock).reason)
+        val w2 = FaceWatch(0.70f, 3_000L, 0L)
+        assertEquals(WatchResult.Fine, w2.onFrame(frame(live = false, sim = 0.1f), 1_000L))
+    }
+
+    @Test
+    fun watchTimerRunsOutEvenWithoutPictures() {
+        val w = FaceWatch(0.70f, 3_000L, 10_000L)
+        assertEquals(WatchResult.Fine, w.expire(12_000L))
+        assertTrue(w.expire(13_000L) is WatchResult.Lock)
+    }
+
+    @Test
+    fun watchGraceOptionsFallBackToThreeSeconds() {
+        assertEquals(3, LockRules.cleanWatchGrace(7))
+        assertEquals(10, LockRules.cleanWatchGrace(10))
+    }
 }
