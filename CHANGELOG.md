@@ -6,6 +6,12 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Lock: choose where it applies
+
+- Settings → Lock → "Where it locks": Everywhere (as before), "Not at my places" (no lock while you are at the saved places you pick, for example Home) or "Only at my places" (lock only at the places you pick, and also when your position is not known).
+- It follows the stay that Places is tracking, so it changes a few minutes after you arrive or leave, and a screen locks again as soon as Places sees you have left. When your position is not known (moving, no reading yet) the lock stays on.
+- It needs Places tracking on and at least one place picked; otherwise the locks apply everywhere, and the page says so.
+
 ## Place suggestions: without AI or with AI
 
 - Places → Names now has two ways to choose the suggested names for a spot you have not named: "Without AI" (the plain order, nothing sent to an AI, the default) and "With AI".

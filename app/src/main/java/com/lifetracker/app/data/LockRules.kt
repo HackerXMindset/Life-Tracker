@@ -22,6 +22,29 @@ enum class Strictness(val key: String, val label: String, val threshold: Float) 
     }
 }
 
+/** Where the lock applies: everywhere, everywhere except chosen saved places, or only at chosen saved places. */
+enum class LockWhere(val key: String, val label: String) {
+    ALWAYS("always", "Everywhere"),
+    EXCEPT("except", "Not at my places"),
+    ONLY("only", "Only at my places");
+
+    companion object {
+        fun of(key: String?): LockWhere = entries.firstOrNull { it.key == key } ?: ALWAYS
+    }
+}
+
+/** Where you are right now, as far as Places can tell. */
+sealed interface PlaceNow {
+    /** No stay is open: moving, Places off or no reading yet. Never treated as safe. */
+    data object Unknown : PlaceNow
+
+    /** Staying at a spot that is not one of your saved places. */
+    data object Elsewhere : PlaceNow
+
+    /** Staying at the saved place [id]. */
+    data class At(val id: String) : PlaceNow
+}
+
 /** The rules of the screen lock that need no phone: the timers, which mode really applies, and when the PIN takes over. */
 object LockRules {
     /** "Unlocked right now": the screen is open and in use. */
@@ -54,4 +77,28 @@ object LockRules {
     /** True when a lock is on for some screen other than Settings while Settings itself is open to anyone, so the locks could be switched off. */
     fun settingsLeftOpen(modes: Map<String, LockMode>, settingsKey: String): Boolean =
         modes.any { it.key != settingsKey && it.value != LockMode.OFF } && (modes[settingsKey] ?: LockMode.OFF) == LockMode.OFF
+
+    /** What the open stays say about where you are: the latest stay that is not ignored, or [PlaceNow.Unknown] when there is none (or not read yet). */
+    fun placeNow(openVisits: List<PlaceVisitEntity>?): PlaceNow {
+        val visit = openVisits?.filter { !it.ignored }?.maxByOrNull { it.startMs } ?: return PlaceNow.Unknown
+        return if (visit.placeId.isEmpty()) PlaceNow.Elsewhere else PlaceNow.At(visit.placeId)
+    }
+
+    /**
+     * Whether the lock applies right now. Always when the rule is "everywhere", when Places tracking is off, or when no place is chosen (nothing to
+     * go by, so the safe answer). "Not at my places" skips the lock only while you are at a chosen place. "Only at my places" skips it only while
+     * you are at an unnamed spot or at a place you did not choose. An unknown position always keeps the lock.
+     */
+    fun lockApplies(where: LockWhere, chosen: Set<String>, placesOn: Boolean, now: PlaceNow): Boolean {
+        if (where == LockWhere.ALWAYS || !placesOn || chosen.isEmpty()) return true
+        return when (where) {
+            LockWhere.EXCEPT -> !(now is PlaceNow.At && now.id in chosen)
+            LockWhere.ONLY -> when (now) {
+                PlaceNow.Unknown -> true
+                PlaceNow.Elsewhere -> false
+                is PlaceNow.At -> now.id in chosen
+            }
+            LockWhere.ALWAYS -> true
+        }
+    }
 }

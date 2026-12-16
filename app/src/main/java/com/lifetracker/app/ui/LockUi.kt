@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.lifetracker.app.R
+import com.lifetracker.app.data.AppDatabase
 import com.lifetracker.app.data.FaceMath
 import com.lifetracker.app.data.FaceStore
 import com.lifetracker.app.data.FaceVerifier
@@ -41,6 +43,9 @@ import com.lifetracker.app.data.LockMode
 import com.lifetracker.app.data.LockRules
 import com.lifetracker.app.data.LockSettings
 import com.lifetracker.app.data.LockState
+import com.lifetracker.app.data.LockWhere
+import com.lifetracker.app.data.PlaceVisitEntity
+import com.lifetracker.app.data.PlacesSettings
 import com.lifetracker.app.data.PhoneLock
 import com.lifetracker.app.data.ScanResult
 import com.lifetracker.app.ui.theme.LocalPaper
@@ -58,7 +63,16 @@ fun LockGate(screen: String, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val mode = LockRules.effectiveMode(LockSettings.mode(context, screen), FaceStore.exists(context))
-    if (mode == LockMode.OFF) {
+    // The places rule (Settings > Lock): skip the lock at some places. The stays are watched live, so leaving a place locks the screen again.
+    val where = remember { LockSettings.where(context) }
+    val chosen = remember { LockSettings.places(context) }
+    val placesOn = remember { PlacesSettings(context).enabled }
+    val watching = mode != LockMode.OFF && where != LockWhere.ALWAYS && placesOn && chosen.isNotEmpty()
+    val open by remember(watching) {
+        if (watching) AppDatabase.get(context).placeDao().observeOpen() else kotlinx.coroutines.flow.flowOf<List<PlaceVisitEntity>?>(null)
+    }.collectAsState(initial = null)
+    val applies = LockRules.lockApplies(where, chosen, placesOn, LockRules.placeNow(open))
+    if (mode == LockMode.OFF || !applies) {
         content()
         return
     }
