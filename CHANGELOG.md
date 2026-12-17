@@ -6,6 +6,15 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Health data: keep everything from Health Connect
+
+- New page Stats → Health data. It copies every record Health Connect holds (steps, distance, calories, heart rate, resting heart rate, heart rate variability, oxygen, breathing, sleep, workouts, skin temperature, weight, body fat, blood pressure and more) onto this phone and never deletes any. Your Huawei band's data arrives this way through the Health Sync app.
+- It reads from the oldest record to now (in slices, so a long history does not hit Health Connect's limits), then on later runs re-reads only the last week. A record Health Connect later removes stays here.
+- Workout GPS routes are saved too. Health Connect asks for your OK once per workout, so the page has a button that walks through the waiting ones.
+- Records are stored compressed, so years of per-minute heart rate stay small.
+- Copies on its own when the app reads your steps (at most every 20 minutes) and from the "Copy now" button, only while the app is open.
+- Not yet: these records are not in the backup file, there are no charts yet, and stress cannot come through Health Connect.
+
 ## Lock: keep checking my face
 
 - New, optional (Settings → Lock → "Keep checking my face", off by default): while a locked screen is open, the front camera looks about once a second, with nothing shown or kept, and locks the screens if it is not you.

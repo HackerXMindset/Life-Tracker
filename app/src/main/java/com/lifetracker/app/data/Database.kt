@@ -124,8 +124,10 @@ interface EntryDao {
         MealPlanEntity::class,
         FoodTrackerEntity::class,
         TrackerEventEntity::class,
+        HcRecordEntity::class,
+        HcRouteEntity::class,
     ],
-    version = 41,
+    version = 42,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -141,6 +143,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun callDao(): CallDao
     abstract fun chargeDao(): ChargeDao
     abstract fun stepDao(): StepDao
+    abstract fun hcDao(): HcDao
     abstract fun sleepDao(): SleepDao
     abstract fun placeDao(): PlaceDao
     abstract fun tripDao(): TripDao
@@ -166,7 +169,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "life-tracker.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35, MIGRATION_35_36, MIGRATION_36_37, MIGRATION_37_38, MIGRATION_38_39, MIGRATION_39_40, MIGRATION_40_41)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35, MIGRATION_35_36, MIGRATION_36_37, MIGRATION_37_38, MIGRATION_38_39, MIGRATION_39_40, MIGRATION_40_41, MIGRATION_41_42)
                     .addCallback(object : RoomDatabase.Callback() {
                         // A brand new database starts with the built-in activities and money categories.
                         override fun onCreate(db: SupportSQLiteDatabase) {
@@ -819,5 +822,14 @@ val MIGRATION_40_41: Migration = object : Migration(40, 41) {
         db.execSQL("CREATE TABLE IF NOT EXISTS `money_ledgers` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `currency` TEXT NOT NULL, `startBalance` REAL NOT NULL, `sortOrder` INTEGER NOT NULL, PRIMARY KEY(`id`))")
         db.execSQL("ALTER TABLE `money_entries` ADD COLUMN `ledgerId` TEXT NOT NULL DEFAULT ''")
         db.execSQL("ALTER TABLE `money_budgets` ADD COLUMN `ledgerId` TEXT NOT NULL DEFAULT ''")
+    }
+}
+
+/** Version 41 -> 42: everything read from Health Connect (kept for good) and the GPS routes of workouts. */
+val MIGRATION_41_42: Migration = object : Migration(41, 42) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `hc_records` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, `startMs` INTEGER NOT NULL, `endMs` INTEGER NOT NULL, `source` TEXT NOT NULL, `modifiedMs` INTEGER NOT NULL, `data` BLOB NOT NULL, PRIMARY KEY(`id`))")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_hc_records_type_startMs` ON `hc_records` (`type`, `startMs`)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `hc_routes` (`sessionId` TEXT NOT NULL, `points` INTEGER NOT NULL, `data` BLOB NOT NULL, `savedMs` INTEGER NOT NULL, PRIMARY KEY(`sessionId`))")
     }
 }

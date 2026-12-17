@@ -16,6 +16,8 @@ object HealthSync {
         AppLog.track("Health", "Step counter", { if (it) "read" else "off, no permission or no sensor" }) { StepCounterSync.sync(context, today) }
         if (HealthSettings(context).estimateSleep) AppLog.track("Health", "Sleep estimate") { estimateSleep(context, today) }
         HealthSettings(context).lastSync = LocalDateTime.now().format(DateTimeFormatter.ofPattern("d MMM, h:mm a"))
+        // Everything else Health Connect holds (heart rate, SpO2, workouts, routes...) is copied and kept, once it has been allowed on the Health data page.
+        runCatching { HealthArchive.syncIfDue(context) }
     }
 
     /** Works out the last few nights from phone use. Never touches a night you edited or Health Connect supplied. */
