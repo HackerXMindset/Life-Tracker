@@ -58,6 +58,9 @@ data class HcRouteEntity(
     val savedMs: Long,
 )
 
+/** Whether a workout's route is saved ([points] above 0), absent (0) or waiting for your OK (-1). */
+data class HcRouteState(val sessionId: String, val points: Int)
+
 /** How much of one record type is saved, and from when to when. */
 data class HcTypeSummary(val type: String, val n: Int, val firstMs: Long, val lastMs: Long)
 
@@ -74,6 +77,25 @@ interface HcDao {
 
     @Query("SELECT id FROM hc_records WHERE type = 'ExerciseSessionRecord' AND id NOT IN (SELECT sessionId FROM hc_routes) ORDER BY startMs DESC")
     suspend fun sessionsWithoutRoute(): List<String>
+
+    @Query("SELECT * FROM hc_records WHERE type = :type AND startMs >= :from AND startMs < :to ORDER BY startMs")
+    suspend fun range(type: String, from: Long, to: Long): List<HcRecordEntity>
+
+    /** Records that overlap a stretch of time (a night's sleep, a workout), not only those that start in it. */
+    @Query("SELECT * FROM hc_records WHERE type = :type AND endMs > :from AND startMs < :to ORDER BY startMs")
+    suspend fun overlapping(type: String, from: Long, to: Long): List<HcRecordEntity>
+
+    @Query("SELECT * FROM hc_records WHERE type = 'ExerciseSessionRecord' ORDER BY startMs DESC LIMIT :n")
+    suspend fun workouts(n: Int): List<HcRecordEntity>
+
+    @Query("SELECT * FROM hc_records WHERE id = :id")
+    suspend fun record(id: String): HcRecordEntity?
+
+    @Query("SELECT * FROM hc_routes WHERE sessionId = :id")
+    suspend fun route(id: String): HcRouteEntity?
+
+    @Query("SELECT sessionId, points FROM hc_routes")
+    fun routeStates(): Flow<List<HcRouteState>>
 
     @Query("SELECT sessionId FROM hc_routes WHERE points = -1 ORDER BY savedMs DESC")
     suspend fun routesNeedingOk(): List<String>
@@ -202,6 +224,9 @@ object HealthArchive {
 
     fun lastRun(context: Context): Long = prefs(context).getLong("last_run", 0L)
 
+    /** Why a type could not be read on the last run, or empty. */
+    fun error(context: Context, type: String): String = prefs(context).getString("err_$type", "").orEmpty()
+
     fun note(context: Context): String = prefs(context).getString("note", "").orEmpty()
 
     /** Runs the copy when it has not run for 20 minutes. Safe to call often. */
@@ -229,11 +254,13 @@ object HealthArchive {
                 any = true
                 try {
                     syncType(client, dao, prefs, name, kclass, HISTORY_PERMISSION in granted)
+                    prefs.edit { remove("err_$name") }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     val text = e.message ?: e.javaClass.simpleName
                     problems += label(name) + ": " + text
+                    prefs.edit { putString("err_$name", text.take(160)) }
                     // Health Connect limits how much one app may read; stop and carry on next time.
                     if (text.contains("quota", true) || text.contains("rate", true)) stopped = true
                 }

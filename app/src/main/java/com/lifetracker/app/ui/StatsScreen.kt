@@ -126,8 +126,8 @@ private fun HealthDataCard(onClick: () -> Unit) {
     com.lifetracker.app.ui.theme.PaperCard(modifier = Modifier.fillMaxWidth(), padding = 14.dp, shadow = false, onClick = onClick) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             MonoLabel("Health data")
-            Text("Everything from your band, kept for good", fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = p.ink)
-            Text("Heart rate, oxygen, sleep, workouts and routes copied from Health Connect.", fontSize = 12.sp, color = p.ink2)
+            Text("Heart rate, sleep, steps, workouts and routes", fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = p.ink)
+            Text("Everything from your band, copied from Health Connect and kept for good.", fontSize = 12.sp, color = p.ink2)
         }
     }
 }
