@@ -127,6 +127,7 @@ fun TimelineScreen(
     onOpenLive: () -> Unit,
     onOpenReplay: (String) -> Unit,
     onOpenGoals: () -> Unit = {},
+    onOpenWorkout: (String) -> Unit = {},
     vm: TimelineViewModel = viewModel(),
 ) {
     val date by vm.date.collectAsState()
@@ -150,7 +151,11 @@ fun TimelineScreen(
     val sleepNight by vm.sleep.collectAsState()
     val placeVisits by vm.placeVisits.collectAsState()
     val placeNames by vm.placeNames.collectAsState()
-    val dayTrips by vm.trips.collectAsState()
+    val phoneTrips by vm.trips.collectAsState()
+    val dayWorkouts by vm.workouts.collectAsState()
+    // A band walk, run or ride that the phone also saw as a trip is the same journey: the trip takes the band's numbers, and the workout is not shown twice.
+    val bandOverlay = remember(phoneTrips, dayWorkouts) { com.lifetracker.app.data.HcTimeline.overlay(phoneTrips, dayWorkouts) }
+    val dayTrips = bandOverlay.trips
     val insideTripIds by vm.insideTrips.collectAsState()
     val dayWalks by vm.walks.collectAsState()
     val edits by vm.edits.collectAsState()
@@ -307,6 +312,9 @@ fun TimelineScreen(
         if (showCharging) chargesEff.forEach {
             add(DayLayout.Item("charge" + it.id, DayLayout.Kind.CHARGE, it.startMs, if (it.ongoing) maxOf(nowMs, it.startMs) else it.endMs, true, it))
         }
+        if (showHealth) bandOverlay.shown.forEach {
+            add(DayLayout.Item("w" + it.id, DayLayout.Kind.WORKOUT, maxOf(it.startMs, dayStartMs), minOf(it.endMs, dayEndMs), true, it))
+        }
         sleepShown?.let {
             add(DayLayout.Item("sleep" + it.date, DayLayout.Kind.SLEEP, maxOf(it.startMs, dayStartMs), minOf(it.endMs, dayEndMs), true, it))
         }
@@ -429,6 +437,7 @@ fun TimelineScreen(
         onCalls = onOpenCalls,
         onCharging = onOpenCharging,
         onSleep = onOpenSteps,
+        onWorkout = onOpenWorkout,
         onFood = onOpenFood,
         onFillIn = { s, e -> fillIn = s to e },
         onTripMode = vm::setTripMode,

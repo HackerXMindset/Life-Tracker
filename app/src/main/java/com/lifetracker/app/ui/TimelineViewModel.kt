@@ -199,6 +199,21 @@ class TimelineViewModel(app: Application) : AndroidViewModel(app) {
         },
     )
 
+    /** The band's workouts that began on the selected day. They are worked out again whenever something new is saved from Health Connect. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val workouts: StateFlow<List<com.lifetracker.app.data.HcTimeline.Workout>> = share(
+        emptyList(),
+        selectedDate.flatMapLatest { d ->
+            val zone = ZoneId.systemDefault()
+            val start = d.atStartOfDay(zone).toInstant().toEpochMilli()
+            val end = d.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            db.hcDao().summary().map { list ->
+                if (list.none { it.type == "ExerciseSessionRecord" }) emptyList()
+                else com.lifetracker.app.data.HcTimeline.workoutsBetween(db.hcDao(), start, end)
+            }
+        },
+    )
+
     /** Place name by id, for labelling visits. */
     val placeNames: StateFlow<Map<String, String>> =
         share(emptyMap(), db.placeDao().observePlaces().map { list -> list.associate { it.id to it.name } })
