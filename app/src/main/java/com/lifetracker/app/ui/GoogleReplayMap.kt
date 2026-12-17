@@ -474,7 +474,7 @@ private fun BoxScope.FlyoverOverlay(
 }
 
 /** A dark blue Google map style (roads in lighter blue, buildings a little lighter than the ground), close to the phone's own replay. */
-private const val FLYOVER_STYLE = """[
+internal const val FLYOVER_STYLE = """[
 {"elementType":"geometry","stylers":[{"color":"#0f1b33"}]},
 {"elementType":"labels.text.fill","stylers":[{"color":"#7f93b8"}]},
 {"elementType":"labels.text.stroke","stylers":[{"color":"#0b1426"}]},

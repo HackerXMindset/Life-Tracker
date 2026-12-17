@@ -6,6 +6,13 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Health data: cards, charts, workouts and routes
+
+- Stats → Health data now shows your saved Health Connect data the way a health app does: a card for each thing (steps, distance, energy, heart rate, resting heart rate, heart rate variability, blood oxygen, breathing, sleep, exercise, floors, weight, body fat, blood pressure, VO2 max) with its latest value and a small chart.
+- Tap a card for 7 days, 30 days, 90 days or a year: a chart, the average, best and lowest, and every day listed. Sleep shows deep, REM, light and awake time for each night. Tap a day of heart rate for the whole day's line.
+- Workouts: every workout with its time, distance, pace, energy, steps and heart rate chart, and its route drawn on the dark map (or as a plain shape when maps are off). A route Health Connect is holding back shows an "Allow this route" button on that workout.
+- "What is saved" lists every kind of record with how many are saved, or why one is empty (not allowed in Health Connect, or an error). Before, a kind you had not allowed was skipped without saying so.
+
 ## Health data: keep everything from Health Connect
 
 - New page Stats → Health data. It copies every record Health Connect holds (steps, distance, calories, heart rate, resting heart rate, heart rate variability, oxygen, breathing, sleep, workouts, skin temperature, weight, body fat, blood pressure and more) onto this phone and never deletes any. Your Huawei band's data arrives this way through the Health Sync app.
