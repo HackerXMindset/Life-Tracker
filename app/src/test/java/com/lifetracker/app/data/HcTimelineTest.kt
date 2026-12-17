@@ -89,6 +89,6 @@ class HcTimelineTest {
             org.json.JSONObject(json),
         )
         val n = HcMetrics.nights(listOf(r))[0]
-        assertEquals("deep 1h 00m, light 1h 15m, REM 1h 00m, no wake-ups", HcMetrics.nightDetail(n))
+        assertEquals("deep 1h 00m, light 1h 15m, REM 1h 00m, woke once", HcMetrics.nightDetail(n))
     }
 }
