@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.lifetracker.app.data.HcMetrics
 
 /** A line through [points] (x, y). With [fill] the area under it fades out (a sparkline); with [dots] each point gets a dot. */
 @Composable
@@ -108,5 +109,47 @@ internal fun HcRouteShape(points: List<Pair<Double, Double>>, line: Color, start
         drawPath(path, line, style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         drawCircle(start, 6.dp.toPx(), Offset(x(points.first().second), y(points.first().first)))
         drawCircle(end, 6.dp.toPx(), Offset(x(points.last().second), y(points.last().first)))
+    }
+}
+
+/** The colours of the sleep stages, the same in the chart and in the list under it. */
+internal fun hcStageColor(stage: Int): Color = when (stage) {
+    1 -> Color(0xFFFFC53D)
+    6 -> Color(0xFFFF7F7F)
+    5 -> Color(0xFF8E3CF0)
+    else -> Color(0xFFD27CFF)
+}
+
+/**
+ * A night as bands across the time: awake on top, then REM, light and deep at the bottom, with a thin line joining one stage to the next.
+ */
+@Composable
+internal fun HcHypnogram(segs: List<HcMetrics.Seg>, startMs: Long, endMs: Long, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        if (segs.isEmpty()) return@Canvas
+        val span = (endMs - startMs).coerceAtLeast(1L).toFloat()
+        val lane = size.height / 4f
+        val blockH = lane * 0.74f
+        fun laneOf(stage: Int): Int = when (stage) {
+            1 -> 0
+            6 -> 1
+            5 -> 3
+            else -> 2
+        }
+        var prev: HcMetrics.Seg? = null
+        segs.forEach { s ->
+            val x0 = (s.startMs - startMs) / span * size.width
+            val x1 = maxOf((s.endMs - startMs) / span * size.width, x0 + 2.dp.toPx())
+            val l = laneOf(s.stage)
+            val top = l * lane + (lane - blockH) / 2f
+            val before = prev
+            if (before != null && before.endMs == s.startMs) {
+                val y0 = laneOf(before.stage) * lane + lane / 2f
+                val y1 = l * lane + lane / 2f
+                drawLine(hcStageColor(s.stage).copy(alpha = 0.55f), Offset(x0, y0), Offset(x0, y1), strokeWidth = 2.dp.toPx())
+            }
+            drawRoundRect(hcStageColor(s.stage), Offset(x0, top), Size(x1 - x0, blockH), CornerRadius(3.dp.toPx()))
+            prev = s
+        }
     }
 }

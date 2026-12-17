@@ -37,9 +37,9 @@ object HcMetrics {
     }
 
     /** One saved record, opened up. */
-    class Row(val startMs: Long, val endMs: Long, val json: JSONObject)
+    class Row(val startMs: Long, val endMs: Long, val json: JSONObject, val modifiedMs: Long = 0L)
 
-    fun row(entity: HcRecordEntity): Row = Row(entity.startMs, entity.endMs, JSONObject(HcJson.gunzip(entity.data)))
+    fun row(entity: HcRecordEntity): Row = Row(entity.startMs, entity.endMs, JSONObject(HcJson.gunzip(entity.data)), entity.modifiedMs)
 
     /** One reading: [v] and, for blood pressure, the lower number in [v2]. */
     class Reading(val ms: Long, val v: Double, val v2: Double? = null)
@@ -82,6 +82,7 @@ object HcMetrics {
 
     /** One value per day, from [first] to [last] (both included), for the records given. Days with nothing have a null value. */
     fun daily(metric: Metric, rows: List<Row>, zone: ZoneId, first: LocalDate, last: LocalDate): List<DayValue> {
+        if (metric == Metric.SLEEP) return dailySleep(rows, zone, first, last)
         val byDay = HashMap<LocalDate, MutableList<Reading>>()
         rows.forEach { r ->
             readings(metric, r).forEach { rd ->
@@ -152,6 +153,105 @@ object HcMetrics {
             }
         }
         return Sleep(deep + rem + light + other, deep, rem, light, awake, true)
+    }
+
+    // ---- Nights ----
+
+    /** One stretch of one stage. Stages: 1 awake, 2 asleep (no detail), 4 light, 5 deep, 6 REM. */
+    class Seg(val startMs: Long, val endMs: Long, val stage: Int)
+
+    /**
+     * One night, worked out minute by minute so that sessions which repeat or overlap (Health Sync can write the same night more than once)
+     * are never counted twice. Where two records cover the same minute the one saved last wins.
+     */
+    class Night(val startMs: Long, val endMs: Long, private val minutes: ByteArray) {
+        val segments: List<Seg> by lazy {
+            val out = ArrayList<Seg>()
+            var i = 0
+            while (i < minutes.size) {
+                val st = minutes[i].toInt()
+                var j = i
+                while (j < minutes.size && minutes[j].toInt() == st) j++
+                if (st != 0) out += Seg(startMs + i * 60_000L, startMs + j * 60_000L, st)
+                i = j
+            }
+            out
+        }
+        private fun count(vararg stages: Int): Double = minutes.count { it.toInt() in stages }.toDouble()
+        val deepMin: Double get() = count(5)
+        val remMin: Double get() = count(6)
+        val lightMin: Double get() = count(4, 2)
+        val awakeMin: Double get() = count(1)
+        val asleepMin: Double get() = deepMin + remMin + lightMin
+        val hasStages: Boolean get() = count(4, 5, 6) > 0
+
+        /** How many times you were awake in the middle of the night (not before falling asleep, not after the last sleep). */
+        val wakeCount: Int by lazy {
+            val segs = segments
+            val first = segs.indexOfFirst { it.stage != 1 }
+            val last = segs.indexOfLast { it.stage != 1 }
+            if (first < 0 || last < 0) 0 else segs.subList(first, last + 1).count { it.stage == 1 }
+        }
+    }
+
+    private fun normStage(s: Int): Int = when (s) {
+        1, 3, 7 -> 1
+        4, 5, 6 -> s
+        else -> 2
+    }
+
+    /** Groups sleep sessions into nights (a gap of more than an hour starts a new one, so a nap is its own) and builds each. Newest last. */
+    fun nights(rows: List<Row>): List<Night> {
+        val sessions = rows.sortedBy { it.startMs }
+        val clusters = ArrayList<MutableList<Row>>()
+        var clusterEnd = Long.MIN_VALUE
+        sessions.forEach { r ->
+            if (clusters.isEmpty() || r.startMs > clusterEnd + 60 * 60_000L) {
+                clusters += mutableListOf(r)
+                clusterEnd = r.endMs
+            } else {
+                clusters.last() += r
+                clusterEnd = maxOf(clusterEnd, r.endMs)
+            }
+        }
+        return clusters.mapNotNull { c ->
+            val start = c.minOf { it.startMs }
+            val end = c.maxOf { it.endMs }
+            if (end <= start) return@mapNotNull null
+            val arr = ByteArray(((end - start) / 60_000L).toInt() + 1)
+            fun paint(a: Long, b: Long, stage: Int) {
+                val i0 = ((a - start) / 60_000L).toInt().coerceIn(0, arr.size)
+                val i1 = ((b - start) / 60_000L).toInt().coerceIn(0, arr.size)
+                for (i in i0 until i1) arr[i] = stage.toByte()
+            }
+            c.sortedBy { it.modifiedMs }.forEach { r ->
+                val stages = r.json.optJSONArray("stages")
+                if (stages == null || stages.length() == 0) {
+                    paint(r.startMs, r.endMs, 2)
+                } else {
+                    for (i in 0 until stages.length()) {
+                        val st = stages.optJSONObject(i) ?: continue
+                        val a = runCatching { Instant.parse(st.optString("startTime")).toEpochMilli() }.getOrNull() ?: continue
+                        val b = runCatching { Instant.parse(st.optString("endTime")).toEpochMilli() }.getOrNull() ?: continue
+                        paint(a, b, normStage(st.optInt("stage")))
+                    }
+                }
+            }
+            Night(start, end, arr)
+        }
+    }
+
+    private fun dailySleep(rows: List<Row>, zone: ZoneId, first: LocalDate, last: LocalDate): List<DayValue> {
+        val byDay = HashMap<LocalDate, MutableList<Night>>()
+        nights(rows).forEach { n -> byDay.getOrPut(Instant.ofEpochMilli(n.endMs).atZone(zone).toLocalDate()) { ArrayList() } += n }
+        val out = ArrayList<DayValue>()
+        var d = first
+        while (!d.isAfter(last)) {
+            val list = byDay[d]
+            out += if (list.isNullOrEmpty()) DayValue(d, null) else DayValue(d, list.sumOf { it.asleepMin } / 60.0, n = list.size)
+            d = d.plusDays(1)
+        }
+        return out
     }
 
     // ---- Workouts ----
