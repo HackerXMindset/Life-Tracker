@@ -152,4 +152,73 @@ class HealthMetricsTest {
         assertEquals("1.75", HcMetrics.format(1.75, 2))
         assertEquals("7.1", HcMetrics.format(7.14, 1))
     }
+
+    private fun stages(vararg parts: Triple<String, String, Int>): String =
+        """{"stages":[""" + parts.joinToString(",") { """{"startTime":"${it.first}","endTime":"${it.second}","stage":${it.third}}""" } + "]}"
+
+    private fun sleepRow(start: String, end: String, modified: Long, vararg parts: Triple<String, String, Int>) =
+        HcMetrics.Row(ms(start), ms(end), JSONObject(stages(*parts)), modified)
+
+    @Test
+    fun theSameNightWrittenTwiceCountsOnce() {
+        val night = arrayOf(
+            Triple("2026-12-16T22:00:00Z", "2026-12-17T00:00:00Z", 4),
+            Triple("2026-12-17T00:00:00Z", "2026-12-17T02:00:00Z", 5),
+        )
+        val a = sleepRow("2026-12-16T22:00:00Z", "2026-12-17T02:00:00Z", 1, *night)
+        val b = sleepRow("2026-12-16T22:00:00Z", "2026-12-17T02:00:00Z", 2, *night)
+        val list = HcMetrics.nights(listOf(a, b))
+        assertEquals(1, list.size)
+        assertEquals(240.0, list[0].asleepMin, 0.001)
+        val d = HcMetrics.daily(HcMetrics.Metric.SLEEP, listOf(a, b), utc, LocalDate.parse("2026-12-17"), LocalDate.parse("2026-12-17"))[0]
+        assertEquals(4.0, d.value!!, 0.001)
+    }
+
+    @Test
+    fun theNewerRecordWinsWhereTheyDisagree() {
+        val old = sleepRow("2026-12-16T22:00:00Z", "2026-12-17T00:00:00Z", 1, Triple("2026-12-16T22:00:00Z", "2026-12-17T00:00:00Z", 4))
+        val newer = sleepRow("2026-12-16T22:00:00Z", "2026-12-17T00:00:00Z", 2, Triple("2026-12-16T22:00:00Z", "2026-12-17T00:00:00Z", 5))
+        val n = HcMetrics.nights(listOf(old, newer))[0]
+        assertEquals(120.0, n.deepMin, 0.001)
+        assertEquals(0.0, n.lightMin, 0.001)
+    }
+
+    @Test
+    fun aNightSplitIntoTwoSessionsJoinsUp() {
+        val first = sleepRow("2026-12-16T22:00:00Z", "2026-12-17T00:00:00Z", 1, Triple("2026-12-16T22:00:00Z", "2026-12-17T00:00:00Z", 4))
+        val second = sleepRow("2026-12-17T00:10:00Z", "2026-12-17T02:00:00Z", 1, Triple("2026-12-17T00:10:00Z", "2026-12-17T02:00:00Z", 5))
+        val list = HcMetrics.nights(listOf(first, second))
+        assertEquals(1, list.size)
+        assertEquals(ms("2026-12-16T22:00:00Z"), list[0].startMs)
+        assertEquals(ms("2026-12-17T02:00:00Z"), list[0].endMs)
+        assertEquals(230.0, list[0].asleepMin, 0.001)
+    }
+
+    @Test
+    fun aNapIsItsOwnNight() {
+        val night = sleepRow("2026-12-16T22:00:00Z", "2026-12-17T06:00:00Z", 1)
+        val nap = sleepRow("2026-12-17T13:00:00Z", "2026-12-17T13:40:00Z", 1)
+        val list = HcMetrics.nights(listOf(night, nap))
+        assertEquals(2, list.size)
+        assertEquals(480.0, list[0].asleepMin, 0.001)
+        assertEquals(40.0, list[1].asleepMin, 0.001)
+    }
+
+    @Test
+    fun wakeUpsCountOnlyInTheMiddle() {
+        val r = sleepRow(
+            "2026-12-16T22:00:00Z", "2026-12-17T02:00:00Z", 1,
+            Triple("2026-12-16T22:00:00Z", "2026-12-16T22:10:00Z", 1),
+            Triple("2026-12-16T22:10:00Z", "2026-12-17T00:00:00Z", 4),
+            Triple("2026-12-17T00:00:00Z", "2026-12-17T00:05:00Z", 1),
+            Triple("2026-12-17T00:05:00Z", "2026-12-17T01:00:00Z", 5),
+            Triple("2026-12-17T01:00:00Z", "2026-12-17T01:03:00Z", 1),
+            Triple("2026-12-17T01:03:00Z", "2026-12-17T01:50:00Z", 6),
+            Triple("2026-12-17T01:50:00Z", "2026-12-17T02:00:00Z", 1),
+        )
+        val n = HcMetrics.nights(listOf(r))[0]
+        assertEquals(2, n.wakeCount)
+        assertEquals(4, n.segments.map { it.stage }.distinct().size)
+        assertTrue(n.hasStages)
+    }
 }

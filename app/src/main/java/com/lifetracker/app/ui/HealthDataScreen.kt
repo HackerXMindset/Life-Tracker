@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -172,6 +173,7 @@ fun HealthDataScreen(onBack: () -> Unit) {
     val go: (String) -> Unit = { sub = it }
     val metric = if (sub.startsWith("m:")) runCatching { Metric.valueOf(sub.removePrefix("m:")) }.getOrNull() else null
     when {
+        metric == Metric.SLEEP -> SleepPage(back)
         metric != null -> MetricPage(metric, go, back)
         sub.startsWith("hr:") -> HeartDayPage(sub.removePrefix("hr:").toLongOrNull() ?: LocalDate.now().toEpochDay(), back)
         sub == "w" -> WorkoutsPage(go, back)
@@ -422,6 +424,132 @@ private fun StatCell(label: String, value: String, modifier: Modifier = Modifier
     Column(modifier = modifier) {
         Text(label, fontSize = 11.sp, color = p.ink2)
         Text(value, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = p.ink)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Sleep: one night as bands, and the nights before it
+
+private fun stageName(stage: Int): String = when (stage) {
+    5 -> "Deep sleep"
+    6 -> "REM sleep"
+    1 -> "Awake"
+    else -> "Light sleep"
+}
+
+@Composable
+private fun SleepPage(back: () -> Unit) {
+    val context = LocalContext.current
+    val p = LocalPaper.current
+    val zone = remember { ZoneId.systemDefault() }
+    val dao = remember { AppDatabase.get(context).hcDao() }
+    var nights by remember { mutableStateOf<List<HcMetrics.Night>?>(null) }
+    var epoch by rememberSaveable { mutableStateOf(Long.MIN_VALUE) }
+    LaunchedEffect(Unit) {
+        nights = withContext(Dispatchers.Default) {
+            val today = LocalDate.now(zone)
+            val from = today.minusDays(120).atStartOfDay(zone).toInstant().toEpochMilli()
+            val to = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            HcMetrics.nights(dao.overlapping(Metric.SLEEP.type, from, to).map { HcMetrics.row(it) })
+        }
+    }
+    val list = nights.orEmpty()
+    fun wakeDay(n: HcMetrics.Night): LocalDate = atZone(n.endMs, zone).toLocalDate()
+    val newest = list.maxByOrNull { it.endMs }?.let { wakeDay(it) }
+    val oldest = list.minByOrNull { it.endMs }?.let { wakeDay(it) }
+    val day: LocalDate = if (epoch == Long.MIN_VALUE) (newest ?: LocalDate.now(zone)) else LocalDate.ofEpochDay(epoch)
+    val ofDay = list.filter { wakeDay(it) == day }
+    val main = ofDay.maxByOrNull { it.endMs - it.startMs }
+    val naps = ofDay.filter { it !== main }
+    val today = remember { LocalDate.now(zone) }
+    val perDay = list.groupBy { wakeDay(it) }.mapValues { e -> e.value.sumOf { it.asleepMin } }
+    val last30 = (29 downTo 0).map { today.minusDays(it.toLong()) }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { SettingsTop("Sleep", "Stages from your band, saved on this phone", back) }
+        item {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                PaperButton("Earlier", { epoch = day.minusDays(1).toEpochDay() }, style = PaperButtonStyle.Ghost, small = true, enabled = oldest != null && day > oldest)
+                Text(day.format(DateTimeFormatter.ofPattern("EEE d MMM")), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = p.ink)
+                PaperButton("Later", { epoch = day.plusDays(1).toEpochDay() }, style = PaperButtonStyle.Ghost, small = true, enabled = newest != null && day < newest)
+            }
+        }
+        item {
+            PaperCard(modifier = Modifier.fillMaxWidth(), padding = 14.dp, shadow = false) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (nights == null) {
+                        Text("Loading...", fontSize = 13.sp, color = p.ink2)
+                    } else if (main == null) {
+                        Text("No sleep saved for the night ending on this day.", fontSize = 13.sp, color = p.ink2)
+                    } else {
+                        Text("Night sleep", fontSize = 12.sp, color = p.ink2)
+                        Text(HcMetrics.duration(main.asleepMin), fontSize = 30.sp, fontWeight = FontWeight.Bold, color = p.ink)
+                        if (main.hasStages) {
+                            HcHypnogram(main.segments, main.startMs, main.endMs, Modifier.fillMaxWidth().height(170.dp))
+                        } else {
+                            Text("This night has no stage detail, only the total time.", fontSize = 12.sp, color = p.ink2)
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Bed time " + atZone(main.startMs, zone).format(DateTimeFormatter.ofPattern("HH:mm")), fontSize = 12.sp, color = p.ink2)
+                            Text("Woke up " + atZone(main.endMs, zone).format(DateTimeFormatter.ofPattern("HH:mm")), fontSize = 12.sp, color = p.ink2)
+                        }
+                        if (main.hasStages) {
+                            val all = (main.asleepMin + main.awakeMin).coerceAtLeast(1.0)
+                            listOf(5 to main.deepMin, 4 to main.lightMin, 6 to main.remMin, 1 to main.awakeMin).forEach { (stage, min) ->
+                                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Box(Modifier.height(10.dp).width(10.dp).clip(RoundedCornerShape(5.dp)).background(hcStageColor(stage)))
+                                    Text(stageName(stage), fontSize = 13.sp, color = p.ink, modifier = Modifier.weight(1f))
+                                    Text(HcMetrics.format(min / all * 100.0, 0) + "%", fontSize = 12.sp, color = p.ink2)
+                                    Text(HcMetrics.duration(min), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = p.ink)
+                                }
+                            }
+                            Text("Woke up ${main.wakeCount} times in the night.", fontSize = 12.sp, color = p.ink2)
+                        }
+                        naps.forEach { n ->
+                            Text(
+                                "Nap " + atZone(n.startMs, zone).format(timeFmt) + ", " + HcMetrics.duration(n.asleepMin),
+                                fontSize = 12.sp, color = p.ink2,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            PaperCard(modifier = Modifier.fillMaxWidth(), padding = 14.dp, shadow = false) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Last 30 days", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = p.ink)
+                    val have = last30.mapNotNull { perDay[it] }
+                    if (have.isEmpty()) {
+                        Text("No nights saved in the last 30 days.", fontSize = 12.5.sp, color = p.ink2)
+                    } else {
+                        HcBars(last30.map { perDay[it] }, colorOf(Metric.SLEEP), Modifier.fillMaxWidth().height(110.dp))
+                        Text("Average " + HcMetrics.duration(have.average()) + " over ${have.size} nights.", fontSize = 12.sp, color = p.ink2)
+                    }
+                }
+            }
+        }
+        items(list.sortedByDescending { it.endMs }.take(60)) { n ->
+            val d = wakeDay(n)
+            PaperCard(modifier = Modifier.fillMaxWidth(), padding = 12.dp, shadow = false, onClick = { epoch = d.toEpochDay() }) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(d.format(dayFmt), fontSize = 14.sp, color = p.ink)
+                        if (n.hasStages) {
+                            Text(
+                                "deep ${HcMetrics.duration(n.deepMin)}, REM ${HcMetrics.duration(n.remMin)}, light ${HcMetrics.duration(n.lightMin)}, awake ${HcMetrics.duration(n.awakeMin)}",
+                                fontSize = 11.5.sp, color = p.ink2,
+                            )
+                        }
+                    }
+                    Text(HcMetrics.duration(n.asleepMin), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = p.ink)
+                }
+            }
+        }
     }
 }
 

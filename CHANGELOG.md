@@ -6,6 +6,11 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Sleep chart like Huawei's
+
+- Stats → Health data → Sleep now draws the night as bands across the time (awake on top, then REM, light, deep at the bottom), with bed time, wake time, the minutes and share of each stage, and how many times you woke in the night. Earlier / Later steps through the nights; the last 30 days are a bar chart and every night is listed.
+- A night that Health Sync wrote more than once, or in two pieces, is now merged minute by minute instead of being added up twice. A nap is shown on its own. Sleep totals on the cards and lists use the same merging.
+
 ## Health data: cards, charts, workouts and routes
 
 - Stats → Health data now shows your saved Health Connect data the way a health app does: a card for each thing (steps, distance, energy, heart rate, resting heart rate, heart rate variability, blood oxygen, breathing, sleep, exercise, floors, weight, body fat, blood pressure, VO2 max) with its latest value and a small chart.
