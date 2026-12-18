@@ -11,6 +11,18 @@ Every release page shows the sections below that were added since the last relea
 - The assistant can now read what your band saved on the Health data page: heart rate, resting heart rate, HRV, blood oxygen, breathing, active energy, exercise, sleep stages (deep, REM, light, awake, wake-ups) and your workouts with their average heart rate. Ask things like "how was my resting heart rate this month?" or "how long were my last workouts?".
 - Six new numbers can be compared with anything else in its analysis: hr_avg, hr_resting, hrv, spo2, workout_min and active_kcal (for example "does my resting heart rate go up when I sleep less?").
 - It follows the same "What it can see" switch as steps and sleep. Without saved band data it says so instead of guessing.
+## Habits that tick themselves from your band
+
+- In a habit's editor, "Tick it by itself" lets a Yes/no or counted habit be done automatically: Steps, Sleep (hours), Workout time (minutes) or Workouts (count), with the amount you pick, such as 8000 steps or 7 hours.
+- After each Health sync the last 3 days are checked. A day that already has a check is left alone, and a day you untick stays unticked.
+- Sleep counts the night you woke up on that day; workouts come from your band through Health Connect (once allowed on the Health data page).
+
+## Timeline: sleep and workouts from your band
+
+- The Timeline's sleep row now shows the time you were really asleep (Health Connect from your band), with a second line of what the night was made of: deep, light, REM and how many times you woke. It used to count from going to bed to waking, so it read longer than Huawei's number. Your own edits still win, and a band night beats a phone estimate.
+- Every workout from your band shows on the Timeline with its time, distance, average heart rate and energy. Tap one to open it in Health data, with its route on the map.
+- A band walk, run or ride that the phone also recorded as a trip is shown once: the trip stays (with its places) but takes the band's distance and speed. A walk you took without the phone appears as a workout inside the place you were at.
+- Backups keep the new sleep numbers (database version 43).
 
 ## Meals, water and weight go to Health Connect
 

@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lifetracker.app.data.HabitAuto
 import com.lifetracker.app.data.HabitEditor
 import com.lifetracker.app.data.HabitEntity
 import com.lifetracker.app.data.HabitForm
@@ -92,6 +93,8 @@ fun HabitEditorPage(
     var difficulty by remember { mutableStateOf(start.difficulty) }
     var reminders by remember { mutableStateOf(start.reminders.orEmpty()) }
     var focusOnly by remember { mutableStateOf(start.focusOnly == true) }
+    var autoMetric by remember { mutableStateOf(start.auto?.metric) }
+    var autoMin by remember { mutableStateOf(start.auto?.min?.let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() } ?: "") }
     var error by remember { mutableStateOf<String?>(null) }
 
     fun form(): HabitForm {
@@ -121,6 +124,7 @@ fun HabitEditorPage(
             difficulty = difficulty,
             reminders = reminders,
             focusOnly = focusOnly,
+            auto = autoMetric?.let { m -> autoMin.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }?.let { HabitAuto.Rule(m, it) } },
             description = description,
             tracking = tracking && kind != HabitStats.KIND_RELAPSE,
             steps = if (kind == HabitStats.KIND_YES_NO) steps else start.steps,
@@ -368,6 +372,29 @@ fun HabitEditorPage(
                 SwitchRow("Only a focus session can complete it", focusOnly) { focusOnly = it }
                 Text(
                     text = "The card cannot be ticked by hand: start a focus session from the Focus button, and a finished one ticks it.",
+                    fontSize = 12.sp,
+                    color = paper.ink2,
+                )
+            }
+
+            if (kind != HabitStats.KIND_RELAPSE && steps.none { it.title.isNotBlank() }) {
+                MonoLabel("Tick it by itself")
+                ChipFlow() {
+                    PaperPill("Off", autoMetric == null, { autoMetric = null })
+                    HabitAuto.Metric.values().forEach { m ->
+                        PaperPill(m.label, autoMetric == m, { if (autoMetric != m) autoMin = m.start.let { v -> if (v % 1.0 == 0.0) v.toLong().toString() else v.toString() }; autoMetric = m })
+                    }
+                }
+                autoMetric?.let { m ->
+                    PaperField(
+                        value = autoMin,
+                        onValueChange = { autoMin = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = "Done at (${m.unit}) or more",
+                    )
+                }
+                Text(
+                    text = "Ticks the last 3 days by itself from your steps, sleep and band workouts, only on days with no check. Unticking a day keeps it unticked.",
                     fontSize = 12.sp,
                     color = paper.ink2,
                 )

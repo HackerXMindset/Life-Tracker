@@ -32,6 +32,8 @@ data class HabitForm(
     val reminders: List<HabitReminders.Reminder>? = null,
     /** Only a focus session can complete the habit (Streak's `focusOnly`). Null leaves the habit's own setting. */
     val focusOnly: Boolean? = null,
+    /** Ticks the habit by itself from steps, sleep or workouts. Null means no rule. */
+    val auto: HabitAuto.Rule? = null,
 )
 
 /**
@@ -72,6 +74,7 @@ object HabitEditor {
             difficulty = difficultyOf(habit.raw),
             reminders = HabitReminders.read(habit.raw),
             focusOnly = FocusCredit.focusOnlyFlag(habit.raw),
+            auto = HabitAuto.read(habit.raw),
         )
     }
 
@@ -148,6 +151,9 @@ object HabitEditor {
             o.put("scheduleStart", dayKey(plan.scheduleStart))
         } else {
             o.remove("scheduleStart")
+        }
+        if (form.kind == HabitStats.KIND_RELAPSE || form.auto == null) o.remove("bandRule") else {
+            o.put("bandRule", JSONObject().put("metric", form.auto.metric.key).put("min", form.auto.min))
         }
         o.put("kind", form.kind)
         o.put("unitLabel", if (counted) form.unitLabel.trim() else "")
