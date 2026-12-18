@@ -6,6 +6,11 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Habits: slim, like Streak's Minimal design
+
+- Small cards are now the default and look like Streak's Minimal design: one thin line per habit with its picture, name, streak and the last five days as small squares you tap. The up-down button still switches to the big cards.
+- The top of the page is much shorter: a smaller title, a thin line for the Streak sharing status (with "Write now"), a slim Today bar with a small ring, and one scrolling line for Focus, the categories and Filter. Reorder moved into the Filter window.
+
 ## Ask the assistant about your band
 
 - The assistant can now read what your band saved on the Health data page: heart rate, resting heart rate, HRV, blood oxygen, breathing, active energy, exercise, sleep stages (deep, REM, light, awake, wake-ups) and your workouts with their average heart rate. Ask things like "how was my resting heart rate this month?" or "how long were my last workouts?".
