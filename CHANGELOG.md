@@ -6,6 +6,12 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Health Connect archive is in the backup
+
+- The backup file now holds everything saved on the Health data page: all records and every workout route (backup format 42). Restoring adds back what is missing and never overwrites what is saved.
+- The restore preview lists "Health Connect records" and "Workout routes". Older backups still load.
+- Big: heart rate makes the file larger, as it holds every reading.
+
 ## Habits: slim, like Streak's Minimal design
 
 - Small cards are now the default and look like Streak's Minimal design: one thin line per habit with its picture, name, streak and the last five days as small squares you tap. The up-down button still switches to the big cards.

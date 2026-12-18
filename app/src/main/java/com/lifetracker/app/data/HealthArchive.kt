@@ -72,6 +72,19 @@ interface HcDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertRoute(route: HcRouteEntity)
 
+    // For the backup: everything saved, and adding back only what is missing (a saved record or route is never overwritten).
+    @Query("SELECT * FROM hc_records ORDER BY startMs")
+    suspend fun allRecords(): List<HcRecordEntity>
+
+    @Query("SELECT * FROM hc_routes")
+    suspend fun allRoutes(): List<HcRouteEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMissingRecords(list: List<HcRecordEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMissingRoutes(list: List<HcRouteEntity>)
+
     @Query("SELECT type, COUNT(*) AS n, MIN(startMs) AS firstMs, MAX(startMs) AS lastMs FROM hc_records GROUP BY type ORDER BY type")
     fun summary(): Flow<List<HcTypeSummary>>
 

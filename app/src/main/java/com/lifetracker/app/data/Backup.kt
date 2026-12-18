@@ -63,6 +63,9 @@ data class BackupData(
     val mealPlans: List<MealPlanEntity> = emptyList(),
     val foodTrackers: List<FoodTrackerEntity> = emptyList(),
     val trackerEvents: List<TrackerEventEntity> = emptyList(),
+    /** What was saved from Health Connect: every record and every workout route. See [BackupCodec.hcRecordsJson]. */
+    val hcRecords: List<HcRecordEntity> = emptyList(),
+    val hcRoutes: List<HcRouteEntity> = emptyList(),
     /** Every setting of the app: file name, then key, then value. See [SettingsBackup]. */
     val settings: Map<String, Map<String, Any>> = emptyMap(),
 ) {
@@ -72,7 +75,7 @@ data class BackupData(
             moneyItems.isEmpty() && moneyEntries.isEmpty() && moneyAccounts.isEmpty() && moneyTags.isEmpty() && moneyBudgets.isEmpty() && moneyLedgers.isEmpty() && usageSessions.isEmpty() && calls.isEmpty() &&
             chargeSessions.isEmpty() && stepDays.isEmpty() && sleepNights.isEmpty() && places.isEmpty() && placeVisits.isEmpty() &&
             trips.isEmpty() && tripPoints.isEmpty() && rawFixes.isEmpty() && timelineEdits.isEmpty() && usageCombos.isEmpty() && usageStates.isEmpty() && focusSessions.isEmpty() &&
-            tripEdits.isEmpty() && pointNotes.isEmpty() && trackingProfiles.isEmpty() && mapStyles.isEmpty() && rules.isEmpty() && goals.isEmpty() && foods.isEmpty() && foodFavourites.isEmpty() && savedMeals.isEmpty() && nutrients.isEmpty() && foodNutrients.isEmpty() && supplements.isEmpty() && supplementTaken.isEmpty() && weights.isEmpty() && fasts.isEmpty() && batches.isEmpty() && mealPlans.isEmpty() && foodTrackers.isEmpty() && trackerEvents.isEmpty() && mapAreas.isEmpty() && settings.isEmpty()
+            tripEdits.isEmpty() && pointNotes.isEmpty() && trackingProfiles.isEmpty() && mapStyles.isEmpty() && rules.isEmpty() && goals.isEmpty() && foods.isEmpty() && foodFavourites.isEmpty() && savedMeals.isEmpty() && nutrients.isEmpty() && foodNutrients.isEmpty() && supplements.isEmpty() && supplementTaken.isEmpty() && weights.isEmpty() && fasts.isEmpty() && batches.isEmpty() && mealPlans.isEmpty() && foodTrackers.isEmpty() && trackerEvents.isEmpty() && mapAreas.isEmpty() && hcRecords.isEmpty() && hcRoutes.isEmpty() && settings.isEmpty()
 }
 
 /**
@@ -80,12 +83,12 @@ data class BackupData(
  *
  * `version` lets later steps add more data without breaking old backups.
  * Version 1 held only Timeline entries; version 2 adds habits, to-dos, notes
- * and the record of what was imported; version 3 adds meals, food goals and water; version 4 adds your own activities and their goals; version 5 adds money (categories, saved items and entries); version 6 adds phone usage (sessions are stored compactly as [app, start, end]); version 7 adds phone calls (each stored as [number, name, type, start, seconds]); version 8 adds charging sessions (each stored as [start, end, startLevel, endLevel, plug, source, samples, currentSamples, sumMa, sumMv, ongoing]); version 9 adds steps (each day stored as [date, steps, source]) and sleep (each night stored as [date, start, end, source]); version 10 adds places (the ones you named) and place visits (each stored as [id, place, start, end, lat, lng, source, ongoing, ignored]); version 11 adds trips (each stored as [id, start, end, from, to, distance, medianKmh, topKmh, activity, mode, modeSource]) and the position readings of each trip (each stored as [trip, time, lat, lng, accuracy]); version 12 adds every position reading, stored compactly one day at a time (see rawFixesJson); version 13 adds the speed the phone measured to each reading; version 14 adds how sure the app is of each visit (a tenth value in each visit list); version 15 adds what you changed on the Timeline (each stored as [kind, id, start, end, category, hidden, changedAt, label]); version 16 adds the app combinations you named (each stored as an object with id, name, pkgs, activityId and updatedMs); version 17 adds the stretches when the phone was off or its screen stayed off (each stored as [kind, start, end]); version 18 adds the step counter to each trip reading (a sixth value, -1 when not known); version 19 adds an icon to each activity and each app (an "icon" text, left out when there is none); version 21 adds the place categories (each stored as an object with id, name, color, icon, sortOrder and archived); version 22 adds "deduct it from" to money entries and saved items ("source" 0 mine, 1 someone else, 2 not sure, and "paidBy"; left out when it is mine) and an icon to money categories; version 23 adds "deletedAt" and "clearedAt" to habits and "deletedAt" to notes (each left out when 0); version 24 adds the check times of a habit day ("marks"); version 25 adds the ticked steps of a checklist day ("steps"); version 26 adds the focus sessions (each an object with id, habitId, targetMinutes, seconds, completed, startedAtMs, counted and label); version 27 adds the Places and trips remake: more values on each position reading (direction, altitude, battery, steps, source, profile; see rawFixesJson), pause-zone settings on places (left out when off), the edits of trips ("tripEdits"), notes on readings ("pointNotes") and tracking profiles ("trackingProfiles"). version 34 adds the food rebuild: your own foods ("foods"), starred foods ("foodFavourites"), saved meals ("savedMeals") and, on each meal, where it came from and its extra numbers (foodId, fiber100, sugar100, sodium100, sat100, mono100, poly100, animal100, amino; each left out when empty). version 35 adds vitamins and minerals: the list of nutrients ("nutrients"), what you typed for a food ("foodNutrients") and, on each meal, the amounts per 100 g it remembers ("extra"). version 36 adds the rest of the Food tab: supplements ("supplements") and the days they were taken ("supplementTaken"), body weight ("weights"), fasts ("fasts"), meal prep batches ("batches") and meal plans ("mealPlans"). version 38 adds money accounts ("moneyAccounts"), main categories (a "parentId" on a money category) and, on money entries, an account, the account a transfer went into and tags (each left out when empty). version 39 adds the tags you made for money ("moneyTags", each with a name, color and sortOrder). version 41 adds extra money books ("moneyLedgers", each with an id, name, currency, startBalance and sortOrder) and a "ledgerId" on money entries and budgets (left out for the main book). version 40 adds monthly money budgets ("moneyBudgets", each with an id, categoryId (empty for the total), amount and createdAt) and "excludeFromBudget" on money entries (left out when false). version 37 adds custom trackers ("foodTrackers") and each time one was tapped ("trackerEvents"). A file from a newer version of the app
+ * and the record of what was imported; version 3 adds meals, food goals and water; version 4 adds your own activities and their goals; version 5 adds money (categories, saved items and entries); version 6 adds phone usage (sessions are stored compactly as [app, start, end]); version 7 adds phone calls (each stored as [number, name, type, start, seconds]); version 8 adds charging sessions (each stored as [start, end, startLevel, endLevel, plug, source, samples, currentSamples, sumMa, sumMv, ongoing]); version 9 adds steps (each day stored as [date, steps, source]) and sleep (each night stored as [date, start, end, source]); version 10 adds places (the ones you named) and place visits (each stored as [id, place, start, end, lat, lng, source, ongoing, ignored]); version 11 adds trips (each stored as [id, start, end, from, to, distance, medianKmh, topKmh, activity, mode, modeSource]) and the position readings of each trip (each stored as [trip, time, lat, lng, accuracy]); version 12 adds every position reading, stored compactly one day at a time (see rawFixesJson); version 13 adds the speed the phone measured to each reading; version 14 adds how sure the app is of each visit (a tenth value in each visit list); version 15 adds what you changed on the Timeline (each stored as [kind, id, start, end, category, hidden, changedAt, label]); version 16 adds the app combinations you named (each stored as an object with id, name, pkgs, activityId and updatedMs); version 17 adds the stretches when the phone was off or its screen stayed off (each stored as [kind, start, end]); version 18 adds the step counter to each trip reading (a sixth value, -1 when not known); version 19 adds an icon to each activity and each app (an "icon" text, left out when there is none); version 21 adds the place categories (each stored as an object with id, name, color, icon, sortOrder and archived); version 22 adds "deduct it from" to money entries and saved items ("source" 0 mine, 1 someone else, 2 not sure, and "paidBy"; left out when it is mine) and an icon to money categories; version 23 adds "deletedAt" and "clearedAt" to habits and "deletedAt" to notes (each left out when 0); version 24 adds the check times of a habit day ("marks"); version 25 adds the ticked steps of a checklist day ("steps"); version 26 adds the focus sessions (each an object with id, habitId, targetMinutes, seconds, completed, startedAtMs, counted and label); version 27 adds the Places and trips remake: more values on each position reading (direction, altitude, battery, steps, source, profile; see rawFixesJson), pause-zone settings on places (left out when off), the edits of trips ("tripEdits"), notes on readings ("pointNotes") and tracking profiles ("trackingProfiles"). version 34 adds the food rebuild: your own foods ("foods"), starred foods ("foodFavourites"), saved meals ("savedMeals") and, on each meal, where it came from and its extra numbers (foodId, fiber100, sugar100, sodium100, sat100, mono100, poly100, animal100, amino; each left out when empty). version 35 adds vitamins and minerals: the list of nutrients ("nutrients"), what you typed for a food ("foodNutrients") and, on each meal, the amounts per 100 g it remembers ("extra"). version 36 adds the rest of the Food tab: supplements ("supplements") and the days they were taken ("supplementTaken"), body weight ("weights"), fasts ("fasts"), meal prep batches ("batches") and meal plans ("mealPlans"). version 38 adds money accounts ("moneyAccounts"), main categories (a "parentId" on a money category) and, on money entries, an account, the account a transfer went into and tags (each left out when empty). version 39 adds the tags you made for money ("moneyTags", each with a name, color and sortOrder). version 41 adds extra money books ("moneyLedgers", each with an id, name, currency, startBalance and sortOrder) and a "ledgerId" on money entries and budgets (left out for the main book). version 40 adds monthly money budgets ("moneyBudgets", each with an id, categoryId (empty for the total), amount and createdAt) and "excludeFromBudget" on money entries (left out when false). version 37 adds custom trackers ("foodTrackers") and each time one was tapped ("trackerEvents"). version 42 adds what was saved from Health Connect ("hcRecords", each [id, type, start, end, source, modifiedMs, data] with the data as base64 text, and "hcRoutes", each [workout id, points, savedMs, data]). A file from a newer version of the app
  * is refused rather than half-read.
  */
 object BackupCodec {
     const val APP_NAME = "life-tracker"
-    const val FORMAT_VERSION = 41
+    const val FORMAT_VERSION = 42
 
     fun encode(data: BackupData): String =
         JSONObject()
@@ -147,6 +150,8 @@ object BackupCodec {
             .put("mealPlans", array(data.mealPlans, ::planJson))
             .put("foodTrackers", array(data.foodTrackers, ::trackerJson))
             .put("trackerEvents", array(data.trackerEvents, ::trackerEventJson))
+            .put("hcRecords", hcRecordsJson(data.hcRecords))
+            .put("hcRoutes", hcRoutesJson(data.hcRoutes))
             .put("settings", SettingsCodec.toJson(data.settings))
             .toString(2)
 
@@ -217,6 +222,8 @@ object BackupCodec {
                 mealPlans = list(root, "mealPlans", required = false, ::plan),
                 foodTrackers = list(root, "foodTrackers", required = false, ::tracker),
                 trackerEvents = list(root, "trackerEvents", required = false, ::trackerEvent),
+                hcRecords = hcRecords(root),
+                hcRoutes = hcRoutes(root),
                 settings = SettingsCodec.fromJson(root.optJSONObject("settings")),
             )
         } catch (e: JSONException) {
@@ -828,6 +835,39 @@ object BackupCodec {
         return (0 until array.length()).map {
             val r = array.getJSONArray(it)
             StepDayEntity(r.getString(0), r.getInt(1), r.getString(2))
+        }
+    }
+
+    // Health Connect archive: the gzip data of each record travels as base64 text.
+    private fun hcRecordsJson(list: List<HcRecordEntity>): JSONArray {
+        val out = JSONArray()
+        val b64 = java.util.Base64.getEncoder()
+        for (r in list) out.put(JSONArray().put(r.id).put(r.type).put(r.startMs).put(r.endMs).put(r.source).put(r.modifiedMs).put(b64.encodeToString(r.data)))
+        return out
+    }
+
+    private fun hcRecords(root: JSONObject): List<HcRecordEntity> {
+        val array = root.optJSONArray("hcRecords") ?: return emptyList()
+        val b64 = java.util.Base64.getDecoder()
+        return (0 until array.length()).map {
+            val r = array.getJSONArray(it)
+            HcRecordEntity(r.getString(0), r.getString(1), r.getLong(2), r.getLong(3), r.getString(4), r.getLong(5), b64.decode(r.getString(6)))
+        }
+    }
+
+    private fun hcRoutesJson(list: List<HcRouteEntity>): JSONArray {
+        val out = JSONArray()
+        val b64 = java.util.Base64.getEncoder()
+        for (r in list) out.put(JSONArray().put(r.sessionId).put(r.points).put(r.savedMs).put(b64.encodeToString(r.data)))
+        return out
+    }
+
+    private fun hcRoutes(root: JSONObject): List<HcRouteEntity> {
+        val array = root.optJSONArray("hcRoutes") ?: return emptyList()
+        val b64 = java.util.Base64.getDecoder()
+        return (0 until array.length()).map {
+            val r = array.getJSONArray(it)
+            HcRouteEntity(r.getString(0), r.getInt(1), b64.decode(r.getString(3)), r.getLong(2))
         }
     }
 

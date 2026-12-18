@@ -25,6 +25,8 @@ object BackupSummary {
             Line("Charging sessions", d.chargeSessions.size),
             Line("Days of steps", d.stepDays.size),
             Line("Nights of sleep", d.sleepNights.size),
+            Line("Health Connect records", d.hcRecords.size),
+            Line("Workout routes", d.hcRoutes.count { it.points > 0 }),
             Line("Focus sessions", d.focusSessions.size),
             Line("Rules and goals", d.rules.size + d.goals.size),
             Line("Offline map areas (names and shapes only, not the map files)", d.mapAreas.size),
