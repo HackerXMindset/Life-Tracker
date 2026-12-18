@@ -6,6 +6,12 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Habits that tick themselves from your band
+
+- In a habit's editor, "Tick it by itself" lets a Yes/no or counted habit be done automatically: Steps, Sleep (hours), Workout time (minutes) or Workouts (count), with the amount you pick, such as 8000 steps or 7 hours.
+- After each Health sync the last 3 days are checked. A day that already has a check is left alone, and a day you untick stays unticked.
+- Sleep counts the night you woke up on that day; workouts come from your band through Health Connect (once allowed on the Health data page).
+
 ## Sleep chart like Huawei's
 
 - Stats → Health data → Sleep now draws the night as bands across the time (awake on top, then REM, light, deep at the bottom), with bed time, wake time, the minutes and share of each stage, and how many times you woke in the night. Earlier / Later steps through the nights; the last 30 days are a bar chart and every night is listed.
