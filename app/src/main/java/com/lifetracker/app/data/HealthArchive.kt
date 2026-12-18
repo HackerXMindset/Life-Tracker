@@ -275,6 +275,7 @@ object HealthArchive {
             }
             if (any) syncRoutes(client, dao)
             _progress.value = ""
+            if (any) runCatching { HcTimeline.applySleep(context) }
             prefs.edit {
                 putLong("last_run", System.currentTimeMillis())
                 putString("note", if (problems.isEmpty()) "" else "Some types could not be read this time: " + problems.joinToString("; ").take(300))

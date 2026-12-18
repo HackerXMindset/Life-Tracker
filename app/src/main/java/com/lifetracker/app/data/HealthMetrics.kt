@@ -194,6 +194,17 @@ object HcMetrics {
         }
     }
 
+    /** "deep 2h 40m, light 4h 26m, REM 2h 01m, woke 3 times" for a night with stages, else empty. */
+    fun nightDetail(n: Night): String {
+        if (!n.hasStages) return ""
+        val woke = when (n.wakeCount) {
+            0 -> "no wake-ups"
+            1 -> "woke once"
+            else -> "woke ${n.wakeCount} times"
+        }
+        return "deep ${duration(n.deepMin)}, light ${duration(n.lightMin)}, REM ${duration(n.remMin)}, $woke"
+    }
+
     private fun normStage(s: Int): Int = when (s) {
         1, 3, 7 -> 1
         4, 5, 6 -> s

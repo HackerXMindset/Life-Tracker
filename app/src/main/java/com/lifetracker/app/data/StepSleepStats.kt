@@ -64,8 +64,12 @@ object SleepStats {
     fun mayReplace(existing: SleepNightEntity?, newSource: String): Boolean =
         existing == null || rank(newSource) >= rank(existing.source)
 
-    fun minutes(n: SleepNightEntity): Int =
-        if (n.source == SKIPPED) 0 else ((n.endMs - n.startMs) / 60_000L).toInt().coerceAtLeast(0)
+    /** Minutes slept: the band's time really asleep when it is known, else from going to bed to waking. */
+    fun minutes(n: SleepNightEntity): Int = when {
+        n.source == SKIPPED -> 0
+        n.asleepMin >= 0 -> n.asleepMin
+        else -> ((n.endMs - n.startMs) / 60_000L).toInt().coerceAtLeast(0)
+    }
 
     /** Average minutes per counted night. */
     fun averageMinutes(list: List<SleepNightEntity>): Int {

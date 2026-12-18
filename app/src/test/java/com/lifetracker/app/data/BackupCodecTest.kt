@@ -108,6 +108,7 @@ class BackupCodecTest {
         sleepNights = listOf(
             SleepNightEntity("2026-10-09", 1_760_000_000_000L, 1_760_026_000_000L, SleepStats.ESTIMATE),
             SleepNightEntity("2026-10-08", 1_759_900_000_000L, 1_759_925_000_000L, SleepStats.MANUAL),
+            SleepNightEntity("2026-10-07", 1_759_800_000_000L, 1_759_833_000_000L, SleepStats.HEALTH_CONNECT, 547, "deep 2h 40m, light 4h 26m, REM 2h 01m, woke 3 times"),
         ),
         places = listOf(
             PlaceEntity("p1", "Central \"Library\"", "study", 28.6139, 77.2090, 150, false, 1_760_000_000_000L),

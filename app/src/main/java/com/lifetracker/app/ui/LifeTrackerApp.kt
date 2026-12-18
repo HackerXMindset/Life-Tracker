@@ -265,6 +265,10 @@ fun LifeTrackerApp() {
                             onOpenLive = { openPage(Page.Live, Part.Data) },
                             onOpenReplay = { replayRange = it + "|" + it + "|" + it },
                             onOpenGoals = { openPage(Page.Goals, Part.Settings) },
+                            onOpenWorkout = { id ->
+                                HealthNav.initial = "wo:$id"
+                                openPage(Page.HealthData, Part.Data)
+                            },
                         )
                         Tab.Habits -> HabitsScreen(onOpenGoals = { openPage(Page.Goals, Part.Settings) })
                         Tab.Food -> FoodScreen()

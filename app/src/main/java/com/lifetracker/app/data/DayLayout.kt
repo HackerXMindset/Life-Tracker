@@ -17,7 +17,7 @@ object DayLayout {
     /** A thing with no length of its own (a note, a to-do, a logged moment) still covers this much of the day. */
     private const val POINT_MS = 60_000L
 
-    enum class Kind { ENTRY, TODO, NOTE, MEAL, CALL, CHARGE, SLEEP, PHONE }
+    enum class Kind { ENTRY, TODO, NOTE, MEAL, CALL, CHARGE, SLEEP, PHONE, WORKOUT }
 
     /** One thing that happened. [ref] is the underlying record the screen needs to draw and edit it. */
     class Item(
