@@ -109,6 +109,8 @@ class DayActions(
     val onCalls: () -> Unit,
     val onCharging: () -> Unit,
     val onSleep: () -> Unit,
+    /** Tapping a workout from the band opens it in Health data (with its route). */
+    val onWorkout: (String) -> Unit = {},
     val onFood: () -> Unit,
     val onFillIn: (startMs: Long, endMs: Long) -> Unit,
     val onTripMode: (TripEntity, String) -> Unit,
@@ -641,9 +643,29 @@ private fun describe(item: DayLayout.Item, a: DayActions): Look {
             val over = chosen(n.date, TimelineEdits.SLEEP)
             Look(
                 color = (over ?: a.types.byId("Sleep")).displayColor(), title = "Slept " + formatDuration(SleepStats.minutes(n)),
-                lines = listOf(clock(n.startMs) + " → " + clock(n.endMs) + " · " + SleepStats.label(n.source)),
+                lines = listOfNotNull(clock(n.startMs) + " → " + clock(n.endMs) + " · " + SleepStats.label(n.source), n.detail.takeIf { it.isNotEmpty() }),
                 icon = (over ?: a.types.byId("Sleep")).icon.ifEmpty { "moon" },
                 chip = over?.name ?: "Sleep", trailing = null, editable = true, onClick = { a.onEditItem(item) },
+            )
+        }
+        DayLayout.Kind.WORKOUT -> {
+            val w = item.ref as com.lifetracker.app.data.HcTimeline.Workout
+            val exercise = a.types.byId("Exercise")
+            val facts = listOfNotNull(
+                w.distanceM?.let { String.format(java.util.Locale.US, "%.2f km", it / 1000.0) },
+                w.avgHr?.let { "average $it bpm" },
+                w.kcal?.let { "$it kcal" },
+            )
+            Look(
+                color = exercise.displayColor(), title = w.title,
+                lines = listOf((listOf(clock(w.startMs) + " → " + clock(w.endMs)) + facts + listOf("from your band")).joinToString(" · ")),
+                icon = when (com.lifetracker.app.data.HcTimeline.travelMode(w.type)) {
+                    "cycle" -> "bike"
+                    "walk" -> "footprints"
+                    "run" -> "activity"
+                    else -> exercise.icon.ifEmpty { "dumbbell" }
+                },
+                chip = "Workout", trailing = lengthText(item.endMs - item.startMs), editable = false, onClick = { a.onWorkout(w.id) },
             )
         }
         DayLayout.Kind.TODO -> {

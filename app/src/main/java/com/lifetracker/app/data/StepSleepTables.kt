@@ -34,6 +34,10 @@ data class SleepNightEntity(
     val startMs: Long,
     val endMs: Long,
     val source: String,
+    /** Minutes really asleep (a band's stages leave out the time awake in bed); -1 when only start and end are known. Added in database version 43. */
+    val asleepMin: Int = -1,
+    /** A short line about the stages ("deep 2h 40m, light 4h 26m, REM 2h 01m, woke 3 times"), or empty. Added in database version 43. */
+    val detail: String = "",
 )
 
 @Dao
