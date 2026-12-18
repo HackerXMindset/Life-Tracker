@@ -394,7 +394,7 @@ fun HabitEditorPage(
                     )
                 }
                 Text(
-                    text = "Ticks the last 3 days by itself from your steps, sleep and band workouts, only on days with no check. Unticking a day keeps it unticked.",
+                    text = "Ticks every day since the habit started by itself, from your steps, sleep and band workouts, only on days with no check. Unticking a day keeps it unticked.",
                     fontSize = 12.sp,
                     color = paper.ink2,
                 )
