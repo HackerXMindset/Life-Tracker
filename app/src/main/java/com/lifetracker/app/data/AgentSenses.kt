@@ -12,12 +12,13 @@ import kotlinx.coroutines.flow.first
  * focus, a whole day, and the analysis of any metrics together. Every report is worked out here from the app's own tables.
  */
 object AgentSenses {
-    val KINDS = setOf("steps", "sleep", "phone", "calls", "charging", "places", "trips", "rules", "goals", "body", "focus", "series", "day")
+    val KINDS = setOf("steps", "sleep", "phone", "calls", "charging", "places", "trips", "rules", "goals", "body", "focus", "health", "series", "day")
 
     /** The metrics a "series" lookup (analysis) can take, for the prompt. */
     const val METRIC_HELP =
         "steps, sleep_h, screen_h, app:<app name>, calls, call_min, charge_h, spent, earned, category:<expense category>, kcal, protein, carbs, fat, " +
-            "water_ml, weight_kg, focus_min, habit:<habit name>, activity:<timeline activity>, place:<place name>, trip_km, trips"
+            "water_ml, weight_kg, focus_min, habit:<habit name>, activity:<timeline activity>, place:<place name>, trip_km, trips, " +
+            "hr_avg, hr_resting, hrv, spo2, workout_min, active_kcal (the last six come from your band)"
 
     private fun zone(): ZoneId = ZoneId.systemDefault()
     private fun hours(ms: Long): Double = ms / 3_600_000.0
@@ -39,7 +40,7 @@ object AgentSenses {
     fun areaOfMetric(key: String): AgentArea? {
         val k = key.trim().lowercase(Locale.ROOT)
         return when {
-            k in setOf("steps", "sleep_h", "screen_h", "calls", "call_min", "charge_h") || k.startsWith("app:") -> AgentArea.DEVICE
+            k in setOf("steps", "sleep_h", "screen_h", "calls", "call_min", "charge_h") || k in AgentHealth.SERIES || k.startsWith("app:") -> AgentArea.DEVICE
             k in setOf("trip_km", "trips") || k.startsWith("place:") -> AgentArea.PLACES
             k in setOf("spent", "earned") || k.startsWith("category:") -> AgentArea.MONEY
             k in setOf("kcal", "protein", "carbs", "fat", "water_ml", "weight_kg") -> AgentArea.FOOD
@@ -64,6 +65,7 @@ object AgentSenses {
             AgentAnalysis.Series(name, unit, if (zero) AgentAnalysis.zeroFill(values, p.from, p.last) else values) to null
 
         return when {
+            k in AgentHealth.SERIES -> series(k, AgentHealth.SERIES.getValue(k).unit, AgentHealth.series(context, k, p.from, p.to))
             k == "steps" -> series("steps", "steps", db.stepDao().allDays().filter { inDays(it.date, p) && it.steps > 0 }.associate { it.date to it.steps.toDouble() })
             k == "sleep_h" -> series(
                 "sleep_h", "h",
@@ -483,7 +485,7 @@ object AgentSenses {
 
     /** The areas a lookup reads (so the "What it can see" switches apply). */
     fun areaOfLookup(what: String): AgentArea? = when (what) {
-        "steps", "sleep", "phone", "calls", "charging" -> AgentArea.DEVICE
+        "steps", "sleep", "phone", "calls", "charging", "health" -> AgentArea.DEVICE
         "places", "trips", "goals" -> AgentArea.PLACES
         "rules" -> AgentArea.RULES
         "body" -> AgentArea.FOOD
@@ -504,6 +506,7 @@ object AgentSenses {
         "goals" -> goalsReport(context)
         "body" -> bodyReport(context, l)
         "focus" -> focusReport(context, l)
+        "health" -> AgentHealth.report(context, l.from, l.to)
         "series" -> seriesReport(context, l)
         "day" -> dayReport(context, l.from)
         else -> "I cannot look up \"${l.what}\"."

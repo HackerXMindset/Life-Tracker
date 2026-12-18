@@ -6,6 +6,11 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Ask the assistant about your band
+
+- The assistant can now read what your band saved on the Health data page: heart rate, resting heart rate, HRV, blood oxygen, breathing, active energy, exercise, sleep stages (deep, REM, light, awake, wake-ups) and your workouts with their average heart rate. Ask things like "how was my resting heart rate this month?" or "how long were my last workouts?".
+- Six new numbers can be compared with anything else in its analysis: hr_avg, hr_resting, hrv, spo2, workout_min and active_kcal (for example "does my resting heart rate go up when I sleep less?").
+- It follows the same "What it can see" switch as steps and sleep. Without saved band data it says so instead of guessing.
 ## Habits that tick themselves from your band
 
 - In a habit's editor, "Tick it by itself" lets a Yes/no or counted habit be done automatically: Steps, Sleep (hours), Workout time (minutes) or Workouts (count), with the amount you pick, such as 8000 steps or 7 hours.
