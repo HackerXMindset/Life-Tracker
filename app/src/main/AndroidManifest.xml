@@ -64,6 +64,10 @@
     <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" />
     <uses-permission android:name="android.permission.health.READ_VO2_MAX" />
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
+    <!-- What you log here goes back to Health Connect, only if you switch that on (Settings > Steps and sleep). -->
+    <uses-permission android:name="android.permission.health.WRITE_NUTRITION" />
+    <uses-permission android:name="android.permission.health.WRITE_HYDRATION" />
+    <uses-permission android:name="android.permission.health.WRITE_WEIGHT" />
     <!-- Only for the fallback: counts steps with the phone's own step counter. Optional. -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 

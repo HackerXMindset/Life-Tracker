@@ -12,6 +12,19 @@ Every release page shows the sections below that were added since the last relea
 - After each Health sync the last 3 days are checked. A day that already has a check is left alone, and a day you untick stays unticked.
 - Sleep counts the night you woke up on that day; workouts come from your band through Health Connect (once allowed on the Health data page).
 
+## Timeline: sleep and workouts from your band
+
+- The Timeline's sleep row now shows the time you were really asleep (Health Connect from your band), with a second line of what the night was made of: deep, light, REM and how many times you woke. It used to count from going to bed to waking, so it read longer than Huawei's number. Your own edits still win, and a band night beats a phone estimate.
+- Every workout from your band shows on the Timeline with its time, distance, average heart rate and energy. Tap one to open it in Health data, with its route on the map.
+- A band walk, run or ride that the phone also recorded as a trip is shown once: the trip stays (with its places) but takes the band's distance and speed. A walk you took without the phone appears as a workout inside the place you were at.
+- Backups keep the new sleep numbers (database version 43).
+
+## Meals, water and weight go to Health Connect
+
+- Settings → Steps and sleep has a new switch: "Send meals, water and weight to Health Connect". Switched on and allowed, every meal goes over with its calories, protein, carbs, fat, fibre, sugar and sodium; each day's water and weight go too, so Google Fit and other apps can see them.
+- Editing a meal changes its record, deleting it removes the record. Only changes are sent, after each Health sync.
+- Walks and runs the phone records are not sent. What this app sends is not copied back into the Health data archive.
+
 ## Sleep chart like Huawei's
 
 - Stats → Health data → Sleep now draws the night as bands across the time (awake on top, then REM, light, deep at the bottom), with bed time, wake time, the minutes and share of each stage, and how many times you woke in the night. Earlier / Later steps through the nights; the last 30 days are a bar chart and every night is listed.

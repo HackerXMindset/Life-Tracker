@@ -18,6 +18,8 @@ object HealthSync {
         HealthSettings(context).lastSync = LocalDateTime.now().format(DateTimeFormatter.ofPattern("d MMM, h:mm a"))
         // Everything else Health Connect holds (heart rate, SpO2, workouts, routes...) is copied and kept, once it has been allowed on the Health data page.
         runCatching { HealthArchive.syncIfDue(context) }
+        // What you log here (meals, water, weight) goes back to Health Connect, if you switched that on.
+        runCatching { HcWriteBack.run(context) }
         // Habits with a "tick it by itself" rule are ticked from what was just read.
         runCatching { HabitAutoTick.run(context, today) }
     }

@@ -162,7 +162,7 @@ private suspend fun readGranted(context: Context): Set<String> = withContext(Dis
 /** Stats → Health data: everything Health Connect holds (from the Huawei band through Health Sync), saved here and shown as cards, charts and workouts. */
 @Composable
 fun HealthDataScreen(onBack: () -> Unit) {
-    var sub by rememberSaveable { mutableStateOf("") }
+    var sub by rememberSaveable { mutableStateOf(HealthNav.take()) }
     fun parent(s: String): String = when {
         s.startsWith("hr:") -> "m:HEART"
         s.startsWith("wo:") -> "w"
