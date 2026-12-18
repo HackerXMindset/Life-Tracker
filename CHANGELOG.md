@@ -6,6 +6,10 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Self-ticking habits look at every day
+
+- A habit set to "Tick it by itself" now fills in every day since the habit started that met its rule (before, only the last 3 days). Days that already have a check are left alone, and a day you untick stays unticked.
+
 ## Ask the assistant about your band
 
 - The assistant can now read what your band saved on the Health data page: heart rate, resting heart rate, HRV, blood oxygen, breathing, active energy, exercise, sleep stages (deep, REM, light, awake, wake-ups) and your workouts with their average heart rate. Ask things like "how was my resting heart rate this month?" or "how long were my last workouts?".
