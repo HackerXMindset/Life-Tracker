@@ -18,7 +18,7 @@ class HabitsSettings(context: Context) {
 
     /** True for the small cards (the up-down button next to the notes icon in Streak). */
     var compact: Boolean
-        get() = prefs.getBoolean("compact", true)
+        get() = prefs.getBoolean("compact", false)
         set(value) = prefs.edit { putBoolean("compact", value) }
 
     /** Weigh the Today ring by each habit's difficulty (easy 1, medium 2, hard 3), as Streak's own switch does. Off by default. */
