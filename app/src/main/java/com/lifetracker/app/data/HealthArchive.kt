@@ -75,6 +75,9 @@ interface HcDao {
     @Query("SELECT type, COUNT(*) AS n, MIN(startMs) AS firstMs, MAX(startMs) AS lastMs FROM hc_records GROUP BY type ORDER BY type")
     fun summary(): Flow<List<HcTypeSummary>>
 
+    @Query("DELETE FROM hc_records WHERE source = :source")
+    suspend fun deleteFromSource(source: String)
+
     @Query("SELECT id FROM hc_records WHERE type = 'ExerciseSessionRecord' AND id NOT IN (SELECT sessionId FROM hc_routes) ORDER BY startMs DESC")
     suspend fun sessionsWithoutRoute(): List<String>
 
@@ -201,6 +204,9 @@ object HealthArchive {
     private const val DUE_MS = 20 * 60_000L
     private val FLOOR: Instant = Instant.parse("2015-01-01T00:00:00Z")
     private val lock = Mutex()
+
+    /** This app's own package: what it sent to Health Connect (see HcWriteBack) is not copied back into the archive. */
+    @Volatile private var own = ""
     private val _progress = MutableStateFlow("")
 
     /** What the copy is doing right now, empty when idle. */
@@ -243,6 +249,8 @@ object HealthArchive {
             val client = HealthConnectClient.getOrCreate(context)
             val granted = client.permissionController.getGrantedPermissions()
             val dao = AppDatabase.get(context).hcDao()
+            own = context.packageName
+            dao.deleteFromSource(own)
             val prefs = prefs(context)
             val problems = ArrayList<String>()
             var any = false
@@ -319,7 +327,7 @@ object HealthArchive {
                         pageToken = token,
                     ),
                 )
-                val rows = response.records.map { toEntity(name, it) }
+                val rows = response.records.filter { it.metadata.dataOrigin.packageName != own }.map { toEntity(name, it) }
                 if (rows.isNotEmpty()) dao.upsert(rows)
                 saved += rows.size
                 _progress.value = label(name) + ": " + saved + " saved"

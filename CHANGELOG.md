@@ -6,6 +6,12 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Meals, water and weight go to Health Connect
+
+- Settings → Steps and sleep has a new switch: "Send meals, water and weight to Health Connect". Switched on and allowed, every meal goes over with its calories, protein, carbs, fat, fibre, sugar and sodium; each day's water and weight go too, so Google Fit and other apps can see them.
+- Editing a meal changes its record, deleting it removes the record. Only changes are sent, after each Health sync.
+- Walks and runs the phone records are not sent. What this app sends is not copied back into the Health data archive.
+
 ## Sleep chart like Huawei's
 
 - Stats → Health data → Sleep now draws the night as bands across the time (awake on top, then REM, light, deep at the bottom), with bed time, wake time, the minutes and share of each stage, and how many times you woke in the night. Earlier / Later steps through the nights; the last 30 days are a bar chart and every night is listed.

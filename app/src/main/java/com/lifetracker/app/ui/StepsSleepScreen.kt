@@ -167,6 +167,7 @@ fun StepsSleepScreen(onBack: () -> Unit, part: Part = Part.Data, vm: StepsSleepV
                             }
                         }
                         SettingsRow(R.drawable.ic_p_ext, "Open Health Connect", "Change what this app may read", onClick = ::openSettings)
+                        HealthWriteBackCard()
                         Text(
                             "Steps come from Health Connect, which on Android 14 and newer counts your phone's steps itself. " +
                                 "It only started counting when an app was first allowed to read steps, so earlier days stay empty unless another app saved them there.",
