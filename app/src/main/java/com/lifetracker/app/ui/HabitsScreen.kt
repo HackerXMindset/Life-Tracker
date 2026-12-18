@@ -167,8 +167,8 @@ fun HabitsScreen(onOpenGoals: () -> Unit = {}, vm: HabitsViewModel = viewModel()
         onBack = { showNotes = false },
     ) else LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = "top") {
             TopBar(
@@ -185,15 +185,19 @@ fun HabitsScreen(onOpenGoals: () -> Unit = {}, vm: HabitsViewModel = viewModel()
             item(key = "empty") { EmptyCard() }
         } else {
             item(key = "modes") { ModeSwitch(ui.mode, vm::setMode) }
-            item(key = "tools") {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            item(key = "chips") {
+                // One scrolling line: Focus, the categories, and the filter at the end (Streak's chip row).
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     PaperPill(if (focusState != null) "Focus  ● running" else "Focus", focusState != null, { focusFor = "" })
-                    PaperPill("Reorder", false, { showReorder = true })
+                    if (ui.chips.isNotEmpty()) {
+                        PaperPill("All", ui.category.isEmpty(), { vm.setCategory("") })
+                        ui.chips.forEach { name -> PaperPill(name, name == ui.category, { vm.setCategory(name) }) }
+                    }
                     PaperPill(if (ui.filter.active) "Filter  ●" else "Filter", ui.filter.active, { showFilter = true })
                 }
-            }
-            if (ui.chips.isNotEmpty()) {
-                item(key = "chips") { CategoryChips(ui.chips, ui.category, vm::setCategory) }
             }
         }
         if (ui.hasAny && ui.rows.isEmpty() && ui.hiddenCount > 0) {
@@ -302,6 +306,7 @@ fun HabitsScreen(onOpenGoals: () -> Unit = {}, vm: HabitsViewModel = viewModel()
             SwitchRow("Hide completed", f.hideCompleted) { vm.setFilter(f.copy(hideCompleted = it)) }
             SwitchRow("Hide tracking-only habits", f.hideTracking) { vm.setFilter(f.copy(hideTracking = it)) }
             SwitchRow("Completed last", f.completedLast) { vm.setFilter(f.copy(completedLast = it)) }
+            PaperButton("Reorder habits", { showFilter = false; showReorder = true }, style = PaperButtonStyle.Ghost, small = true)
             Text(
                 text = "Nothing is deleted or changed; cards are only hidden or moved. The ring at the top still counts every habit that is due.",
                 fontSize = 12.sp,
@@ -341,8 +346,8 @@ private fun TopBar(compact: Boolean, onToggle: () -> Unit, onNew: () -> Unit, on
         Text(
             text = "Habits",
             modifier = Modifier.weight(1f),
-            fontSize = 38.sp,
-            lineHeight = 40.sp,
+            fontSize = 28.sp,
+            lineHeight = 32.sp,
             fontWeight = FontWeight.Bold,
             color = paper.ink,
             maxLines = 1,
@@ -379,28 +384,27 @@ private fun StreakStrip(source: HabitSource) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            if (source == HabitSource.Own) {
-                PaperChip("Shared with Streak")
-                Text(
-                    text = result ?: note ?: when {
-                        !canWrite -> "Streak's folder is not set up for writing. See Settings, Habits."
-                        lastSent != null -> "Last sent $lastSent · Streak picks it up at its next check"
-                        else -> "Nothing sent yet · Streak picks it up at its next check"
-                    },
-                    fontSize = 11.sp,
-                    color = paper.ink2,
-                )
+        Text(
+            text = if (source == HabitSource.Own) {
+                "Shared with Streak · " + (result ?: note ?: when {
+                    !canWrite -> "folder not set up (Settings, Habits)"
+                    lastSent != null -> "sent $lastSent"
+                    else -> "nothing sent yet"
+                })
             } else {
-                PaperChip("From Streak")
-                Text("Your habits come from Streak's backups. Tap a habit to open it in Streak.", fontSize = 11.sp, color = paper.ink2)
-            }
-        }
+                "From Streak · tap a habit to open it there"
+            },
+            modifier = Modifier.weight(1f),
+            fontSize = 11.sp,
+            color = paper.ink2,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         if (source == HabitSource.Own) {
-            PaperButton(
+            Text(
                 text = if (sending) "Sending..." else "Write now",
-                onClick = {
-                    if (!sending) {
+                modifier = Modifier
+                    .clickable(enabled = canWrite && !sending) {
                         sending = true
                         scope.launch {
                             result = try {
@@ -412,9 +416,11 @@ private fun StreakStrip(source: HabitSource) {
                             tick++
                         }
                     }
-                },
-                small = true,
-                enabled = canWrite && !sending,
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (canWrite && !sending) paper.ink else paper.ink2,
+                textDecoration = TextDecoration.Underline,
             )
         }
     }
@@ -451,17 +457,16 @@ private fun TodayCard(today: LocalDate, progress: TodayProgress) {
     }
     PaperCard(modifier = Modifier.fillMaxWidth(), padding = 0.dp, shadow = false) {
         Row(
-            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 14.dp),
+            modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = today.format(DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.getDefault())),
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
                     color = paper.ink2,
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(text = title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = paper.ink)
+                Text(text = title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = paper.ink)
             }
             Ring(progress.ratio)
         }
@@ -471,9 +476,9 @@ private fun TodayCard(today: LocalDate, progress: TodayProgress) {
 @Composable
 private fun Ring(ratio: Float) {
     val paper = LocalPaper.current
-    Box(modifier = Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val width = 7.dp.toPx()
+            val width = 5.dp.toPx()
             val inset = width / 2
             val arc = Size(size.width - width, size.height - width)
             drawArc(paper.surface2, 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(width))
@@ -481,7 +486,7 @@ private fun Ring(ratio: Float) {
                 drawArc(paper.accent, -90f, 360f * ratio, false, Offset(inset, inset), arc, style = Stroke(width, cap = StrokeCap.Round))
             }
         }
-        Text(text = "${Math.round(ratio * 100)}%", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = paper.ink)
+        Text(text = "${Math.round(ratio * 100)}%", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = paper.ink)
     }
 }
 
@@ -537,6 +542,11 @@ private fun HabitCardView(
     val accent = Color(habit.color.toInt())
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
+    // Small cards on Week: one thin line, the name and the last five days (Streak's Minimal design).
+    if (compact && mode == HabitMode.Week) {
+        MinimalHabitRow(row, today, accent, muted, onOpen, onHold, onDay, onMenu)
+        return
+    }
     PaperCard(
         modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = onHold),
         padding = if (compact) 11.dp else 16.dp,
@@ -582,6 +592,80 @@ private fun HabitCardView(
                 Spacer(Modifier.height(16.dp))
                 HabitCalendarView(row.rules, mode, today, accent, onDay, onMenu)
             }
+    }
+}
+
+/** One thin line per habit: its picture, its name and streak, and the last five days to tap. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun MinimalHabitRow(
+    row: HabitRow,
+    today: LocalDate,
+    accent: Color,
+    muted: Color,
+    onOpen: () -> Unit,
+    onHold: () -> Unit,
+    onDay: (LocalDate) -> Unit,
+    onMenu: (LocalDate) -> Unit,
+) {
+    val habit = row.habit
+    val days = remember(today) { (4 downTo 0).map { today.minusDays(it.toLong()) } }
+    PaperCard(
+        modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = onHold),
+        padding = 8.dp,
+        shadow = false,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GlyphTile(habit, accent, 36.dp)
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = habit.name,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (row.paused) {
+                        Text("Paused", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = PAUSED_BLUE)
+                    } else if (!row.tracking) {
+                        Icon(painterResource(R.drawable.ic_flame), contentDescription = "Streak", modifier = Modifier.size(12.dp), tint = accent)
+                        Spacer(Modifier.width(2.dp))
+                        Text(row.streakText, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = muted, maxLines = 1)
+                    }
+                    if (row.stepsTotal > 0) {
+                        Text("  ·  ${row.stepsToday}/${row.stepsTotal}", fontSize = 11.5.sp, color = muted, maxLines = 1)
+                    } else if (habit.kind == HabitStats.KIND_COUNTED && !row.tracking && habit.target > 0) {
+                        Text("  ·  ${amount(row.todayCount)}/${amount(habit.target)}", fontSize = 11.5.sp, color = muted, maxLines = 1)
+                    }
+                }
+            }
+            Spacer(Modifier.width(6.dp))
+            days.forEach { date ->
+                val cell = row.rules.cell(date)
+                val fill = cellColor(cell, accent)
+                Column(modifier = Modifier.padding(start = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).take(2),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = muted,
+                        maxLines = 1,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clip(Wobble.Small)
+                            .background(fill)
+                            .then(if (date == today) Modifier.border(1.75.dp, ringColor(fill, accent), Wobble.Small) else Modifier)
+                            .dayTouch(date, today, onDay, onMenu),
+                    )
+                }
+            }
+        }
     }
 }
 
