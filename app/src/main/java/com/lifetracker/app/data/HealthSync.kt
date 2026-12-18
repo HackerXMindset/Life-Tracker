@@ -20,6 +20,8 @@ object HealthSync {
         runCatching { HealthArchive.syncIfDue(context) }
         // What you log here (meals, water, weight) goes back to Health Connect, if you switched that on.
         runCatching { HcWriteBack.run(context) }
+        // Habits with a "tick it by itself" rule are ticked from what was just read.
+        runCatching { HabitAutoTick.run(context, today) }
     }
 
     /** Works out the last few nights from phone use. Never touches a night you edited or Health Connect supplied. */
