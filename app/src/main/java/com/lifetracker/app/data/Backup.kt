@@ -831,10 +831,14 @@ object BackupCodec {
         }
     }
 
-    // Sleep is one short list per night: [date, start, end, source].
+    // Sleep is one short list per night: [date, start, end, source], then (from a band) the minutes really asleep and a line about the stages.
     private fun sleepJson(list: List<SleepNightEntity>): JSONArray {
         val out = JSONArray()
-        for (n in list) out.put(JSONArray().put(n.date).put(n.startMs).put(n.endMs).put(n.source))
+        for (n in list) {
+            val row = JSONArray().put(n.date).put(n.startMs).put(n.endMs).put(n.source)
+            if (n.asleepMin >= 0 || n.detail.isNotEmpty()) row.put(n.asleepMin).put(n.detail)
+            out.put(row)
+        }
         return out
     }
 
@@ -842,7 +846,7 @@ object BackupCodec {
         val array = root.optJSONArray("sleepNights") ?: return emptyList()
         return (0 until array.length()).map {
             val r = array.getJSONArray(it)
-            SleepNightEntity(r.getString(0), r.getLong(1), r.getLong(2), r.getString(3))
+            SleepNightEntity(r.getString(0), r.getLong(1), r.getLong(2), r.getString(3), r.optInt(4, -1), r.optString(5, ""))
         }
     }
 

@@ -108,7 +108,10 @@ object HealthConnectSync {
         val sleepDao = db.sleepDao()
         for ((date, pair) in SleepStats.nightly(sessions, zone)) {
             val key = date.toString()
-            if (SleepStats.mayReplace(sleepDao.night(key), SleepStats.HEALTH_CONNECT)) {
+            val existing = sleepDao.night(key)
+            // A night worked out from the band's stages (see HcTimeline.applySleep) is better than this plain start and end.
+            val fromStages = existing != null && existing.source == SleepStats.HEALTH_CONNECT && existing.asleepMin >= 0
+            if (!fromStages && SleepStats.mayReplace(existing, SleepStats.HEALTH_CONNECT)) {
                 sleepDao.upsert(SleepNightEntity(key, pair.first, pair.second, SleepStats.HEALTH_CONNECT))
             }
         }
