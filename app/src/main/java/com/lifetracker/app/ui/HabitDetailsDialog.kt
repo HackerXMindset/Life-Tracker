@@ -52,6 +52,7 @@ fun HabitDetailsPage(
     onClearProgress: () -> Unit,
     /** Pause from today (true) or resume (false). */
     onPause: (Boolean) -> Unit,
+    onPauseFor: (Int) -> Unit = {},
     /** The weekdays (1 = Monday ... 7 = Sunday) that never count. */
     onRestDays: (List<Int>) -> Unit,
     /** Opens the focus timer for this habit. */
@@ -131,6 +132,14 @@ fun HabitDetailsPage(
                 style = PaperButtonStyle.Ghost,
                 small = true,
             )
+            if (!paused) {
+                ChipFlow(modifier = Modifier.padding(top = 6.dp)) {
+                    listOf(3 to "3 days", 7 to "1 week", 14 to "2 weeks", 30 to "1 month").forEach { (n, label) ->
+                        PaperPill(label, false, { onPauseFor(n) })
+                    }
+                }
+                Text("Or pause it from today for a set time; it resumes by itself.", fontSize = 11.5.sp, color = paper.ink2)
+            }
             MonoLabel("Rest days (never count)", modifier = Modifier.padding(top = 10.dp))
             ChipFlow(modifier = Modifier.padding(top = 4.dp)) {
                 HabitEditor.DAY_NAMES.forEachIndexed { i, label ->
