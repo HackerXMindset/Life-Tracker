@@ -26,7 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lifetracker.app.data.AppFeature
+import com.lifetracker.app.data.Feature as AppFeature
 import com.lifetracker.app.data.Features
 import com.lifetracker.app.data.HcMetrics
 import com.lifetracker.app.data.HcTimeline
