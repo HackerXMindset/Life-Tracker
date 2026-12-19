@@ -542,11 +542,6 @@ private fun HabitCardView(
     val accent = Color(habit.color.toInt())
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
-    // Small cards on Week: one thin line, the name and the last five days (Streak's Minimal design).
-    if (compact && mode == HabitMode.Week) {
-        MinimalHabitRow(row, today, accent, muted, onOpen, onHold, onDay, onMenu)
-        return
-    }
     PaperCard(
         modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = onHold),
         padding = if (compact) 11.dp else 16.dp,
@@ -592,80 +587,6 @@ private fun HabitCardView(
                 Spacer(Modifier.height(16.dp))
                 HabitCalendarView(row.rules, mode, today, accent, onDay, onMenu)
             }
-    }
-}
-
-/** One thin line per habit: its picture, its name and streak, and the last five days to tap. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun MinimalHabitRow(
-    row: HabitRow,
-    today: LocalDate,
-    accent: Color,
-    muted: Color,
-    onOpen: () -> Unit,
-    onHold: () -> Unit,
-    onDay: (LocalDate) -> Unit,
-    onMenu: (LocalDate) -> Unit,
-) {
-    val habit = row.habit
-    val days = remember(today) { (4 downTo 0).map { today.minusDays(it.toLong()) } }
-    PaperCard(
-        modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = onHold),
-        padding = 8.dp,
-        shadow = false,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            GlyphTile(habit, accent, 36.dp)
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = habit.name,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (row.paused) {
-                        Text("Paused", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = PAUSED_BLUE)
-                    } else if (!row.tracking) {
-                        Icon(painterResource(R.drawable.ic_flame), contentDescription = "Streak", modifier = Modifier.size(12.dp), tint = accent)
-                        Spacer(Modifier.width(2.dp))
-                        Text(row.streakText, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = muted, maxLines = 1)
-                    }
-                    if (row.stepsTotal > 0) {
-                        Text("  ·  ${row.stepsToday}/${row.stepsTotal}", fontSize = 11.5.sp, color = muted, maxLines = 1)
-                    } else if (habit.kind == HabitStats.KIND_COUNTED && !row.tracking && habit.target > 0) {
-                        Text("  ·  ${amount(row.todayCount)}/${amount(habit.target)}", fontSize = 11.5.sp, color = muted, maxLines = 1)
-                    }
-                }
-            }
-            Spacer(Modifier.width(6.dp))
-            days.forEach { date ->
-                val cell = row.rules.cell(date)
-                val fill = cellColor(cell, accent)
-                Column(modifier = Modifier.padding(start = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).take(2),
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = muted,
-                        maxLines = 1,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(Wobble.Small)
-                            .background(fill)
-                            .then(if (date == today) Modifier.border(1.75.dp, ringColor(fill, accent), Wobble.Small) else Modifier)
-                            .dayTouch(date, today, onDay, onMenu),
-                    )
-                }
-            }
-        }
     }
 }
 
