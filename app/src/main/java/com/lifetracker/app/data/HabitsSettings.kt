@@ -46,6 +46,11 @@ class HabitsSettings(context: Context) {
         get() = prefs.getBoolean("remindersOn", true)
         set(value) = prefs.edit { putBoolean("remindersOn", value) }
 
+    /** A notice when a habit's streak reaches 7, 14, 30, 50, 100 days and so on (Streak's streak milestones). On by default. */
+    var milestones: Boolean
+        get() = prefs.getBoolean("milestones", true)
+        set(value) = prefs.edit { putBoolean("milestones", value) }
+
     /** A reminder stays quiet when the habit is already done today (Streak's "quiet when done"). On by default. */
     var quietWhenDone: Boolean
         get() = prefs.getBoolean("quietWhenDone", true)

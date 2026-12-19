@@ -149,6 +149,9 @@ interface HabitDao {
     @Query("SELECT * FROM habit_completions")
     suspend fun allCompletions(): List<CompletionEntity>
 
+    @Query("SELECT * FROM habit_completions WHERE habitId = :habitId")
+    suspend fun completionsOf(habitId: String): List<CompletionEntity>
+
     @Query("SELECT * FROM categories")
     suspend fun allCategories(): List<CategoryEntity>
 
