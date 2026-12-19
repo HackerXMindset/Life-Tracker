@@ -6,10 +6,6 @@ Every release page shows the sections below that were added since the last relea
 
 
 
-## Workouts: this week against last week
-
-- The Workouts page starts with one line: how many workouts and how long this week, and the same for last week (weeks start on Monday).
-
 ## Habits: slim, like Streak's Minimal design
 
 - Small cards are now the default and look like Streak's Minimal design: one thin line per habit with its picture, name, streak and the last five days as small squares you tap. The up-down button still switches to the big cards.
