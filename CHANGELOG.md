@@ -6,6 +6,45 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Workouts: this week against last week
+
+- The Workouts page starts with one line: how many workouts and how long this week, and the same for last week (weeks start on Monday).
+
+## Sleep schedule
+
+- The Steps and sleep page shows when you usually fall asleep and wake up, and how regular that is, from the nights in the chosen range (needs 5 nights). Times are averaged round the clock, so 23:40 and 00:20 give midnight.
+
+## Habits: how it has gone lately
+
+- A habit's details page now shows the share of days done in the last 30 and last 90 days, and, when the weekdays really differ, the best and the hardest weekday. Paused and off days, and today until it is done, are not counted. Avoid and tracking-only habits do not show it.
+
+## Naps on the Timeline
+
+- A short sleep in the day (15 minutes to under 2 hours, from your band) now shows on the Timeline as a "Nap" row with the time asleep. A broken-off end of a night is not counted as a nap.
+
+## Health data: your latest day against your usual
+
+- The top of the Health data page has an "Against your usual" card: resting heart rate, HRV, sleep, blood oxygen and breathing for the latest day with data, against the average of the 28 days before it (shown once there are at least 7 earlier days). Only the difference, no score.
+
+## Habits: pause for a few days
+
+- A habit's details have quick pause choices: 3 days, 1 week, 2 weeks or 1 month from today (as Streak 2.13's "Vacation for a few days from today"). It resumes by itself. An overlapping holiday is joined into one stretch.
+
+## Replay a workout's route
+
+- A band workout with a saved route has a "Replay the route" button: the dot follows your GPS points on the same map as the day replay, with play and pause, a slider, 10x to 300x speed, Follow, and 3D (the flyover when it is on in Settings → Maps). The speed starts so the whole workout lasts about a minute and a half.
+
+## Habits: streak milestones
+
+- A notice when a habit's streak first reaches 7, 14, 21, 30, 50, 75, 100, 150, 200, 300, 365, 500, 730 or 1000 days, as in Streak. Each comes once; if the streak breaks and you build it back, it comes again.
+- Settings → Habits has a "Streak milestones" switch (on by default). Needs the Notifications permission.
+
+## Health Connect archive is in the backup
+
+- The backup file now holds everything saved on the Health data page: all records and every workout route (backup format 42). Restoring adds back what is missing and never overwrites what is saved.
+- The restore preview lists "Health Connect records" and "Workout routes". Older backups still load.
+- Big: heart rate makes the file larger, as it holds every reading.
+
 ## Habits: back to the Classic design only
 
 - The thin one-line "Minimal" habit rows are removed. Habits show as Classic cards again, as before; the up-down button still makes them smaller.
