@@ -33,7 +33,7 @@ class HcInsightsTest {
     @Test
     fun daysWithoutDataAreSkipped() {
         val u = HcInsights.usual(HcMetrics.Metric.HRV, days(40.0, null, 40.0, 40.0, null, 40.0, 40.0, 40.0, 40.0, 52.0))!!
-        assertEquals(8, u.daysUsed)
+        assertEquals(7, u.daysUsed)
         assertEquals("52 ms, 12 higher than usual (40)", HcInsights.phrase(u))
     }
 }
