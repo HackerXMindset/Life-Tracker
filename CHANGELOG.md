@@ -6,10 +6,6 @@ Every release page shows the sections below that were added since the last relea
 
 
 
-## Habits: how it has gone lately
-
-- A habit's details page now shows the share of days done in the last 30 and last 90 days, and, when the weekdays really differ, the best and the hardest weekday. Paused and off days, and today until it is done, are not counted. Avoid and tracking-only habits do not show it.
-
 ## Habits: slim, like Streak's Minimal design
 
 - Small cards are now the default and look like Streak's Minimal design: one thin line per habit with its picture, name, streak and the last five days as small squares you tap. The up-down button still switches to the big cards.
