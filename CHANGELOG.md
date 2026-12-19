@@ -6,6 +6,10 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Sleep schedule
+
+- The Steps and sleep page shows when you usually fall asleep and wake up, and how regular that is, from the nights in the chosen range (needs 5 nights). Times are averaged round the clock, so 23:40 and 00:20 give midnight.
+
 ## Habits: slim, like Streak's Minimal design
 
 - Small cards are now the default and look like Streak's Minimal design: one thin line per habit with its picture, name, streak and the last five days as small squares you tap. The up-down button still switches to the big cards.
