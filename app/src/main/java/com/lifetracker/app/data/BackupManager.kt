@@ -215,6 +215,8 @@ object BackupManager {
         mealPlans = db.foodExtrasDao().allPlans(),
         foodTrackers = db.foodExtrasDao().allTrackers(),
         trackerEvents = db.foodExtrasDao().allEvents(),
+        hcRecords = db.hcDao().allRecords(),
+        hcRoutes = db.hcDao().allRoutes(),
         settings = context?.let { SettingsBackup.collect(it) } ?: emptyMap(),
     )
 
@@ -299,6 +301,11 @@ object BackupManager {
                 val steps = db.stepDao()
                 steps.upsertAll(data.stepDays.map { StepStats.merge(steps.day(it.date), it.date, it.steps, it.source) })
                 db.sleepDao().insertMissing(data.sleepNights)
+            }
+            if (data.version >= 42) {
+                // What was saved from Health Connect only grows: restoring adds what is missing and never overwrites a saved record or route.
+                db.hcDao().insertMissingRecords(data.hcRecords)
+                db.hcDao().insertMissingRoutes(data.hcRoutes)
             }
             if (data.version >= 10) {
                 // Places are never removed, and visits only grow: restoring adds to them and keeps what you decided about a stop.
