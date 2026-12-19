@@ -55,6 +55,7 @@ import com.lifetracker.app.data.Feature as AppFeature
 import com.lifetracker.app.data.Features
 import com.lifetracker.app.data.HcDao
 import com.lifetracker.app.data.HcJson
+import com.lifetracker.app.data.HcInsights
 import com.lifetracker.app.data.HcMetrics
 import com.lifetracker.app.data.HcMetrics.DayValue
 import com.lifetracker.app.data.HcMetrics.Metric
@@ -267,6 +268,23 @@ private fun HubPage(go: (String) -> Unit, back: () -> Unit) {
                     "No readings saved yet. Allow the data above and tap Copy now. If it stays empty, open Health Sync and check that it is sending to Health Connect.",
                     fontSize = 13.sp, color = p.ink2,
                 )
+            }
+        }
+        val usuals = HcInsights.SHOWN.mapNotNull { m -> HcInsights.usual(m, cards[m].orEmpty()) }
+        if (usuals.isNotEmpty()) {
+            item {
+                PaperCard(modifier = Modifier.fillMaxWidth(), padding = 14.dp, shadow = false) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MonoLabel("Against your usual")
+                        usuals.forEach { u ->
+                            Column {
+                                Text(u.metric.title + " \u00b7 " + u.day.format(DateTimeFormatter.ofPattern("d MMM")), fontSize = 12.sp, color = p.ink2)
+                                Text(HcInsights.phrase(u), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = p.ink)
+                            }
+                        }
+                        Text("Your latest day against the average of the 28 days before it. No score: what is good depends on you.", fontSize = 11.sp, color = p.ink2)
+                    }
+                }
             }
         }
         items(shown.chunked(2)) { pair ->
