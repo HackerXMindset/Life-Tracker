@@ -16,6 +16,9 @@ What you did, what you ate, which habits you kept, where you went and where your
 
 </div>
 
+> [!NOTE]
+> **A Windows app is on the way.** It will have its own data on the PC, do what the phone app does, and also track the programs you use and the websites you visit in Brave. Nothing is built yet. The plan, in six phases, is in [docs/windows-plan.md](docs/windows-plan.md).
+
 Life Tracker is an Android app built for one person: its owner. It replaces a pile of separate apps with one place and keeps every byte on your own phone. There is no account, no server and no subscription.
 
 ---
@@ -49,6 +52,7 @@ Life Tracker is an Android app built for one person: its owner. It replaces a pi
 | Food with the AI (photo, barcode, label, describe, widget, offline queue, Add food redesign) | ▰▰▰▰▰▰▰▰▰▰ | ✅ Done, 18 pull requests (#227 to #244); needs your check on the phone |
 | Food finishing (week window, card order, calories burned, reminders, vitamin watch, recipes) | ▰▰▰▰▰▰▰▰▰▰ | ✅ Done; the ingredient describe and the Sunday report are the last two pieces |
 | Money editing (R6b, R6c) | ▰▰▰▰▰▰▰▰▰▰ | ✅ Built, waiting for your test on the phone |
+| Windows app (6 phases: foundations, program tracking, Brave extension, PC Timeline and Stats, the rest of the app, polish) | ▱▱▱▱▱▱▱▱▱▱ | 📝 Planned, [see the plan](docs/windows-plan.md); not started |
 | Life events, month and year views (Step 14) | ▱▱▱▱▱▱▱▱▱▱ | 💤 Later (the picture of it is done; it starts when you say "build it") |
 
 <sub>The full story of everything built is in [docs/ROADMAP-HISTORY.md](docs/ROADMAP-HISTORY.md); what each release changed is in [CHANGELOG.md](CHANGELOG.md).</sub>
@@ -405,6 +409,7 @@ No computer needed. Every push runs `build.yml` on GitHub: the tests run first, 
 | --- | --- |
 | [CHANGELOG.md](CHANGELOG.md) | What each release changed, in plain words |
 | [docs/ROADMAP-HISTORY.md](docs/ROADMAP-HISTORY.md) | The full history of every step built, including the Colota-style remake (C1 to C9) |
+| [docs/windows-plan.md](docs/windows-plan.md) | The plan for the Windows app, in six phases |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the app is organised and where every file lives |
 
 ## Thanks
