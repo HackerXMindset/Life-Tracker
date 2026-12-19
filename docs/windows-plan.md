@@ -32,7 +32,7 @@ Not chosen, and why: Rust (nothing reusable from the phone app, young window too
 ## How it is built (one idea per line)
 
 - The Android app stays as it is and must never break. Its CI tests keep running on every pull request.
-- A new `desktop` module holds the Windows app. Logic that has no Android in it is shared, not copied, once phase 1 shows it is safe. A first rough count: 141 of the 275 files in the phone's `data` folder import nothing from Android or Room. That count is only a start; phase 1 checks it properly.
+- A new `desktop` module holds the Windows app. Logic that has no Android in it is shared, not copied, once phase 1 shows it is safe. The audit in [windows-audit.md](windows-audit.md) counted 51 logic files that import nothing from Android or Room, and 50 more that only need the database classes.
 - GitHub's own Windows machines build it. CI is the only compiler, as now.
 - No admin rights needed, and everything stays on the PC.
 
