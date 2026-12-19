@@ -703,6 +703,11 @@ private fun WorkoutPage(id: String, back: () -> Unit) {
         missing = d == null
     }
     val d = data
+    var replay by rememberSaveable { mutableStateOf(false) }
+    if (replay && d != null && d.points.size >= 2) {
+        WorkoutReplay(d.w.title, d.w.type, d.points) { replay = false }
+        return
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
@@ -729,6 +734,7 @@ private fun WorkoutPage(id: String, back: () -> Unit) {
                 else -> Text("Route not read yet. Go back and tap Copy now.", fontSize = 13.sp, color = p.ink2)
             }
         }
+        if (d.points.size >= 2) item { PaperButton("Replay the route", { replay = true }) }
         item {
             val minutes = (d.w.endMs - d.w.startMs) / 60_000.0
             val routeKm = if (d.points.size >= 2) HcMetrics.routeMeters(d.points) / 1000.0 else null
