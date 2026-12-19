@@ -6,6 +6,10 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Naps on the Timeline
+
+- A short sleep in the day (15 minutes to under 2 hours, from your band) now shows on the Timeline as a "Nap" row with the time asleep. A broken-off end of a night is not counted as a nap.
+
 ## Habits: slim, like Streak's Minimal design
 
 - Small cards are now the default and look like Streak's Minimal design: one thin line per habit with its picture, name, streak and the last five days as small squares you tap. The up-down button still switches to the big cards.

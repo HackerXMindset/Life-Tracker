@@ -91,4 +91,38 @@ class HcTimelineTest {
         val n = HcMetrics.nights(listOf(r))[0]
         assertEquals("deep 1h 00m, light 1h 15m, REM 1h 00m, woke once", HcMetrics.nightDetail(n))
     }
+
+    private fun sleepRow(startMin: Int, endMin: Int) =
+        HcMetrics.Row(base + min(startMin), base + min(endMin), org.json.JSONObject(), 0L)
+
+    @Test
+    fun aShortSleepInTheAfternoonIsANap() {
+        val night = sleepRow(-600, -120) // 8 hours, ended two hours before the nap
+        val nap = sleepRow(100, 160) // an hour at 14:00-ish, well clear of the night
+        val nights = HcMetrics.nights(listOf(night, nap))
+        val out = HcTimeline.naps(nights, base - min(24 * 60), base + min(24 * 60))
+        assertEquals(1, out.size)
+        assertEquals(60, out[0].asleepMin)
+    }
+
+    @Test
+    fun theTailOfARealNightIsNotANap() {
+        val night = sleepRow(-600, -120)
+        val tail = sleepRow(-30, 20) // woke for an hour and a half, then slept again: within two hours of the night
+        val out = HcTimeline.naps(HcMetrics.nights(listOf(night, tail)), base - min(24 * 60), base + min(24 * 60))
+        assertTrue(out.isEmpty())
+    }
+
+    @Test
+    fun aTenMinuteDozeIsNotANap() {
+        val out = HcTimeline.naps(HcMetrics.nights(listOf(sleepRow(300, 310))), base, base + min(24 * 60))
+        assertTrue(out.isEmpty())
+    }
+
+    @Test
+    fun onlyNapsThatBeganOnTheDayAreListed() {
+        val nights = HcMetrics.nights(listOf(sleepRow(100, 160), sleepRow(2000, 2060)))
+        val out = HcTimeline.naps(nights, base, base + min(24 * 60))
+        assertEquals(1, out.size)
+    }
 }

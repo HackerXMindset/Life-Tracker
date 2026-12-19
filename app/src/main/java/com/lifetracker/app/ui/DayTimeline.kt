@@ -648,6 +648,16 @@ private fun describe(item: DayLayout.Item, a: DayActions): Look {
                 chip = over?.name ?: "Sleep", trailing = null, editable = true, onClick = { a.onEditItem(item) },
             )
         }
+        DayLayout.Kind.NAP -> {
+            val n = item.ref as com.lifetracker.app.data.HcTimeline.Nap
+            val sleep = a.types.byId("Sleep")
+            Look(
+                color = sleep.displayColor(), title = "Nap",
+                lines = listOf(clock(n.startMs) + " → " + clock(n.endMs) + " · asleep " + formatDuration(n.asleepMin) + " · from your band"),
+                icon = sleep.icon.ifEmpty { "moon" },
+                chip = "Sleep", trailing = lengthText(item.endMs - item.startMs), editable = false, onClick = {},
+            )
+        }
         DayLayout.Kind.WORKOUT -> {
             val w = item.ref as com.lifetracker.app.data.HcTimeline.Workout
             val exercise = a.types.byId("Exercise")
