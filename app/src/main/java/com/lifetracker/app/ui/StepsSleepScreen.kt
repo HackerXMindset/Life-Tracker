@@ -44,6 +44,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lifetracker.app.data.HealthConnectSync
 import com.lifetracker.app.data.SleepNightEntity
+import com.lifetracker.app.data.SleepSchedule
 import com.lifetracker.app.data.SleepStats
 import com.lifetracker.app.data.StepStats
 import java.time.Instant
@@ -255,6 +256,9 @@ fun StepsSleepScreen(onBack: () -> Unit, part: Part = Part.Data, vm: StepsSleepV
                 }
             }
 
+            SleepSchedule.of(nights, java.time.ZoneId.systemDefault())?.let { sched ->
+                item { HealthCard("Sleep schedule", SleepSchedule.text(sched)) {} }
+            }
             item { PaperSection("Sleep · tap a night to fix it") }
             if (nights.none { it.source != SleepStats.SKIPPED }) {
                 item {
