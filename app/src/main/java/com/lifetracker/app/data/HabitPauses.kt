@@ -79,6 +79,32 @@ object HabitPauses {
     }
 
     /**
+     * A holiday of [days] days starting today (Streak 2.13's "Vacation for a few days from today"), ending by itself. Days already inside
+     * a holiday stay as they are, and nothing is added while a holiday with no end is going.
+     */
+    fun pauseFor(raw: String, days: Int, today: LocalDate): String {
+        if (days < 1) return raw
+        val o = parse(raw)
+        val spans = read(o)
+        if (spans.any { it.ongoing }) return raw
+        val end = today.plusDays(days - 1L)
+        val merged = ArrayList<Span>()
+        var added = Span(today, end, false)
+        for (s in spans) {
+            val sEnd = s.end!!
+            // A holiday that touches or overlaps the new one is joined to it, so there is one stretch.
+            if (!sEnd.isBefore(added.start.minusDays(1)) && !s.start.isAfter(added.end!!.plusDays(1))) {
+                added = Span(minOf(s.start, added.start), maxOf(sEnd, added.end!!), s.bulk && added.bulk)
+            } else {
+                merged += s
+            }
+        }
+        merged += added
+        write(o, merged.sortedBy { it.start })
+        return o.toString()
+    }
+
+    /**
      * Pauses one day, or brings it back. A day in the middle of a holiday splits it in two; the day at an edge shortens it.
      * A day that is only a rest day of the week is left alone (change the rest days instead).
      */

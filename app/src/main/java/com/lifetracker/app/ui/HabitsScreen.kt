@@ -151,6 +151,7 @@ fun HabitsScreen(onOpenGoals: () -> Unit = {}, vm: HabitsViewModel = viewModel()
         onDelete = { vm.deleteHabit(pageRow.habit); detailsId = null },
         onClearProgress = { vm.clearAllProgress(pageRow.habit); detailsId = null },
         onPause = { vm.setPaused(pageRow.habit, it) },
+        onPauseFor = { vm.pauseFor(pageRow.habit, it) },
         onRestDays = { vm.setRestDays(pageRow.habit, it) },
         onFocus = { focusFor = pageRow.habit.id; detailsId = null },
         onDismiss = { detailsId = null },

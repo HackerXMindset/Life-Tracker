@@ -412,6 +412,9 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
     /** Pauses the habit from today (a holiday with no end), or resumes it. Nothing it recorded is touched. */
     fun setPaused(habit: HabitEntity, on: Boolean) = changeRecord(habit) { HabitPauses.setPaused(it, on, LocalDate.now()) }
 
+    /** Pauses the habit from today for [days] days; it resumes by itself. */
+    fun pauseFor(habit: HabitEntity, days: Int) = changeRecord(habit) { HabitPauses.pauseFor(it, days, LocalDate.now()) }
+
     /** Pauses one day, or brings it back. */
     fun togglePauseDay(habit: HabitEntity, date: LocalDate) = changeRecord(habit) { HabitPauses.toggleDay(it, date, LocalDate.now()) }
 
