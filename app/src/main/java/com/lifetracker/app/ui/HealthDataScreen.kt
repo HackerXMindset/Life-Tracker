@@ -636,6 +636,11 @@ private fun WorkoutsPage(go: (String) -> Unit, back: () -> Unit) {
         item { SettingsTop("Workouts", "Newest first", back) }
         if (workouts == null) item { Text("Loading...", fontSize = 13.sp, color = p.ink2) }
         if (workouts?.isEmpty() == true) item { Text("No workouts saved yet.", fontSize = 13.sp, color = p.ink2) }
+        workouts?.let { list ->
+            com.lifetracker.app.data.WorkoutWeeks.text(com.lifetracker.app.data.WorkoutWeeks.summary(list, LocalDate.now(zone), zone))?.let { line ->
+                item { Text(line, fontSize = 13.sp, color = p.ink) }
+            }
+        }
         items(workouts.orEmpty()) { w ->
             val start = atZone(w.startMs, zone)
             val route = routeOf[w.id]
