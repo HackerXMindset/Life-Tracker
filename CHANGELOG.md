@@ -6,10 +6,6 @@ Every release page shows the sections below that were added since the last relea
 
 
 
-## Health data: your latest day against your usual
-
-- The top of the Health data page has an "Against your usual" card: resting heart rate, HRV, sleep, blood oxygen and breathing for the latest day with data, against the average of the 28 days before it (shown once there are at least 7 earlier days). Only the difference, no score.
-
 ## Habits: slim, like Streak's Minimal design
 
 - Small cards are now the default and look like Streak's Minimal design: one thin line per habit with its picture, name, streak and the last five days as small squares you tap. The up-down button still switches to the big cards.
