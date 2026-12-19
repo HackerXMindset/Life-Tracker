@@ -12,6 +12,11 @@ Every release page shows the sections below that were added since the last relea
 - The restore preview lists "Health Connect records" and "Workout routes". Older backups still load.
 - Big: heart rate makes the file larger, as it holds every reading.
 
+## Habits: back to the Classic design only
+
+- The thin one-line "Minimal" habit rows are removed. Habits show as Classic cards again, as before; the up-down button still makes them smaller.
+- The shorter top of the page stays (smaller title, thin Streak sharing line, slim Today bar, one scrolling line for Focus, categories and Filter).
+
 ## Habits: slim, like Streak's Minimal design
 
 - Small cards are now the default and look like Streak's Minimal design: one thin line per habit with its picture, name, streak and the last five days as small squares you tap. The up-down button still switches to the big cards.
