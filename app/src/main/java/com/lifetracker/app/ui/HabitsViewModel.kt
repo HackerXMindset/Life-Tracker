@@ -270,6 +270,7 @@ class HabitsViewModel(app: Application) : AndroidViewModel(app) {
             }
             sync.stamp(habit.id)
             ruleTicked(habit, date)
+            runCatching { HabitMilestones.after(getApplication(), habit) }
         }
     }
 

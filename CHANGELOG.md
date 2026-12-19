@@ -6,6 +6,11 @@ Every release page shows the sections below that were added since the last relea
 
 
 
+## Habits: streak milestones
+
+- A notice when a habit's streak first reaches 7, 14, 21, 30, 50, 75, 100, 150, 200, 300, 365, 500, 730 or 1000 days, as in Streak. Each comes once; if the streak breaks and you build it back, it comes again.
+- Settings → Habits has a "Streak milestones" switch (on by default). Needs the Notifications permission.
+
 ## Habits: slim, like Streak's Minimal design
 
 - Small cards are now the default and look like Streak's Minimal design: one thin line per habit with its picture, name, streak and the last five days as small squares you tap. The up-down button still switches to the big cards.

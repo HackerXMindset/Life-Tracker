@@ -83,6 +83,7 @@ fun HabitsSettingsScreen(onBack: () -> Unit, vm: HabitsViewModel = androidx.life
     var weigh by remember { mutableStateOf(settings.weighDifficulty) }
     var remindersOn by remember { mutableStateOf(settings.remindersOn) }
     var quiet by remember { mutableStateOf(settings.quietWhenDone) }
+    var milestones by remember { mutableStateOf(settings.milestones) }
     val focus = remember { FocusSettings(context) }
     var longBreak by remember { mutableStateOf(focus.longBreakMinutes) }
     var wholeRounds by remember { mutableStateOf(focus.wholeRounds) }
@@ -149,6 +150,14 @@ fun HabitsSettingsScreen(onBack: () -> Unit, vm: HabitsViewModel = androidx.life
                 checked = quiet,
                 onChange = { quiet = it; vm.setQuietWhenDone(it) },
                 hint = "A reminder does not ring for a habit you have already done today, and ticking a habit takes its banner away.",
+            )
+        }
+        item {
+            ToggleRow(
+                label = "Streak milestones",
+                checked = milestones,
+                onChange = { milestones = it; settings.milestones = it },
+                hint = "A notice when a habit's streak reaches 7, 14, 30, 50, 100 days and on. Each one comes once; it comes again only if the streak breaks and you build it back.",
             )
         }
         item { PaperSection("Focus") }
