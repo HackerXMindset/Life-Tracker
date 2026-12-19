@@ -6,10 +6,6 @@ Every release page shows the sections below that were added since the last relea
 
 
 
-## Habits: pause for a few days
-
-- A habit's details have quick pause choices: 3 days, 1 week, 2 weeks or 1 month from today (as Streak 2.13's "Vacation for a few days from today"). It resumes by itself. An overlapping holiday is joined into one stretch.
-
 ## Habits: slim, like Streak's Minimal design
 
 - Small cards are now the default and look like Streak's Minimal design: one thin line per habit with its picture, name, streak and the last five days as small squares you tap. The up-down button still switches to the big cards.
