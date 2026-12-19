@@ -14,6 +14,7 @@ import com.lifetracker.app.data.HabitForm
 import com.lifetracker.app.data.HabitMode
 import com.lifetracker.app.data.HabitNotes
 import com.lifetracker.app.data.FocusCredit
+import com.lifetracker.app.data.HabitMilestones
 import com.lifetracker.app.data.HabitOrder
 import com.lifetracker.app.data.HabitReminderScheduler
 import com.lifetracker.app.data.HabitPauses
