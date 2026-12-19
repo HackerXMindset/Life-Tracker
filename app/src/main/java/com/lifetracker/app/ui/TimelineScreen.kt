@@ -153,6 +153,7 @@ fun TimelineScreen(
     val placeNames by vm.placeNames.collectAsState()
     val phoneTrips by vm.trips.collectAsState()
     val dayWorkouts by vm.workouts.collectAsState()
+    val dayNaps by vm.naps.collectAsState()
     // A band walk, run or ride that the phone also saw as a trip is the same journey: the trip takes the band's numbers, and the workout is not shown twice.
     val bandOverlay = remember(phoneTrips, dayWorkouts) { com.lifetracker.app.data.HcTimeline.overlay(phoneTrips, dayWorkouts) }
     val dayTrips = bandOverlay.trips
@@ -314,6 +315,9 @@ fun TimelineScreen(
         }
         if (showHealth) bandOverlay.shown.forEach {
             add(DayLayout.Item("w" + it.id, DayLayout.Kind.WORKOUT, maxOf(it.startMs, dayStartMs), minOf(it.endMs, dayEndMs), true, it))
+        }
+        if (showHealth) dayNaps.forEach {
+            add(DayLayout.Item("nap" + it.startMs, DayLayout.Kind.NAP, it.startMs, it.endMs, true, it))
         }
         sleepShown?.let {
             add(DayLayout.Item("sleep" + it.date, DayLayout.Kind.SLEEP, maxOf(it.startMs, dayStartMs), minOf(it.endMs, dayEndMs), true, it))

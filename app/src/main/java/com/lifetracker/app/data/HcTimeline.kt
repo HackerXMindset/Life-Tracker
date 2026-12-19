@@ -30,6 +30,33 @@ object HcTimeline {
         val hasRoute: Boolean,
     )
 
+    /** A short sleep in the day: when it was and how much of it was asleep. */
+    class Nap(val startMs: Long, val endMs: Long, val asleepMin: Int)
+
+    const val MIN_NAP_MIN = 15.0
+
+    /** How far a short sleep must be from a real night to count as a nap and not the night's own broken-off end. */
+    private const val NIGHT_GAP_MS = 2 * 60 * 60_000L
+
+    /**
+     * The naps that began between [startMs] and [endMs]: sleeps of at least [MIN_NAP_MIN] but under [MIN_NIGHT_MIN] asleep, that
+     * are not within two hours of a real night (that would be the night itself, woken for a while).
+     */
+    fun naps(nights: List<HcMetrics.Night>, startMs: Long, endMs: Long): List<Nap> {
+        val real = nights.filter { it.asleepMin >= MIN_NIGHT_MIN }
+        return nights.filter { n ->
+            n.asleepMin >= MIN_NAP_MIN && n.asleepMin < MIN_NIGHT_MIN && n.startMs in startMs until endMs &&
+                real.none { it.startMs < n.endMs + NIGHT_GAP_MS && n.startMs < it.endMs + NIGHT_GAP_MS }
+        }.map { Nap(it.startMs, it.endMs, it.asleepMin.roundToInt()) }.sortedBy { it.startMs }
+    }
+
+    /** The naps of one day, from the saved sleep stages. */
+    suspend fun napsBetween(dao: HcDao, startMs: Long, endMs: Long): List<Nap> = withContext(Dispatchers.Default) {
+        val pad = 12 * 60 * 60_000L
+        val rows = dao.overlapping(HcMetrics.Metric.SLEEP.type, startMs - pad, endMs + pad).map { HcMetrics.row(it) }
+        naps(HcMetrics.nights(rows), startMs, endMs)
+    }
+
     /** The trip mode a workout type is a journey of, or null when it is not a way of getting about (gym, yoga, a treadmill). */
     fun travelMode(type: Int): String? = when (type) {
         79, 37 -> "walk"

@@ -214,6 +214,21 @@ class TimelineViewModel(app: Application) : AndroidViewModel(app) {
         },
     )
 
+    /** The naps (short sleeps from the band) that began on the selected day. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val naps: StateFlow<List<com.lifetracker.app.data.HcTimeline.Nap>> = share(
+        emptyList(),
+        selectedDate.flatMapLatest { d ->
+            val zone = ZoneId.systemDefault()
+            val start = d.atStartOfDay(zone).toInstant().toEpochMilli()
+            val end = d.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            db.hcDao().summary().map { list ->
+                if (list.none { it.type == "SleepSessionRecord" }) emptyList()
+                else com.lifetracker.app.data.HcTimeline.napsBetween(db.hcDao(), start, end)
+            }
+        },
+    )
+
     /** Place name by id, for labelling visits. */
     val placeNames: StateFlow<Map<String, String>> =
         share(emptyMap(), db.placeDao().observePlaces().map { list -> list.associate { it.id to it.name } })
