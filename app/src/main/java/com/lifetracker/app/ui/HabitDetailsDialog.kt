@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifetracker.app.data.HabitEditor
+import com.lifetracker.app.data.HabitInsights
 import com.lifetracker.app.data.HabitPauses
 import com.lifetracker.app.data.HabitReminders
 import com.lifetracker.app.data.HabitPlan
@@ -97,6 +98,15 @@ fun HabitDetailsPage(
                 Line("Best streak", "${row.rules.longestStreak()} $streakWord")
                 Line(totalLabel, streaks.totalDays.toString())
                 Line("Strength", "${row.consistency}%")
+            }
+            if (!row.tracking && habit.kind != HabitStats.KIND_RELAPSE) {
+                val rep = remember(row.rules, today) { HabitInsights.report({ row.rules.cell(it).kind }, today) }
+                if (rep.last90.counted >= 7) {
+                    Line("Last 30 days", "${rep.last30.percent}% (${rep.last30.done} of ${rep.last30.counted})")
+                    Line("Last 90 days", "${rep.last90.percent}% (${rep.last90.done} of ${rep.last90.counted})")
+                    rep.best?.let { Line("Best day", HabitInsights.dayName(it)) }
+                    rep.worst?.let { Line("Hardest day", HabitInsights.dayName(it)) }
+                }
             }
             Line("How often", HabitEditor.describe(plan))
             Line("Type", kind)
