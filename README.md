@@ -46,7 +46,7 @@ Life Tracker brings your day, food, habits, money, health, places, trips and med
 
 - Search a food library that combines built-in foods and data from GymMane, USDA FoodData Central, the Indian Nutrient Databank (INDB), IFCT 2017 and the Food Composition Table for Pakistan.
 - The source datasets include **13,159 USDA foods**, **1,014 INDB dishes** and **194 Pakistani foods**. These are source-specific counts, not a deduplicated total.
-- Track **up to 75 nutrient fields** where source data is available, including energy, macros, fibre, sugars, minerals, vitamins and other nutrients.
+- Track **up to 76 nutrient fields** where source data is available, including energy, macros, fibre, sugars, minerals, vitamins and other nutrients.
 - Add meals by typing, speaking, photographing food, scanning a barcode or reading a product label.
 - When a food can be matched safely, the app uses food-library values for its nutritional calculations rather than relying on an AI calorie guess.
 - Keep track of water, body weight, fasting, supplements and custom daily trackers.
