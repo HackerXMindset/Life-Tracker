@@ -6,10 +6,6 @@ Every release page shows the sections below that were added since the last relea
 
 
 
-## Replay a workout's route
-
-- A band workout with a saved route has a "Replay the route" button: the dot follows your GPS points on the same map as the day replay, with play and pause, a slider, 10x to 300x speed, Follow, and 3D (the flyover when it is on in Settings → Maps). The speed starts so the whole workout lasts about a minute and a half.
-
 ## Habits: slim, like Streak's Minimal design
 
 - Small cards are now the default and look like Streak's Minimal design: one thin line per habit with its picture, name, streak and the last five days as small squares you tap. The up-down button still switches to the big cards.
