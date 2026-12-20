@@ -18,6 +18,7 @@ MIRRORED = {
     "Tables.kt": "commonMain",
     "HabitCalendar.kt": "desktopMain",
     "HabitRules.kt": "desktopMain",
+    "HabitSteps.kt": "desktopMain",
     "HabitStats.kt": "desktopMain",
 }
 
