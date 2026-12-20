@@ -3,6 +3,10 @@
 > [!NOTE]
 > This is a plan, not code. Nothing here is built yet. Each phase starts only when you say "continue".
 
+## Progress
+
+✅ done and merged · 🟡 built, waiting to be merged or partly done · ⬜ not started. Each pull request ticks its steps off in this file.
+
 ## What you asked for
 
 A Windows version of Life Tracker, with its own data on the PC, that does everything the Android app does, **and tracks what you do on the PC**: which programs you use and which websites you visit (in Brave), shown on a Timeline like the phone's.
@@ -11,7 +15,8 @@ Decided:
 
 - **Language: Kotlin**, with **Compose Multiplatform for Desktop**. Same language and the same way of building screens as the phone app, so the paper look can be recreated and the plain-logic parts reused.
 - **Browser: Brave.** Brave is built on Chromium, so a normal Chrome-style extension works. The extension talks to the PC app over a connection that never leaves your computer.
-- **No sync with the phone for now.** The PC has its own data. The one bridge is the backup file: the PC can open a backup made by the phone, and make one the phone can open. Real two-way sync is a later job (the earlier two-phone plan is the starting point).
+- **Folder sync with Syncthing, same method as Streak** (decided 20 December, built in phase 5, step 5). Each device writes small change files into one shared folder, Syncthing copies the folder, the other side merges by "last changed" time. Habits first. See the end of this file.
+- **No live sync with the phone for now.** The PC has its own data. The one bridge is the backup file: the PC can open a backup made by the phone, and make one the phone can open. Real two-way sync is a later job (the earlier two-phone plan is the starting point).
 
 Not chosen, and why: Rust (nothing reusable from the phone app, young window toolkits), C# (every rule rewritten and kept in step by hand), Anthropic's new Rattle language (research preview, Linux only).
 
@@ -42,13 +47,13 @@ Not chosen, and why: Rust (nothing reusable from the phone app, young window too
 
 Goal: an empty Windows app that builds, installs and opens, with the paper look.
 
-1. **Audit.** List which logic files can be shared as they are, which need small changes, and which are Android only. Short report, no code moved yet.
-2. **Pick the storage.** Compare Room's desktop support and plain SQLite for the PC database. Choose one, say why. The PC database must be able to hold what a phone backup holds.
-3. **Project set-up.** Add the `desktop` module (and a shared one if the audit says yes). Windows window opens with a title and nothing else.
-4. **CI on Windows.** A new workflow builds the app on a Windows machine and runs the tests.
-5. **Installer and portable zip.** A normal installer with a Start menu icon, and a zip you can unzip and run anywhere. The release page gets both next to the Android APK.
-6. **Paper theme.** Colours, fonts, cards, buttons, pills, dialogs, recreated for the desktop. A sidebar with the same tabs as the phone: Timeline, Food, Habits, Money, Stats, Settings.
-7. **Window basics.** Remembers its size and position. Starts minimized to the tray if you choose.
+1. ✅ **Audit.** List which logic files can be shared as they are, which need small changes, and which are Android only. Short report, no code moved yet. *Done: [windows-audit.md](windows-audit.md), PR #360.*
+2. 🟡 **Pick the storage.** Compare Room's desktop support and plain SQLite for the PC database. Choose one, say why. The PC database must be able to hold what a phone backup holds. *Chosen: Room, tested on Windows in CI: [windows-database.md](windows-database.md). Waiting for PR #362 to be merged.*
+3. ⬜ **Project set-up.** Add the `desktop` module (and a shared one if the audit says yes). Windows window opens with a title and nothing else.
+4. 🟡 **CI on Windows.** A new workflow builds the app on a Windows machine and runs the tests. *Tests run on Windows already (PR #362); the app build comes with step 3.*
+5. ⬜ **Installer and portable zip.** A normal installer with a Start menu icon, and a zip you can unzip and run anywhere. The release page gets both next to the Android APK.
+6. ⬜ **Paper theme.** Colours, fonts, cards, buttons, pills, dialogs, recreated for the desktop. A sidebar with the same tabs as the phone: Timeline, Food, Habits, Money, Stats, Settings.
+7. ⬜ **Window basics.** Remembers its size and position. Starts minimized to the tray if you choose.
 
 Done when: you download the installer, it opens, and every tab shows an empty page in the paper look.
 
@@ -56,12 +61,12 @@ Done when: you download the installer, it opens, and every tab shows an empty pa
 
 Goal: the app notices which program you are using, all day, quietly.
 
-1. **Active window.** Every second or two, read which window is in front: program name, program icon, window title.
-2. **Idle.** When there has been no mouse or keyboard for a few minutes, stop counting. Locked screen and sleep also stop it.
-3. **Sessions.** Join readings into blocks ("Visual Studio Code, 09:14 to 10:02"), the way the phone joins app use. Short flicks between windows are folded in.
-4. **Runs by itself.** Tray icon, optional start with Windows, keeps tracking when the window is closed. Uses very little memory and battery.
-5. **Control.** One switch to pause. A list of programs to ignore. Window titles can be switched off (some titles show private things).
-6. **Storage and tests.** Sessions saved in the PC database. The joining, idle and ignore rules are plain logic with unit tests.
+1. ⬜ **Active window.** Every second or two, read which window is in front: program name, program icon, window title.
+2. ⬜ **Idle.** When there has been no mouse or keyboard for a few minutes, stop counting. Locked screen and sleep also stop it.
+3. ⬜ **Sessions.** Join readings into blocks ("Visual Studio Code, 09:14 to 10:02"), the way the phone joins app use. Short flicks between windows are folded in.
+4. ⬜ **Runs by itself.** Tray icon, optional start with Windows, keeps tracking when the window is closed. Uses very little memory and battery.
+5. ⬜ **Control.** One switch to pause. A list of programs to ignore. Window titles can be switched off (some titles show private things).
+6. ⬜ **Storage and tests.** Sessions saved in the PC database. The joining, idle and ignore rules are plain logic with unit tests.
 
 Done when: after a day, the app can list every program you used and for how long, and the numbers match what you remember.
 
@@ -69,13 +74,13 @@ Done when: after a day, the app can list every program you used and for how long
 
 Goal: websites, with time on each, linked to the app.
 
-1. **Look at how others do it.** ActivityWatch's browser watcher is the main one. Check its licence and its approach. Ideas only; the code is written fresh.
-2. **The connection.** The PC app listens on `127.0.0.1` only (never the network) with a one-time pairing code, so no other program or website can feed it fake data.
-3. **The extension.** A Manifest V3 extension: the tab in front, its address and title, and when you switch tab, window or go idle. Private windows are **not** recorded unless you switch that on.
-4. **What is kept.** A setting chooses full address, or only the site name. A list of sites to never record (banks, health, anything you add).
-5. **Matching programs and sites.** While Brave is in front, the block shows the site, not just "brave.exe".
-6. **Install guide.** Step by step for Brave: load it, pair it, check it works. Packaging for the Chrome Web Store is optional and later.
-7. **Backup route.** If the extension is not installed, read Brave's history file instead (visit times only, no durations), clearly labelled as less exact.
+1. ⬜ **Look at how others do it.** ActivityWatch's browser watcher is the main one. Check its licence and its approach. Ideas only; the code is written fresh.
+2. ⬜ **The connection.** The PC app listens on `127.0.0.1` only (never the network) with a one-time pairing code, so no other program or website can feed it fake data.
+3. ⬜ **The extension.** A Manifest V3 extension: the tab in front, its address and title, and when you switch tab, window or go idle. Private windows are **not** recorded unless you switch that on.
+4. ⬜ **What is kept.** A setting chooses full address, or only the site name. A list of sites to never record (banks, health, anything you add).
+5. ⬜ **Matching programs and sites.** While Brave is in front, the block shows the site, not just "brave.exe".
+6. ⬜ **Install guide.** Step by step for Brave: load it, pair it, check it works. Packaging for the Chrome Web Store is optional and later.
+7. ⬜ **Backup route.** If the extension is not installed, read Brave's history file instead (visit times only, no durations), clearly labelled as less exact.
 
 Done when: a day in Brave shows up as sites with minutes, and private windows leave nothing.
 
@@ -83,12 +88,12 @@ Done when: a day in Brave shows up as sites with minutes, and private windows le
 
 Goal: see the PC day the way you see the phone day.
 
-1. **Timeline day view.** Strip and pie of the day with program and site blocks, in the phone's style. Day picker, week and month moves.
-2. **Categories.** Rules turn programs and sites into categories (Work, Study, Social, Games...). Same idea as the phone's app categories; your own rules, editable.
-3. **Fix and merge.** Change a block's category, hide it, join periods, with the original data never touched.
-4. **Stats.** Totals by day or any range: top programs, top sites, time per category, longest focus stretch, a simple trend.
-5. **Focus.** A focus timer that blocks counting distractions (reports only; no blocking of sites).
-6. **Tests.** Block joining, category rules and totals with unit tests.
+1. ⬜ **Timeline day view.** Strip and pie of the day with program and site blocks, in the phone's style. Day picker, week and month moves.
+2. ⬜ **Categories.** Rules turn programs and sites into categories (Work, Study, Social, Games...). Same idea as the phone's app categories; your own rules, editable.
+3. ⬜ **Fix and merge.** Change a block's category, hide it, join periods, with the original data never touched.
+4. ⬜ **Stats.** Totals by day or any range: top programs, top sites, time per category, longest focus stretch, a simple trend.
+5. ⬜ **Focus.** A focus timer that blocks counting distractions (reports only; no blocking of sites).
+6. ⬜ **Tests.** Block joining, category rules and totals with unit tests.
 
 Done when: you can open yesterday and read it at a glance, and change what is wrong.
 
@@ -96,13 +101,13 @@ Done when: you can open yesterday and read it at a glance, and change what is wr
 
 Goal: everything else the phone does. Each tab is its own small pull requests, in this order.
 
-1. **Entries, to-dos, notes** and the manual Timeline log.
-2. **Habits.** The rules (schedules, streaks, pauses, notes, reminders as Windows notifications, focus timer). Classic cards only. Streak's own Windows idea of reminders that work with the window closed is the model.
-3. **Food.** The food list and photos, meals, water, weight, vitamins, goals, fasting. The AI parts (photo, barcode, describe) use your own keys, same rule as the phone: calories come from the food database first, the AI never invents them.
-4. **Money.** Income, spending, monthly items, quick-log, categories.
-5. **Backup, both ways.** Open a phone backup on the PC (this brings in phone usage, calls, places, trips, steps and sleep to look at). Make a PC backup the phone can open. A format check so neither side breaks the other.
-6. **Settings.** Every switch, goal and rule, and every feature switchable off, with off meaning really off.
-7. **Agent / AI helper.** Last, once the data is all there.
+1. ⬜ **Entries, to-dos, notes** and the manual Timeline log.
+2. ⬜ **Habits.** The rules (schedules, streaks, pauses, notes, reminders as Windows notifications, focus timer). Classic cards only. Streak's own Windows idea of reminders that work with the window closed is the model.
+3. ⬜ **Food.** The food list and photos, meals, water, weight, vitamins, goals, fasting. The AI parts (photo, barcode, describe) use your own keys, same rule as the phone: calories come from the food database first, the AI never invents them.
+4. ⬜ **Money.** Income, spending, monthly items, quick-log, categories.
+5. ⬜ **Syncing and backup, both ways.** The Streak folder method over Syncthing: each device writes change files into a shared folder and merges the other side's by "last changed" time (habits, notes, categories, focus first; each other tab needs the same idea built for it). The app refuses to share its own database folder. Plus: open a phone backup on the PC by merging, not replacing (this brings in phone usage, calls, places, trips, steps and sleep to look at), and make a PC backup the phone can open. A format check so neither side breaks the other.
+6. ⬜ **Settings.** Every switch, goal and rule, and every feature switchable off, with off meaning really off.
+7. ⬜ **Agent / AI helper.** Last, once the data is all there.
 
 Done when: you can open a phone backup on the PC and every tab has what the phone has, except what only a phone can record.
 
@@ -110,13 +115,13 @@ Done when: you can open a phone backup on the PC and every tab has what the phon
 
 Goal: something you can live with daily.
 
-1. **Speed and memory.** A fixed budget: the tracker stays small while idle, and a day with years of history still opens quickly. Measure, fix, measure again.
-2. **Keyboard and mouse.** Shortcuts, right-click menus (as Streak did), drag to reorder, search everywhere.
-3. **Reliability.** Survives sleep, a crash, a full disk, a changed screen size, and Brave being closed mid-visit. Nothing is lost or counted twice.
-4. **Privacy check.** A screen that lists exactly what is recorded and where it is stored, one button to delete a range, nothing leaves the PC.
-5. **Updates.** A "new version available" notice with a link, no silent installing.
-6. **Release.** CI builds the installer and portable zip on every release, with plain release notes. The README gets the Windows download and a short guide.
-7. **Your test sheet.** Ten steps for a real day on your PC, since I cannot run Windows myself.
+1. ⬜ **Speed and memory.** A fixed budget: the tracker stays small while idle, and a day with years of history still opens quickly. Measure, fix, measure again.
+2. ⬜ **Keyboard and mouse.** Shortcuts, right-click menus (as Streak did), drag to reorder, search everywhere.
+3. ⬜ **Reliability.** Survives sleep, a crash, a full disk, a changed screen size, and Brave being closed mid-visit. Nothing is lost or counted twice.
+4. ⬜ **Privacy check.** A screen that lists exactly what is recorded and where it is stored, one button to delete a range, nothing leaves the PC.
+5. ⬜ **Updates.** A "new version available" notice with a link, no silent installing.
+6. ⬜ **Release.** CI builds the installer and portable zip on every release, with plain release notes. The README gets the Windows download and a short guide.
+7. ⬜ **Your test sheet.** Ten steps for a real day on your PC, since I cannot run Windows myself.
 
 Done when: you have used it for a full week and the list of things to fix is short.
 
@@ -138,9 +143,17 @@ Done when: you have used it for a full week and the list of things to fix is sho
 - Install the Brave extension yourself in phase 3 (I will write the exact steps).
 - Tell me if Windows asks for permissions or a firewall prompt.
 
+## How the folder sync works (from Streak and the Kairos code)
+
+- Syncthing on both devices with the internet options off (no NAT traversal, global discovery or relaying; local discovery on). One new empty folder is shared. **Never the app's own data folder:** a live SQLite file copied while the app runs can break.
+- Each device writes JSON files named `streak_backup_<date>_<time>_<device>.json`, holding only what changed on it, with a last-changed time per item, a record of deletions, and a record of cleared progress. A file is written under a temporary name and renamed when finished.
+- Each device reads the newest file of every other device and merges: the newer change wins, the bigger amount wins when both ticked the same day, deletions hide and can be undone.
+- Known gap in Streak's own method: a single unmarked day does not travel. Whether the Kairos code carries it has not been checked.
+- Sources: [Streak: sync without internet](https://inlitx.github.io/streak/blog/sync-without-internet/), Streak v2.4.0 release notes, and the Kairos code in `data/streak/`.
+
 ## Not in this plan
 
-- Live sync between phone and PC (later; the backup file is the bridge until then).
+- Live sync between phone and PC. The folder method is not live: the other device catches up on the same Wi-Fi.
 - macOS and Linux.
 - Reading the PC's data from the phone.
 - Blocking websites or programs. This is tracking only.
