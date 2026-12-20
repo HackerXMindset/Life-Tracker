@@ -192,9 +192,9 @@ The AI features require your own provider key or account configuration; provider
 
 The Android app is actively developed. The database is currently at **version 43** and the JSON backup format is **version 42**. The changelog records feature changes and fixes; newer features may still need real-device testing even when their automated tests pass.
 
-### Windows (planned, not built)
+### Windows (early builds)
 
-A Windows version is planned in six phases: app foundations, tracking desktop programs, a Brave browser extension, PC Timeline and Stats, the remaining app areas, and polish. **There is no Windows build yet.** The initial plan gives the PC its own data and uses backup files as the bridge to Android; live phone/PC sync is not part of the first plan.
+A Windows version is being built in six phases: app foundations, tracking desktop programs, a Brave browser extension, PC Timeline and Stats, the remaining app areas, and polish. **Phase 1 is under way.** There is an installer and a portable zip under Releases ("Kairos for Windows"), but the app is only an empty window for now. The files are unsigned, so Windows SmartScreen asks you to click "More info", then "Run anyway". The PC keeps its own data; the plan is to sync with the phone through a Syncthing folder, the same way Streak does, which is not built yet.
 
 See [the Windows plan](docs/windows-plan.md).
 
@@ -228,7 +228,7 @@ GitHub Actions runs the repository's **Build APK** workflow. The workflow runs t
 | [CHANGELOG.md](CHANGELOG.md) | Feature changes and fixes, newest first. |
 | [docs/ROADMAP-HISTORY.md](docs/ROADMAP-HISTORY.md) | Detailed history of completed work and future plans. |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | App architecture and source-file layout. |
-| [docs/windows-plan.md](docs/windows-plan.md) | Proposed Windows app architecture and six-phase plan. |
+| [docs/windows-plan.md](docs/windows-plan.md) | The Windows app: six-phase plan with what is done. |
 
 ## Data sources and acknowledgements
 
