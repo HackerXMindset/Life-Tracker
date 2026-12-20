@@ -1,5 +1,6 @@
 // The Windows app. A separate Gradle project on purpose: the Android build never sees it, so nothing here can break the phone app.
 import org.jetbrains.compose.ExperimentalComposeLibrary
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
     kotlin("multiplatform") version "2.0.21"
@@ -49,5 +50,24 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "com.lifetracker.app.desktop.MainKt"
+        nativeDistributions {
+            targetFormats(TargetFormat.Msi)
+            packageName = "Kairos"
+            // Keep equal to AppInfo.VERSION.
+            packageVersion = "0.1.0"
+            description = "Kairos, the Windows version of Life Tracker"
+            vendor = "Kairos"
+            // Everything the app might need later (database, networking), so the packaged copy does not lose a part the plain run had.
+            includeAllModules = true
+            windows {
+                menuGroup = "Kairos"
+                shortcut = true
+                // Installs for the current user only: no administrator rights needed.
+                perUserInstall = true
+                dirChooser = true
+                // Never change this: it lets a newer installer replace an older one.
+                upgradeUuid = "6b3f1d52-7a0e-4c8b-9f21-3d5e8a4c7b10"
+            }
+        }
     }
 }

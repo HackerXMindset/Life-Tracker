@@ -9,6 +9,9 @@ on:
       - "app/src/main/java/com/lifetracker/app/data/**"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   desktop:
     runs-on: windows-latest
@@ -44,3 +47,78 @@ jobs:
         run: |
           grep -E "^e: |error:|FAILED|What went wrong|Could not resolve|AssertionError|Execution failed|^> " build.log | grep -v "^> Task " | head -40 | sed 's/%/%25/g' > errors.txt || true
           echo "::error title=Build errors::$(paste -sd '|' errors.txt | head -c 3500)"
+
+  package:
+    needs: desktop
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+
+      - name: Build the installer and the portable folder
+        shell: bash
+        run: |
+          set -o pipefail
+          cd desktop
+          gradle packageMsi createDistributable --no-daemon 2>&1 | tee ../package.log
+
+      - name: Name the files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          $msi = Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1
+          Copy-Item $msi.FullName out/Kairos-Windows-Setup.msi
+          Compress-Archive -Path desktop/build/compose/binaries/main/app/Kairos -DestinationPath out/Kairos-Windows-Portable.zip
+          Get-ChildItem out | Format-Table Name, Length
+
+      # Starts the portable copy for a few seconds and checks it is still running, so a build that cannot start at all is caught here.
+      - name: The portable copy starts
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "desktop/build/compose/binaries/main/app/Kairos/Kairos.exe" -PassThru
+          Start-Sleep -Seconds 12
+          if ($p.HasExited) { Write-Error "Kairos.exe stopped by itself with exit code $($p.ExitCode)"; exit 1 }
+          Write-Host "Kairos.exe was still running after 12 seconds."
+          Stop-Process -Id $p.Id -Force
+
+      - name: Write the release page
+        shell: bash
+        run: |
+          cat > windows-notes.md <<NOTES
+          # Kairos for Windows (early build)
+
+          **This is an early build. The window opens and shows its name; nothing else is built yet.** Progress is in docs/windows-plan.md.
+
+          Built from commit ${GITHUB_SHA::7} (run ${{ github.run_number }}).
+
+          ## Install
+
+          - **Kairos-Windows-Setup.msi**: double-click it. It installs for your user only (no administrator needed) and adds a Start menu entry.
+          - **Kairos-Windows-Portable.zip**: unzip anywhere and run Kairos.exe inside the Kairos folder. Nothing is installed.
+
+          ## Windows will warn you
+
+          These files are not signed with a paid certificate, so Windows SmartScreen shows "Windows protected your PC". Click **More info**, then **Run anyway**. This is expected for this private project.
+          NOTES
+          sed -i 's/^          //' windows-notes.md
+
+      - name: Publish to Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name == 'main' && 'windows-latest' || format('windows-test-{0}', github.run_number) }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ github.ref_name == 'main' && 'Kairos for Windows (latest)' || format('Kairos for Windows test build {0} ({1})', github.run_number, github.ref_name) }}
+          body_path: windows-notes.md
+          files: |
+            out/Kairos-Windows-Setup.msi
+            out/Kairos-Windows-Portable.zip
+          prerelease: ${{ github.ref_name != 'main' }}
+          make_latest: false
