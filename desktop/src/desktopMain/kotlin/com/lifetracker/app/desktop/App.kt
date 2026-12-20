@@ -1,27 +1,121 @@
 package com.lifetracker.app.desktop
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lifetracker.app.ui.theme.HighlightedHeading
+import com.lifetracker.app.ui.theme.KairosTheme
+import com.lifetracker.app.ui.theme.LocalPaper
+import com.lifetracker.app.ui.theme.PaperCard
+import com.lifetracker.app.ui.theme.PaperChip
+import com.lifetracker.app.ui.theme.PaperSegmented
+import com.lifetracker.app.ui.theme.ThemeMode
+import com.lifetracker.app.ui.theme.Wobble
 
-/** What the window shows for now. The paper theme and the tabs come in later steps. */
+/** The whole window: a sidebar of tabs and the page of the chosen tab, in the paper look. */
 @Composable
-fun App() {
-    MaterialTheme {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(AppInfo.NAME, fontSize = 40.sp)
-                Text("Windows version ${AppInfo.VERSION}", fontSize = 14.sp)
-                Text("The window opens. Nothing else is built yet.", fontSize = 14.sp)
+fun App(initialMode: ThemeMode = ThemeMode.System) {
+    var mode by remember { mutableStateOf(initialMode) }
+    var tab by remember { mutableStateOf(Tab.Timeline) }
+    KairosTheme(mode) {
+        val p = LocalPaper.current
+        Row(Modifier.fillMaxSize().background(p.bg)) {
+            Sidebar(tab, onPick = { tab = it })
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                Page(tab, mode, onMode = { mode = it })
             }
+        }
+    }
+}
+
+@Composable
+private fun Sidebar(selected: Tab, onPick: (Tab) -> Unit) {
+    val p = LocalPaper.current
+    Column(
+        Modifier
+            .width(220.dp)
+            .fillMaxHeight()
+            .background(p.surface)
+            .border(1.dp, p.line)
+            .padding(horizontal = 14.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        HighlightedHeading(AppInfo.NAME, fontSize = 24f, modifier = Modifier.padding(start = 4.dp, bottom = 14.dp))
+        Tab.entries.forEach { t ->
+            val on = t == selected
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(Wobble.Small)
+                    .then(if (on) Modifier.background(p.ink, Wobble.Small) else Modifier)
+                    .clickable(role = Role.Tab) { onPick(t) }
+                    .padding(horizontal = 14.dp, vertical = 11.dp)
+                    .semantics { stateDescription = if (on) "Selected" else "Not selected" }
+                    .testTag("tab-${t.name}"),
+            ) {
+                Text(t.label, color = if (on) p.bg else p.ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Text("Windows ${AppInfo.VERSION}", color = p.ink2, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
+    }
+}
+
+@Composable
+private fun Page(tab: Tab, mode: ThemeMode, onMode: (ThemeMode) -> Unit) {
+    val p = LocalPaper.current
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        HighlightedHeading(tab.label, fontSize = 28f, modifier = Modifier.testTag("page-title"))
+        if (tab == Tab.Settings) {
+            PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+                Text("Theme", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
+                Spacer(Modifier.height(4.dp))
+                Text("System follows the Windows light or dark setting.", fontSize = 13.sp, color = p.ink2)
+                Spacer(Modifier.height(12.dp))
+                PaperSegmented(
+                    options = ThemeMode.entries.map { it.label },
+                    selected = mode.ordinal,
+                    onSelect = { onMode(ThemeMode.entries[it]) },
+                )
+            }
+        }
+        PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+            PaperChip("Not built yet")
+            Spacer(Modifier.height(10.dp))
+            Text(tab.coming, fontSize = 14.sp, color = p.ink)
         }
     }
 }

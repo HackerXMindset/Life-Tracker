@@ -53,8 +53,9 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
             packageName = "Kairos"
-            // Keep equal to AppInfo.VERSION.
-            packageVersion = "0.1.0"
+            // CI passes -PappVersion=0.1.<run number>, so every build is newer than the last and an installer replaces the old one
+            // in place. A plain local build is 0.1.0.
+            packageVersion = (findProperty("appVersion") as String?) ?: "0.1.0"
             description = "Kairos, the Windows version of Life Tracker"
             vendor = "Kairos"
             // Everything the app might need later (database, networking), so the packaged copy does not lose a part the plain run had.

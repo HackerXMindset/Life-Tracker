@@ -4,6 +4,6 @@ package com.lifetracker.app.desktop
 object AppInfo {
     const val NAME = "Kairos"
     const val WINDOW_TITLE = "Kairos"
-    /** Keep equal to `packageVersion` in `desktop/build.gradle.kts`. */
-    const val VERSION = "0.1.0"
+    /** The packaged app's version (set by the build, see `appVersion` in `desktop/build.gradle.kts`); "dev" when run from the source. */
+    val VERSION: String = System.getProperty("jpackage.app-version") ?: "dev"
 }
