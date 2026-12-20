@@ -63,9 +63,11 @@ class SessionBuilderTest {
         val out = ArrayList<Block>()
         out += b.run(0, 60 * sec, at("Code.exe"))
         out += b.run(60 * sec, 72 * sec, at("Slack.exe")) // readings at 60..70: ten seconds
-        out += b.run(72 * sec, 80 * sec, at("Code.exe"))
-        out += b.flush(80 * sec)
+        out += b.run(72 * sec, 90 * sec, at("Code.exe"))
+        out += b.flush(90 * sec)
         assertEquals(listOf("Code.exe", "Slack.exe", "Code.exe"), out.map { it.process })
+        assertEquals(60 * sec, out[1].startMs)
+        assertEquals(72 * sec, out[1].endMs)
     }
 
     @Test
@@ -96,11 +98,13 @@ class SessionBuilderTest {
     fun comingBackFromIdleStartsANewBlock() {
         val b = SessionBuilder()
         val out = ArrayList<Block>()
-        out += b.add(0, at("Code.exe"))
-        out += b.add(2 * sec, at("Code.exe", idleMs = 200 * sec))
+        out += b.run(0, 60 * sec, at("Code.exe"))
+        // Last input at 60 s. At 300 s the idle time is 240 s: the 3 minute limit was crossed at 240 s.
+        out += b.add(300 * sec, at("Code.exe", idleMs = 240 * sec))
         out += b.add(500 * sec, at("Code.exe", idleMs = 0))
         out += b.flush(510 * sec)
         assertEquals(2, out.size)
+        assertEquals(240 * sec, out[0].endMs)
         assertEquals(500 * sec, out[1].startMs)
     }
 
