@@ -68,7 +68,7 @@ jobs:
         run: |
           set -o pipefail
           cd desktop
-          gradle packageMsi createDistributable --no-daemon 2>&1 | tee ../package.log
+          gradle packageMsi createDistributable -PappVersion=0.1.${{ github.run_number }} --no-daemon 2>&1 | tee ../package.log
 
       - name: Name the files
         shell: pwsh
@@ -97,12 +97,12 @@ jobs:
 
           **This is an early build. The window opens and shows its name; nothing else is built yet.** Progress is in docs/windows-plan.md.
 
-          Built from commit ${GITHUB_SHA::7} (run ${{ github.run_number }}).
+          Built from commit ${GITHUB_SHA::7} (run ${{ github.run_number }}), version 0.1.${{ github.run_number }}.
 
           ## Install
 
-          - **Kairos-Windows-Setup.msi**: double-click it. It installs for your user only (no administrator needed) and adds a Start menu entry.
-          - **Kairos-Windows-Portable.zip**: unzip anywhere and run Kairos.exe inside the Kairos folder. Nothing is installed.
+          - **Kairos-Windows-Setup.msi**: double-click it. It installs for your user only (no administrator needed) and adds a Start menu entry. **To update, just run a newer Setup.msi over the top; you do not need to uninstall first.** Close Kairos before you do.
+          - **Kairos-Windows-Portable.zip**: unzip anywhere and run Kairos.exe inside the Kairos folder. Nothing is installed. To update, delete the old Kairos folder and unzip the new one. (Your data will live outside that folder, so it is kept.)
 
           ## Windows will warn you
 
