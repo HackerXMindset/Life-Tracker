@@ -10,29 +10,35 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PHONE = ROOT / "app/src/main/java/com/lifetracker/app/data"
-PC = ROOT / "desktop/src"
+KOTLIN = "app/src/main/java/com/lifetracker/app"
+DESKTOP = "desktop/src"
+PKG = "kotlin/com/lifetracker/app"
 
-# file in the phone's data folder -> source set of the Windows app that holds the copy
-MIRRORED = {
+# (phone path from the repo root, where the copy goes under desktop/src)
+MIRRORED = [(f"{KOTLIN}/data/{n}", f"{s}/{PKG}/data/{n}") for n, s in {
     "Tables.kt": "commonMain",
     "HabitCalendar.kt": "desktopMain",
     "HabitRules.kt": "desktopMain",
     "HabitSteps.kt": "desktopMain",
     "HabitTicks.kt": "desktopMain",
     "HabitStats.kt": "desktopMain",
-}
-
-
-def copy_of(name: str) -> pathlib.Path:
-    return PC / MIRRORED[name] / "kotlin/com/lifetracker/app/data" / name
+}.items()] + [(f"{KOTLIN}/ui/theme/{n}", f"desktopMain/{PKG}/ui/theme/{n}") for n in (
+    "PaperColors.kt",
+    "ThemeMode.kt",
+    "TallyMath.kt",
+    "Wobble.kt",
+)] + [(f"app/src/main/assets/fonts/{n}", f"desktopMain/resources/fonts/{n}") for n in (
+    "SpaceMono-Regular.ttf",
+    "SpaceMono-Bold.ttf",
+)]
 
 
 def main() -> int:
     check = "--check" in sys.argv
     bad = []
-    for name in MIRRORED:
-        src, dst = PHONE / name, copy_of(name)
+    for phone, pc in MIRRORED:
+        src, dst = ROOT / phone, ROOT / DESKTOP / pc
+        name = pathlib.Path(phone).name
         if not src.exists():
             bad.append(f"{name}: the phone's original is missing")
         elif check:
