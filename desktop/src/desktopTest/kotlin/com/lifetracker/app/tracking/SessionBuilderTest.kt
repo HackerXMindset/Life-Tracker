@@ -99,12 +99,13 @@ class SessionBuilderTest {
         val b = SessionBuilder()
         val out = ArrayList<Block>()
         out += b.run(0, 60 * sec, at("Code.exe"))
-        // Last input at 60 s. At 300 s the idle time is 240 s: the 3 minute limit was crossed at 240 s.
-        out += b.add(300 * sec, at("Code.exe", idleMs = 240 * sec))
+        // Last input at 58 s; readings carry on every 2 s while the user is away, and the limit is crossed at 58 + 180 = 238 s.
+        var t = 60 * sec
+        while (t <= 300 * sec) { out += b.add(t, at("Code.exe", idleMs = t - 58 * sec)); t += 2 * sec }
         out += b.add(500 * sec, at("Code.exe", idleMs = 0))
         out += b.flush(510 * sec)
         assertEquals(2, out.size)
-        assertEquals(240 * sec, out[0].endMs)
+        assertEquals(238 * sec, out[0].endMs)
         assertEquals(500 * sec, out[1].startMs)
     }
 
