@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  body { font: 14px ui-monospace, Consolas, monospace; background: #fffcf7; color: #2a2118; width: 280px; margin: 0; padding: 14px; }
+  h1 { font-size: 16px; margin: 0 0 8px; } #state { margin: 8px 0; } .hint { color: #6b5b44; font-size: 12px; }
+  button { font: inherit; font-weight: bold; padding: 8px 14px; margin: 8px 8px 0 0; border: 1.5px solid #2a2118; background: #2a2118; color: #fffcf7; border-radius: 8px; cursor: pointer; }
+  button.ghost { background: #faf0da; color: #2a2118; }
+</style>
+</head>
+<body>
+<h1>Kairos tab tracker</h1>
+<div id="state">...</div>
+<div class="hint" id="when"></div>
+<button id="pause">Pause</button><button class="ghost" id="options">Settings</button>
+<script type="module" src="popup.js"></script>
+</body>
+</html>

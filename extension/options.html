@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kairos tab tracker</title>
+<style>
+  body { font: 15px ui-monospace, Consolas, monospace; background: #fffcf7; color: #2a2118; max-width: 640px; margin: 32px auto; padding: 0 16px; }
+  h1 { font-size: 22px; } label { display: block; margin: 16px 0 4px; font-weight: bold; }
+  input[type=text], input[type=number], textarea, select { width: 100%; box-sizing: border-box; padding: 8px; font: inherit; border: 1.5px solid #2a2118; background: #faf0da; color: inherit; border-radius: 8px; }
+  .hint { color: #6b5b44; font-size: 13px; margin-top: 4px; } button { font: inherit; font-weight: bold; padding: 10px 18px; margin: 20px 8px 0 0; border: 1.5px solid #2a2118; background: #2a2118; color: #fffcf7; border-radius: 8px; cursor: pointer; }
+  button.ghost { background: #faf0da; color: #2a2118; } #msg { margin-top: 14px; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<h1>Kairos tab tracker</h1>
+<p class="hint">This extension only talks to the Kairos app on this computer (127.0.0.1). Nothing goes to the internet.</p>
+
+<label for="token">Pairing code</label>
+<input type="text" id="token" autocomplete="off" spellcheck="false">
+<div class="hint">Shown in the Kairos app, under Settings, Browser. Paste it here.</div>
+
+<label for="port">Port</label>
+<input type="number" id="port" min="1024" max="65535">
+
+<label for="mode">What to tell Kairos</label>
+<select id="mode">
+  <option value="site">Only the site name (most private)</option>
+  <option value="page">Site, page path and page title (no ?query)</option>
+  <option value="full">The whole address and title</option>
+</select>
+
+<label for="blocked">Never record these sites</label>
+<textarea id="blocked" rows="5" placeholder="mybank.com&#10;*.hospital.org"></textarea>
+<div class="hint">One per line. "example.com" also covers mail.example.com. "*.example.com" covers only the sites under it.</div>
+
+<label><input type="checkbox" id="includePrivate"> Also record private windows (needs "Allow in private" turned on for this extension in Brave)</label>
+<label><input type="checkbox" id="paused"> Pause recording</label>
+
+<button id="save">Save</button><button class="ghost" id="test">Test the connection</button>
+<div id="msg"></div>
+<script type="module" src="options.js"></script>
+</body>
+</html>

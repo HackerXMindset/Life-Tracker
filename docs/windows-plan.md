@@ -74,10 +74,10 @@ Done when: after a day, the app can list every program you used and for how long
 
 Goal: websites, with time on each, linked to the app.
 
-1. ⬜ **Look at how others do it.** ActivityWatch's browser watcher is the main one. Check its licence and its approach. Ideas only; the code is written fresh.
-2. ⬜ **The connection.** The PC app listens on `127.0.0.1` only (never the network) with a one-time pairing code, so no other program or website can feed it fake data.
-3. ⬜ **The extension.** A Manifest V3 extension: the tab in front, its address and title, and when you switch tab, window or go idle. Private windows are **not** recorded unless you switch that on.
-4. ⬜ **What is kept.** A setting chooses full address, or only the site name. A list of sites to never record (banks, health, anything you add).
+1. 🟡 **Look at how others do it.** ActivityWatch's browser watcher is the main one. Check its licence and its approach. Ideas only; the code is written fresh.
+2. 🟡 **The connection.** The PC app listens on `127.0.0.1` only (never the network) with a one-time pairing code, so no other program or website can feed it fake data.
+3. 🟡 **The extension.** A Manifest V3 extension: the tab in front, its address and title, and when you switch tab, window or go idle. Private windows are **not** recorded unless you switch that on.
+4. 🟡 **What is kept.** A setting chooses full address, or only the site name. A list of sites to never record (banks, health, anything you add).
 5. ⬜ **Matching programs and sites.** While Brave is in front, the block shows the site, not just "brave.exe".
 6. ⬜ **Install guide.** Step by step for Brave: load it, pair it, check it works. Packaging for the Chrome Web Store is optional and later.
 7. ⬜ **Backup route.** If the extension is not installed, read Brave's history file instead (visit times only, no durations), clearly labelled as less exact.
