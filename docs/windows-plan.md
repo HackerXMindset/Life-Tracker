@@ -48,9 +48,9 @@ Not chosen, and why: Rust (nothing reusable from the phone app, young window too
 Goal: an empty Windows app that builds, installs and opens, with the paper look.
 
 1. ✅ **Audit.** List which logic files can be shared as they are, which need small changes, and which are Android only. Short report, no code moved yet. *Done: [windows-audit.md](windows-audit.md), PR #360.*
-2. 🟡 **Pick the storage.** Compare Room's desktop support and plain SQLite for the PC database. Choose one, say why. The PC database must be able to hold what a phone backup holds. *Chosen: Room, tested on Windows in CI: [windows-database.md](windows-database.md). Waiting for PR #362 to be merged.*
-3. ⬜ **Project set-up.** Add the `desktop` module (and a shared one if the audit says yes). Windows window opens with a title and nothing else.
-4. 🟡 **CI on Windows.** A new workflow builds the app on a Windows machine and runs the tests. *Tests run on Windows already (PR #362); the app build comes with step 3.*
+2. ✅ **Pick the storage.** Compare Room's desktop support and plain SQLite for the PC database. Choose one, say why. The PC database must be able to hold what a phone backup holds. *Chosen: Room, tested on Windows in CI: [windows-database.md](windows-database.md). PR #362.*
+3. ✅ **Project set-up.** Add the `desktop` module (and a shared one if the audit says yes). Windows window opens with a title and nothing else. *Done: `desktop/` opens a Compose window titled "Kairos"; a test checks that it shows its name.*
+4. ✅ **CI on Windows.** A new workflow builds the app on a Windows machine and runs the tests. *Done: the `Windows app` workflow runs the copy check, then builds and tests the app on a Windows machine on every change to `desktop/` or the shared logic files.*
 5. ⬜ **Installer and portable zip.** A normal installer with a Start menu icon, and a zip you can unzip and run anywhere. The release page gets both next to the Android APK.
 6. ⬜ **Paper theme.** Colours, fonts, cards, buttons, pills, dialogs, recreated for the desktop. A sidebar with the same tabs as the phone: Timeline, Food, Habits, Money, Stats, Settings.
 7. ⬜ **Window basics.** Remembers its size and position. Starts minimized to the tray if you choose.
