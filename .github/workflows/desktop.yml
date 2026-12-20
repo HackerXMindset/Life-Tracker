@@ -1,0 +1,46 @@
+name: Windows app
+
+on:
+  push:
+    paths:
+      - "desktop/**"
+      - "tools/mirror_desktop.py"
+      - ".github/workflows/desktop.yml"
+      - "app/src/main/java/com/lifetracker/app/data/**"
+  workflow_dispatch:
+
+jobs:
+  desktop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: The copies equal the phone's files
+        run: python tools/mirror_desktop.py --check
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+
+      - name: Build and test the Windows app
+        shell: bash
+        run: |
+          set -o pipefail
+          cd desktop
+          gradle desktopTest --no-daemon 2>&1 | tee ../build.log
+
+      - name: Show why the build failed
+        if: failure()
+        shell: bash
+        run: |
+          grep -E "^e: |error:|FAILED|What went wrong|Could not resolve|AssertionError|Execution failed|^> " build.log | grep -v "^> Task " | head -40 | sed 's/%/%25/g' > errors.txt || true
+          echo "::error title=Build errors::$(paste -sd '|' errors.txt | head -c 3500)"
