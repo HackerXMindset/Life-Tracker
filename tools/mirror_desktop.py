@@ -19,6 +19,7 @@ MIRRORED = {
     "HabitCalendar.kt": "desktopMain",
     "HabitRules.kt": "desktopMain",
     "HabitSteps.kt": "desktopMain",
+    "HabitTicks.kt": "desktopMain",
     "HabitStats.kt": "desktopMain",
 }
 
