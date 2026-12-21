@@ -99,6 +99,21 @@ class BrowserLinkTest {
     }
 
     @Test
+    fun turningTitlesOffEndsTheExistingVisitBeforeMetadataIsDisabled() = rig {
+        link.handle(beat(0, "a.com")); link.handle(beat(20, "a.com"))
+        link.apply(BrowserLink.Settings(recordTitles = false))
+        link.handle(beat(40, "a.com")); link.handle(beat(60, "a.com"))
+        link.stop()
+
+        val rows = saved()
+        assertEquals(2, rows.size)
+        assertEquals("T", rows[0].title)
+        assertEquals("https://a.com/p", rows[0].page)
+        assertNull(rows[1].title)
+        assertNull(rows[1].page)
+    }
+
+    @Test
     fun endToEndOverRealHttp() = rig {
         link.start()
         try {
