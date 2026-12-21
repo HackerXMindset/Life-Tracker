@@ -141,4 +141,39 @@ class AppTest {
         onNodeWithTag("ignore-remove-KeePass.exe").performClick()
         assertEquals(emptyList(), latest.ignoredPrograms)
     }
+
+    @Test
+    fun theSettingsPageShowsThePairingCodeAndCanMakeANewOne() = runComposeUiTest {
+        var renewed = 0
+        val state = com.lifetracker.app.browser.BrowserLink.State(listening = true, port = 47821, code = "0123456789abcdef0123456789abcdef")
+        setContent { App(browser = state, onRenewCode = { renewed++ }) }
+        onNodeWithTag("tab-Settings").performClick()
+        onNodeWithTag("pairing-code").assertTextEquals("0123456789abcdef0123456789abcdef")
+        onNodeWithTag("browser-status").assertTextContains("port 47821", substring = true)
+        onNodeWithTag("renew-code").performClick()
+        assertEquals(1, renewed)
+    }
+
+    @Test
+    fun aBusyPortIsSaidPlainly() = runComposeUiTest {
+        setContent { App(browser = com.lifetracker.app.browser.BrowserLink.State(listening = false, port = 47821)) }
+        onNodeWithTag("tab-Settings").performClick()
+        onNodeWithTag("browser-status").assertTextContains("used by another program", substring = true)
+    }
+
+    @Test
+    fun startWithWindowsCanBeSwitchedAndShowsAProblem() = runComposeUiTest {
+        var asked: Boolean? = null
+        setContent { App(autostart = AutostartState(on = false, error = "Could not change it here"), onAutostart = { asked = it }) }
+        onNodeWithTag("tab-Settings").performClick()
+        onNodeWithTag("toggle-autostart").performClick()
+        assertEquals(true, asked)
+        onNodeWithTag("autostart-error").assertTextEquals("Could not change it here")
+    }
+
+    @Test
+    fun theTimelineNamesTheWebsiteInFront() = runComposeUiTest {
+        setContent { App(browser = com.lifetracker.app.browser.BrowserLink.State(currentSite = "github.com")) }
+        onNodeWithTag("site-line").assertTextEquals("Website: github.com")
+    }
 }
