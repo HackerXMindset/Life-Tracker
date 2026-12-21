@@ -18,6 +18,7 @@ import androidx.compose.ui.window.isTraySupported
 import androidx.compose.ui.window.rememberWindowState
 import java.awt.Dimension
 import java.awt.GraphicsEnvironment
+import com.lifetracker.app.browser.BrowserLink
 import com.lifetracker.app.data.ActivityDb
 import com.lifetracker.app.tracking.TrackerService
 import com.lifetracker.app.tracking.WindowsReader
@@ -35,7 +36,7 @@ private fun screenBounds(): List<Bounds> = runCatching {
 }.getOrDefault(emptyList())
 
 @OptIn(FlowPreview::class)
-fun main() = application {
+fun main(args: Array<String>) = application {
     val store = remember { PrefsStore.default() }
     var prefs by remember { mutableStateOf(store.load()) }
     val trayOk = isTraySupported
@@ -46,14 +47,22 @@ fun main() = application {
         )
     }
     val trackerState by tracker.state.collectAsState()
+    val browserLink = remember {
+        BrowserLink(activityDb.activityDao(), File(AppDirs.base(), "pairing.txt")).also { it.start() }
+    }
+    val browserState by browserLink.state.collectAsState()
+    val autostart = remember { StartWithWindows() }
+    var autostartState by remember { mutableStateOf(AutostartState(on = autostart.isOn())) }
     val quit: () -> Unit = {
         store.save(prefs)
-        runBlocking { tracker.stop() }
+        runBlocking { tracker.stop(); browserLink.stop() }
         activityDb.close()
         exitApplication()
     }
     val fitted = remember { WindowFit.fit(prefs, screenBounds()) }
-    var visible by remember { mutableStateOf(!(prefs.startInTray && trayOk)) }
+    // "--hidden" is what the start-with-Windows entry passes.
+    val startHidden = remember { "--hidden" in args }
+    var visible by remember { mutableStateOf(!((prefs.startInTray || startHidden) && trayOk)) }
 
     val state = rememberWindowState(
         size = DpSize(fitted.width.dp, fitted.height.dp),
@@ -82,6 +91,7 @@ fun main() = application {
     LaunchedEffect(Unit) { tracker.run() }
     LaunchedEffect(prefs.trackingPaused, prefs.ignoredPrograms, prefs.recordTitles) {
         tracker.apply(TrackerService.Settings(prefs.trackingPaused, prefs.ignoredPrograms, prefs.recordTitles))
+        browserLink.apply(BrowserLink.Settings(prefs.trackingPaused, prefs.recordTitles))
     }
     // Save whatever changed: the window, the theme, the tray choices.
     LaunchedEffect(Unit) { snapshotFlow { prefs }.drop(1).debounce(300).collect { store.save(it) } }
@@ -111,6 +121,16 @@ fun main() = application {
         state = state,
     ) {
         window.minimumSize = Dimension(DesktopPrefs.MIN_WIDTH, DesktopPrefs.MIN_HEIGHT)
-        App(prefs = prefs, onPrefs = { prefs = it }, trayAvailable = trayOk, tracker = trackerState)
+        App(prefs = prefs, onPrefs = { prefs = it }, trayAvailable = trayOk, tracker = trackerState,
+            browser = browserState, onRenewCode = { browserLink.renewCode() },
+            autostart = autostartState,
+            onAutostart = { want ->
+                autostartState = if (autostart.set(want)) {
+                    AutostartState(on = want)
+                } else {
+                    AutostartState(on = autostart.isOn(), error = "Could not change it here (${autostart.lastError ?: "unknown"}). This works in the installed app, not in a development run.")
+                }
+            },
+        )
     }
 }

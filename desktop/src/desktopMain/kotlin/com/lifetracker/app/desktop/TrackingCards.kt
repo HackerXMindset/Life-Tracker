@@ -36,12 +36,16 @@ import com.lifetracker.app.ui.theme.Wobble
 
 /** "Right now": what the tracker is counting at this moment. */
 @Composable
-fun RightNowCard(state: TrackerService.State, modifier: Modifier = Modifier) {
+fun RightNowCard(state: TrackerService.State, modifier: Modifier = Modifier, site: String? = null) {
     val p = LocalPaper.current
     PaperCard(modifier) {
         Text("Right now", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
         Spacer(Modifier.height(6.dp))
         Text(TrackingText.nowLine(state), fontSize = 14.sp, color = p.ink, modifier = Modifier.testTag("now-line"))
+        if (site != null && !state.paused) {
+            Spacer(Modifier.height(4.dp))
+            Text("Website: $site", fontSize = 14.sp, color = p.ink, modifier = Modifier.testTag("site-line"))
+        }
         state.saveError?.let {
             Spacer(Modifier.height(6.dp))
             Text("Could not save: $it", fontSize = 13.sp, color = p.bad, modifier = Modifier.testTag("save-error"))
