@@ -61,12 +61,12 @@ Done when: you download the installer, it opens, and every tab shows an empty pa
 
 Goal: the app notices which program you are using, all day, quietly.
 
-1. ⬜ **Active window.** Every second or two, read which window is in front: program name, program icon, window title.
-2. ⬜ **Idle.** When there has been no mouse or keyboard for a few minutes, stop counting. Locked screen and sleep also stop it.
-3. ⬜ **Sessions.** Join readings into blocks ("Visual Studio Code, 09:14 to 10:02"), the way the phone joins app use. Short flicks between windows are folded in.
+1. ✅ **Active window.** Every second or two, read which window is in front: program name, program icon, window title. *Done: `WindowsReader` asks Windows (through the JNA library) which window is in front, its program and title, and how long since the last key or mouse move. It never throws; CI runs it on a real Windows machine. The program icon is left for later.*
+2. ✅ **Idle.** When there has been no mouse or keyboard for a few minutes, stop counting. Locked screen and sleep also stop it. *Done: no key or mouse for 3 minutes (the same limit as ActivityWatch's AFK watcher) ends the block at the moment the limit was crossed; a locked screen (LockApp or LogonUI in front), no window, or a gap in the readings (sleep) ends it too.*
+3. ✅ **Sessions.** Join readings into blocks ("Visual Studio Code, 09:14 to 10:02"), the way the phone joins app use. Short flicks between windows are folded in. *Done in `SessionBuilder`: a switch to another program counts only after 10 seconds, and then starts at the moment you switched; a block keeps the title it began with; blocks under a second are dropped. 16 unit tests.*
 4. ⬜ **Runs by itself.** Tray icon, optional start with Windows, keeps tracking when the window is closed. Uses very little memory and battery.
-5. ⬜ **Control.** One switch to pause. A list of programs to ignore. Window titles can be switched off (some titles show private things).
-6. ⬜ **Storage and tests.** Sessions saved in the PC database. The joining, idle and ignore rules are plain logic with unit tests.
+5. 🟡 **Control.** One switch to pause. A list of programs to ignore. Window titles can be switched off (some titles show private things). *The ignore list (`IgnoreList`) and the title switch (`recordTitles`) are done and tested. The pause switch and the screen to edit the list come with step 4.*
+6. 🟡 **Storage and tests.** Sessions saved in the PC database. The joining, idle and ignore rules are plain logic with unit tests. *The joining, idle and ignore rules are plain logic with unit tests. Saving the blocks in the database comes next.*
 
 Done when: after a day, the app can list every program you used and for how long, and the numbers match what you remember.
 
