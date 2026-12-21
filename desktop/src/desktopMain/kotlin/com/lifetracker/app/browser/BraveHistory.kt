@@ -103,6 +103,7 @@ object BraveHistory {
         val scheme = u.scheme?.lowercase()
         val host = u.host?.lowercase()
         if ((scheme != "http" && scheme != "https") || host.isNullOrEmpty()) return null
-        return host to "$scheme://${u.rawAuthority}${u.rawPath.orEmpty()}"
+        val port = if (u.port != -1) ":${u.port}" else ""
+        return host to "$scheme://$host$port${u.rawPath.orEmpty()}"
     }
 }
