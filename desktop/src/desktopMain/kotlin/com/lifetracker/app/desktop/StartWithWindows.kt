@@ -17,16 +17,22 @@ class StartWithWindows(
         Advapi32Util.registryValueExists(WinReg.HKEY_CURRENT_USER, KEY, valueName)
     }.getOrDefault(false)
 
+    /** Why the last [set] failed, for the screen and for tests. */
+    var lastError: String? = null
+        private set
+
     /** Turns it on or off. Returns false when Windows refused or there is no program path to register (a plain `gradle run`). */
     fun set(on: Boolean): Boolean = runCatching {
+        lastError = null
         if (on) {
-            val cmd = command() ?: return false
+            val cmd = command() ?: run { lastError = "no program path"; return false }
+            if (!Advapi32Util.registryKeyExists(WinReg.HKEY_CURRENT_USER, KEY)) Advapi32Util.registryCreateKey(WinReg.HKEY_CURRENT_USER, KEY)
             Advapi32Util.registrySetStringValue(WinReg.HKEY_CURRENT_USER, KEY, valueName, cmd)
         } else if (isOn()) {
             Advapi32Util.registryDeleteValue(WinReg.HKEY_CURRENT_USER, KEY, valueName)
         }
         true
-    }.getOrDefault(false)
+    }.getOrElse { lastError = it.toString(); false }
 
     /** What is registered now, if anything. */
     fun registeredCommand(): String? = runCatching {

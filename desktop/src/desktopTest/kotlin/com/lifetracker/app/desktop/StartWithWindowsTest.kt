@@ -18,7 +18,7 @@ class StartWithWindowsTest {
     @Test
     fun turningItOnAndOffRoundTripsThroughTheRegistry() {
         assertFalse(sw.isOn())
-        assertTrue(sw.set(true))
+        assertTrue(sw.set(true), sw.lastError)
         assertTrue(sw.isOn())
         assertEquals("\"C:\\Kairos\\Kairos.exe\" --hidden", sw.registeredCommand())
         assertTrue(sw.set(false))
