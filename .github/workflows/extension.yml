@@ -1,0 +1,32 @@
+name: Browser extension
+
+on:
+  push:
+    paths:
+      - "extension/**"
+      - ".github/workflows/extension.yml"
+  workflow_dispatch:
+
+jobs:
+  extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests
+        working-directory: extension
+        run: npm test
+      - name: Check the scripts parse
+        working-directory: extension
+        run: |
+          for f in background.js options.js popup.js core.js; do node --check "$f"; done
+      - name: Zip
+        run: |
+          cd extension
+          zip -r ../Kairos-Brave-Extension.zip manifest.json core.js background.js options.html options.js popup.html popup.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kairos-Brave-Extension
+          path: Kairos-Brave-Extension.zip
