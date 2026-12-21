@@ -8,10 +8,12 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -91,5 +93,52 @@ class AppTest {
     @Test
     fun theTitleIsTheName() {
         assertEquals("Kairos", AppInfo.WINDOW_TITLE)
+    }
+
+    @Test
+    fun theTimelineShowsWhatIsBeingTracked() = runComposeUiTest {
+        var state by mutableStateOf(com.lifetracker.app.tracking.TrackerService.State())
+        setContent { App(tracker = state) }
+        onNodeWithTag("now-line").assertTextContains("Nothing is being counted", substring = true)
+        state = com.lifetracker.app.tracking.TrackerService.State(
+            now = com.lifetracker.app.tracking.Block(0, 5 * 60_000, "Code.exe", null),
+        )
+        onNodeWithTag("now-line").assertTextEquals("Code for 5 min")
+        state = com.lifetracker.app.tracking.TrackerService.State(paused = true)
+        onNodeWithTag("now-line").assertTextEquals("Tracking is paused.")
+    }
+
+    @Test
+    fun theSettingsPageHoldsThePauseSwitchAndTheTitlesChoice() = runComposeUiTest {
+        var latest = DesktopPrefs()
+        setContent {
+            var prefs by remember { mutableStateOf(DesktopPrefs()) }
+            App(prefs, { prefs = it; latest = it })
+        }
+        onNodeWithTag("tab-Settings").performClick()
+        onNodeWithTag("toggle-pause").performClick()
+        assertEquals(true, latest.trackingPaused)
+        onNodeWithTag("toggle-titles").performClick()
+        assertEquals(false, latest.recordTitles)
+    }
+
+    @Test
+    fun programsCanBeAddedToAndRemovedFromTheIgnoreList() = runComposeUiTest {
+        var latest = DesktopPrefs()
+        setContent {
+            var prefs by remember { mutableStateOf(DesktopPrefs()) }
+            App(prefs, { prefs = it; latest = it })
+        }
+        onNodeWithTag("tab-Settings").performClick()
+        onNodeWithTag("ignore-input").performTextInput("KeePass.exe")
+        onNodeWithTag("ignore-add").performClick()
+        assertEquals(listOf("KeePass.exe"), latest.ignoredPrograms)
+        onNodeWithTag("ignored-KeePass.exe").assertExists()
+        // The same program again, in other letters, is not added twice.
+        onNodeWithTag("ignore-input").performTextInput("keepass")
+        onNodeWithTag("ignore-add").performClick()
+        assertEquals(1, latest.ignoredPrograms.size)
+        onNodeWithTag("ignore-remove-KeePass.exe").performClick()
+        assertEquals(emptyList(), latest.ignoredPrograms)
     }
 }

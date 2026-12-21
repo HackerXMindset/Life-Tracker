@@ -117,4 +117,24 @@ class DesktopPrefsTest {
             dir.deleteRecursively()
         }
     }
+
+    @Test
+    fun trackingChoicesAreSavedAndReadBack() {
+        val prefs = DesktopPrefs(trackingPaused = true, ignoredPrograms = listOf("KeePass.exe", "Signal.exe"), recordTitles = false)
+        assertEquals(prefs, DesktopPrefs.parse(prefs.toJson()))
+    }
+
+    @Test
+    fun oldPrefsWithoutTrackingChoicesGetTheDefaults() {
+        val p = DesktopPrefs.parse("""{"width": 900, "height": 600}""")
+        assertEquals(false, p.trackingPaused)
+        assertEquals(emptyList(), p.ignoredPrograms)
+        assertEquals(true, p.recordTitles)
+    }
+
+    @Test
+    fun blankProgramNamesAreDropped() {
+        val p = DesktopPrefs.parse("""{"ignoredPrograms": ["a.exe", "  ", ""]}""")
+        assertEquals(listOf("a.exe"), p.ignoredPrograms)
+    }
 }

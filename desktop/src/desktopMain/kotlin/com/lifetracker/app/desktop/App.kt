@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lifetracker.app.tracking.TrackerService
 import com.lifetracker.app.ui.theme.HighlightedHeading
 import com.lifetracker.app.ui.theme.KairosTheme
 import com.lifetracker.app.ui.theme.LocalPaper
@@ -45,14 +46,19 @@ import com.lifetracker.app.ui.theme.Wobble
 
 /** The whole window: a sidebar of tabs and the page of the chosen tab, in the paper look. */
 @Composable
-fun App(prefs: DesktopPrefs = DesktopPrefs(), onPrefs: (DesktopPrefs) -> Unit = {}, trayAvailable: Boolean = true) {
+fun App(
+    prefs: DesktopPrefs = DesktopPrefs(),
+    onPrefs: (DesktopPrefs) -> Unit = {},
+    trayAvailable: Boolean = true,
+    tracker: TrackerService.State = TrackerService.State(),
+) {
     var tab by remember { mutableStateOf(Tab.Timeline) }
     KairosTheme(prefs.theme) {
         val p = LocalPaper.current
         Row(Modifier.fillMaxSize().background(p.bg)) {
             Sidebar(tab, onPick = { tab = it })
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                Page(tab, prefs, onPrefs, trayAvailable)
+                Page(tab, prefs, onPrefs, trayAvailable, tracker)
             }
         }
     }
@@ -92,14 +98,16 @@ private fun Sidebar(selected: Tab, onPick: (Tab) -> Unit) {
 }
 
 @Composable
-private fun Page(tab: Tab, prefs: DesktopPrefs, onPrefs: (DesktopPrefs) -> Unit, trayAvailable: Boolean) {
+private fun Page(tab: Tab, prefs: DesktopPrefs, onPrefs: (DesktopPrefs) -> Unit, trayAvailable: Boolean, tracker: TrackerService.State) {
     val p = LocalPaper.current
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         HighlightedHeading(tab.label, fontSize = 28f, modifier = Modifier.testTag("page-title"))
+        if (tab == Tab.Timeline) RightNowCard(tracker, Modifier.widthIn(max = 560.dp).fillMaxWidth())
         if (tab == Tab.Settings) {
+            TrackingSettingsCard(prefs, onPrefs, Modifier.widthIn(max = 560.dp).fillMaxWidth())
             PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
                 Text("Theme", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
                 Spacer(Modifier.height(4.dp))
