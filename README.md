@@ -194,7 +194,7 @@ The Android app is actively developed. The database is currently at **version 43
 
 ### Windows (early builds)
 
-A Windows version is being built in six phases: app foundations, tracking desktop programs, a Brave browser extension, PC Timeline and Stats, the remaining app areas, and polish. **Phase 1 is under way.** There is an installer and a portable zip under Releases ("Kairos for Windows"), but the app is only an empty window for now. The files are unsigned, so Windows SmartScreen asks you to click "More info", then "Run anyway". The PC keeps its own data; the plan is to sync with the phone through a Syncthing folder, the same way Streak does, which is not built yet.
+A Windows version is being built in six phases: app foundations, tracking desktop programs, a Brave browser extension, PC Timeline and Stats, the remaining app areas, and polish. **Phase 1 (foundations) is finished; phase 2, tracking programs, is next.** There is an installer and a portable zip under Releases ("Kairos for Windows"), but the app is only an empty window for now. The files are unsigned, so Windows SmartScreen asks you to click "More info", then "Run anyway". The PC keeps its own data; the plan is to sync with the phone through a Syncthing folder, the same way Streak does, which is not built yet.
 
 See [the Windows plan](docs/windows-plan.md).
 

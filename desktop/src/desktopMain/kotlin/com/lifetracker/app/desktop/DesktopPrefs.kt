@@ -1,0 +1,115 @@
+package com.lifetracker.app.desktop
+
+import com.lifetracker.app.ui.theme.ThemeMode
+import com.lifetracker.app.ui.theme.ThemeModes
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import org.json.JSONObject
+
+/** Where a screen is, in the units Compose and Java use for windows (not physical pixels on a scaled screen). */
+data class Bounds(val x: Int, val y: Int, val width: Int, val height: Int)
+
+/** The window and a few app choices, remembered between runs. */
+data class DesktopPrefs(
+    /** Top-left of the window when it is not maximized. Null: let Windows place it. */
+    val x: Int? = null,
+    val y: Int? = null,
+    val width: Int = DEFAULT_WIDTH,
+    val height: Int = DEFAULT_HEIGHT,
+    val maximized: Boolean = false,
+    /** Start with the window hidden, only the tray icon showing. */
+    val startInTray: Boolean = false,
+    /** Closing the window hides it to the tray instead of quitting. */
+    val closeToTray: Boolean = false,
+    val theme: ThemeMode = ThemeMode.System,
+) {
+    fun toJson(): String = JSONObject().apply {
+        x?.let { put("x", it) }
+        y?.let { put("y", it) }
+        put("width", width)
+        put("height", height)
+        put("maximized", maximized)
+        put("startInTray", startInTray)
+        put("closeToTray", closeToTray)
+        put("theme", theme.name)
+    }.toString(2)
+
+    /** The same prefs with the window's place updated. A maximized window keeps the size it had before it was maximized. */
+    fun withWindow(floating: Boolean, x: Int?, y: Int?, width: Int, height: Int): DesktopPrefs =
+        if (floating) copy(x = x, y = y, width = width, height = height, maximized = false) else copy(maximized = true)
+
+    companion object {
+        const val DEFAULT_WIDTH = 1100
+        const val DEFAULT_HEIGHT = 720
+        const val MIN_WIDTH = 760
+        const val MIN_HEIGHT = 520
+
+        /** Reads saved prefs. Anything missing or wrong falls back to the default for that one value. */
+        fun parse(text: String?): DesktopPrefs {
+            val json = runCatching { JSONObject(text ?: "") }.getOrNull() ?: return DesktopPrefs()
+            fun int(name: String): Int? = if (json.has(name) && json.opt(name) is Number) json.getInt(name) else null
+            return DesktopPrefs(
+                x = int("x"),
+                y = int("y"),
+                width = int("width") ?: DEFAULT_WIDTH,
+                height = int("height") ?: DEFAULT_HEIGHT,
+                maximized = json.optBoolean("maximized", false),
+                startInTray = json.optBoolean("startInTray", false),
+                closeToTray = json.optBoolean("closeToTray", false),
+                theme = ThemeModes.parse(json.optString("theme", "")),
+            )
+        }
+    }
+}
+
+/** Puts a remembered window somewhere you can see it, even if the screens have changed since. */
+object WindowFit {
+    /** How much of the window's top edge must be on a screen so you can still grab it. */
+    private const val GRAB_WIDTH = 120
+    private const val TITLE_BAR = 40
+
+    class Fitted(val x: Int?, val y: Int?, val width: Int, val height: Int)
+
+    fun fit(prefs: DesktopPrefs, screens: List<Bounds>): Fitted {
+        val biggestWidth = screens.maxOfOrNull { it.width } ?: Int.MAX_VALUE
+        val biggestHeight = screens.maxOfOrNull { it.height } ?: Int.MAX_VALUE
+        val width = prefs.width.coerceIn(DesktopPrefs.MIN_WIDTH, maxOf(DesktopPrefs.MIN_WIDTH, biggestWidth))
+        val height = prefs.height.coerceIn(DesktopPrefs.MIN_HEIGHT, maxOf(DesktopPrefs.MIN_HEIGHT, biggestHeight))
+        val x = prefs.x
+        val y = prefs.y
+        if (x == null || y == null || screens.isEmpty()) return Fitted(null, null, width, height)
+        val grabbable = screens.any { s ->
+            val overlapX = minOf(x + width, s.x + s.width) - maxOf(x, s.x)
+            val overlapY = minOf(y + TITLE_BAR, s.y + s.height) - maxOf(y, s.y)
+            overlapX >= GRAB_WIDTH && overlapY >= TITLE_BAR / 2
+        }
+        return if (grabbable) Fitted(x, y, width, height) else Fitted(null, null, width, height)
+    }
+}
+
+/** The prefs file: `%APPDATA%\Kairos\desktop.json`. */
+class PrefsStore(private val file: File) {
+    fun load(): DesktopPrefs = DesktopPrefs.parse(runCatching { file.readText() }.getOrNull())
+
+    /** Writes to a temporary file first, then swaps it in, so a crash mid-write never leaves a half file. */
+    fun save(prefs: DesktopPrefs) {
+        runCatching {
+            file.parentFile?.mkdirs()
+            val tmp = File(file.parentFile, file.name + ".tmp")
+            tmp.writeText(prefs.toJson())
+            try {
+                Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            } catch (_: Exception) {
+                Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+        }
+    }
+
+    companion object {
+        fun default(): PrefsStore {
+            val base = System.getenv("APPDATA")?.takeIf { it.isNotBlank() } ?: (System.getProperty("user.home") + File.separator + ".config")
+            return PrefsStore(File(File(base, "Kairos"), "desktop.json"))
+        }
+    }
+}
