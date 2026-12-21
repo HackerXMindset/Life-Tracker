@@ -77,8 +77,11 @@ class BrowserLink(
 
     suspend fun apply(new: Settings) = lock.withLock {
         if (new == settings) return@withLock
+        val recordingPreferenceChanged = new.recordTitles != settings.recordTitles
         settings = new
-        if (new.paused) save(builder.flush())
+        // VisitBuilder keeps the title and URL from the first heartbeat. Close that visit at a
+        // preference boundary so beats received after recording is disabled cannot save stale metadata.
+        if (new.paused || recordingPreferenceChanged) save(builder.flush())
         publish(null)
     }
 
