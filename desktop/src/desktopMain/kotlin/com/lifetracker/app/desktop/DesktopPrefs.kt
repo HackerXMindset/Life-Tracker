@@ -23,6 +23,12 @@ data class DesktopPrefs(
     /** Closing the window hides it to the tray instead of quitting. */
     val closeToTray: Boolean = false,
     val theme: ThemeMode = ThemeMode.System,
+    /** The switch that stops program tracking. */
+    val trackingPaused: Boolean = false,
+    /** Programs never recorded, such as a password manager. Names like `KeePass.exe`, case does not matter. */
+    val ignoredPrograms: List<String> = emptyList(),
+    /** Keep window titles (they can name files and pages). Off: only the program is recorded. */
+    val recordTitles: Boolean = true,
 ) {
     fun toJson(): String = JSONObject().apply {
         x?.let { put("x", it) }
@@ -33,6 +39,9 @@ data class DesktopPrefs(
         put("startInTray", startInTray)
         put("closeToTray", closeToTray)
         put("theme", theme.name)
+        put("trackingPaused", trackingPaused)
+        put("ignoredPrograms", org.json.JSONArray(ignoredPrograms))
+        put("recordTitles", recordTitles)
     }.toString(2)
 
     /** The same prefs with the window's place updated. A maximized window keeps the size it had before it was maximized. */
@@ -58,6 +67,11 @@ data class DesktopPrefs(
                 startInTray = json.optBoolean("startInTray", false),
                 closeToTray = json.optBoolean("closeToTray", false),
                 theme = ThemeModes.parse(json.optString("theme", "")),
+                trackingPaused = json.optBoolean("trackingPaused", false),
+                ignoredPrograms = json.optJSONArray("ignoredPrograms")?.let { a ->
+                    (0 until a.length()).mapNotNull { a.optString(it, "").trim().takeIf { s -> s.isNotEmpty() } }
+                } ?: emptyList(),
+                recordTitles = json.optBoolean("recordTitles", true),
             )
         }
     }

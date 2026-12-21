@@ -1,6 +1,7 @@
 package com.lifetracker.app.desktop
 
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,7 +18,12 @@ import androidx.compose.ui.window.isTraySupported
 import androidx.compose.ui.window.rememberWindowState
 import java.awt.Dimension
 import java.awt.GraphicsEnvironment
+import com.lifetracker.app.data.ActivityDb
+import com.lifetracker.app.tracking.TrackerService
+import com.lifetracker.app.tracking.WindowsReader
+import java.io.File
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 
@@ -33,6 +39,19 @@ fun main() = application {
     val store = remember { PrefsStore.default() }
     var prefs by remember { mutableStateOf(store.load()) }
     val trayOk = isTraySupported
+    val activityDb = remember { ActivityDb.open(File(AppDirs.base(), "activity.db")) }
+    val tracker = remember { TrackerService(
+            WindowsReader(), activityDb.activityDao(),
+            initial = TrackerService.Settings(prefs.trackingPaused, prefs.ignoredPrograms, prefs.recordTitles),
+        )
+    }
+    val trackerState by tracker.state.collectAsState()
+    val quit: () -> Unit = {
+        store.save(prefs)
+        runBlocking { tracker.stop() }
+        activityDb.close()
+        exitApplication()
+    }
     val fitted = remember { WindowFit.fit(prefs, screenBounds()) }
     var visible by remember { mutableStateOf(!(prefs.startInTray && trayOk)) }
 
@@ -59,6 +78,11 @@ fun main() = application {
                 )
             }
     }
+    // Program tracking: runs for as long as the app does (also while the window is hidden in the tray).
+    LaunchedEffect(Unit) { tracker.run() }
+    LaunchedEffect(prefs.trackingPaused, prefs.ignoredPrograms, prefs.recordTitles) {
+        tracker.apply(TrackerService.Settings(prefs.trackingPaused, prefs.ignoredPrograms, prefs.recordTitles))
+    }
     // Save whatever changed: the window, the theme, the tray choices.
     LaunchedEffect(Unit) { snapshotFlow { prefs }.drop(1).debounce(300).collect { store.save(it) } }
 
@@ -71,21 +95,22 @@ fun main() = application {
                 Item("Open ${AppInfo.NAME}") { visible = true }
                 CheckboxItem("Start hidden in the tray", checked = prefs.startInTray) { prefs = prefs.copy(startInTray = it) }
                 CheckboxItem("Closing the window keeps it running", checked = prefs.closeToTray) { prefs = prefs.copy(closeToTray = it) }
+                CheckboxItem("Pause tracking", checked = prefs.trackingPaused) { prefs = prefs.copy(trackingPaused = it) }
                 Separator()
-                Item("Quit ${AppInfo.NAME}") { store.save(prefs); exitApplication() }
+                Item("Quit ${AppInfo.NAME}") { quit() }
             },
         )
     }
 
     Window(
         onCloseRequest = {
-            if (prefs.closeToTray && trayOk) visible = false else { store.save(prefs); exitApplication() }
+            if (prefs.closeToTray && trayOk) visible = false else quit()
         },
         visible = visible,
         title = AppInfo.WINDOW_TITLE,
         state = state,
     ) {
         window.minimumSize = Dimension(DesktopPrefs.MIN_WIDTH, DesktopPrefs.MIN_HEIGHT)
-        App(prefs = prefs, onPrefs = { prefs = it }, trayAvailable = trayOk)
+        App(prefs = prefs, onPrefs = { prefs = it }, trayAvailable = trayOk, tracker = trackerState)
     }
 }
