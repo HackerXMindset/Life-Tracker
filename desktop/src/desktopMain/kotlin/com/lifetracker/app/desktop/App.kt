@@ -39,20 +39,20 @@ import com.lifetracker.app.ui.theme.LocalPaper
 import com.lifetracker.app.ui.theme.PaperCard
 import com.lifetracker.app.ui.theme.PaperChip
 import com.lifetracker.app.ui.theme.PaperSegmented
+import com.lifetracker.app.ui.theme.PaperToggle
 import com.lifetracker.app.ui.theme.ThemeMode
 import com.lifetracker.app.ui.theme.Wobble
 
 /** The whole window: a sidebar of tabs and the page of the chosen tab, in the paper look. */
 @Composable
-fun App(initialMode: ThemeMode = ThemeMode.System) {
-    var mode by remember { mutableStateOf(initialMode) }
+fun App(prefs: DesktopPrefs = DesktopPrefs(), onPrefs: (DesktopPrefs) -> Unit = {}, trayAvailable: Boolean = true) {
     var tab by remember { mutableStateOf(Tab.Timeline) }
-    KairosTheme(mode) {
+    KairosTheme(prefs.theme) {
         val p = LocalPaper.current
         Row(Modifier.fillMaxSize().background(p.bg)) {
             Sidebar(tab, onPick = { tab = it })
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                Page(tab, mode, onMode = { mode = it })
+                Page(tab, prefs, onPrefs, trayAvailable)
             }
         }
     }
@@ -92,7 +92,7 @@ private fun Sidebar(selected: Tab, onPick: (Tab) -> Unit) {
 }
 
 @Composable
-private fun Page(tab: Tab, mode: ThemeMode, onMode: (ThemeMode) -> Unit) {
+private fun Page(tab: Tab, prefs: DesktopPrefs, onPrefs: (DesktopPrefs) -> Unit, trayAvailable: Boolean) {
     val p = LocalPaper.current
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
@@ -107,9 +107,23 @@ private fun Page(tab: Tab, mode: ThemeMode, onMode: (ThemeMode) -> Unit) {
                 Spacer(Modifier.height(12.dp))
                 PaperSegmented(
                     options = ThemeMode.entries.map { it.label },
-                    selected = mode.ordinal,
-                    onSelect = { onMode(ThemeMode.entries[it]) },
+                    selected = prefs.theme.ordinal,
+                    onSelect = { onPrefs(prefs.copy(theme = ThemeMode.entries[it])) },
                 )
+            }
+            PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+                Text("Window", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    if (trayAvailable) "The window remembers its size and place." else "The tray is not available on this computer.",
+                    fontSize = 13.sp, color = p.ink2,
+                )
+                if (trayAvailable) {
+                    Spacer(Modifier.height(12.dp))
+                    ToggleRow("Start hidden in the tray", prefs.startInTray, "toggle-start-in-tray") { onPrefs(prefs.copy(startInTray = it)) }
+                    Spacer(Modifier.height(8.dp))
+                    ToggleRow("Closing the window keeps Kairos running", prefs.closeToTray, "toggle-close-to-tray") { onPrefs(prefs.copy(closeToTray = it)) }
+                }
             }
         }
         PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
@@ -117,5 +131,14 @@ private fun Page(tab: Tab, mode: ThemeMode, onMode: (ThemeMode) -> Unit) {
             Spacer(Modifier.height(10.dp))
             Text(tab.coming, fontSize = 14.sp, color = p.ink)
         }
+    }
+}
+
+@Composable
+private fun ToggleRow(label: String, checked: Boolean, tag: String, onChange: (Boolean) -> Unit) {
+    val p = LocalPaper.current
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, fontSize = 14.sp, color = p.ink, modifier = Modifier.weight(1f))
+        PaperToggle(checked, onChange, Modifier.testTag(tag))
     }
 }
