@@ -46,6 +46,26 @@ jobs:
           name: life-tracker-apk
           path: life-tracker.apk
 
+      # Reuse the latest successful Windows package so every APK release can offer both platforms.
+      - name: Download latest Windows release assets
+        id: windows_assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          mkdir -p windows-assets
+          has_both_assets="$(gh release view windows-latest --json assets --jq '.assets | map(.name) | (index("Kairos-Windows-Setup.msi") != null and index("Kairos-Windows-Portable.zip") != null)' 2>/dev/null || echo false)"
+          if [[ "$has_both_assets" == "true" ]]; then
+            gh release download windows-latest \\
+              --pattern "Kairos-Windows-Setup.msi" \\
+              --pattern "Kairos-Windows-Portable.zip" \\
+              --dir windows-assets
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "No complete Windows release is available yet; this release will contain the APK only."
+          fi
+
       # The release page: what's new (from CHANGELOG.md, the sections added since the last full release) and how to download.
       - name: Write the release page
         env:
@@ -65,3 +85,14 @@ jobs:
           files: life-tracker.apk
           prerelease: ${{ github.ref_name != 'main' }}
           make_latest: ${{ github.ref_name == 'main' }}
+
+      - name: Attach Windows downloads to this APK release
+        if: steps.windows_assets.outputs.available == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release upload "build-${{ github.run_number }}" \\
+            windows-assets/Kairos-Windows-Setup.msi \\
+            windows-assets/Kairos-Windows-Portable.zip \\
+            --clobber
