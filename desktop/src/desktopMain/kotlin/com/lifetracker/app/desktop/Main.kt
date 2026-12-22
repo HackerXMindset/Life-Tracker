@@ -27,6 +27,7 @@ import com.lifetracker.app.tracking.WindowsReader
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.debounce
@@ -39,8 +40,17 @@ private fun screenBounds(): List<Bounds> = runCatching {
     }
 }.getOrDefault(emptyList())
 
+fun main(args: Array<String>) {
+    when (val claim = SingleInstance.claim(AppDirs.base())) {
+        is SingleInstance.Claim.Mine -> runKairos(args, claim.instance)
+        SingleInstance.Claim.Unknown -> runKairos(args, null)
+        // Another copy is running. Starting with Windows ("--hidden") has nothing to show; a click does.
+        SingleInstance.Claim.Taken -> if ("--hidden" !in args) SingleInstance.askToShow(AppDirs.base())
+    }
+}
+
 @OptIn(FlowPreview::class)
-fun main(args: Array<String>) = application {
+private fun runKairos(args: Array<String>, instance: SingleInstance?) = application {
     val store = remember { PrefsStore.default() }
     var prefs by remember { mutableStateOf(store.load()) }
     val trayOk = isTraySupported
@@ -70,12 +80,25 @@ fun main(args: Array<String>) = application {
     // "--hidden" is what the start-with-Windows entry passes.
     val startHidden = remember { "--hidden" in args }
     var visible by remember { mutableStateOf(!((prefs.startInTray || startHidden) && trayOk)) }
+    // Goes up each time a second copy asks for this one's window.
+    var asked by remember { mutableStateOf(0) }
 
     val state = rememberWindowState(
         size = DpSize(fitted.width.dp, fitted.height.dp),
         position = if (fitted.x != null && fitted.y != null) WindowPosition(fitted.x.dp, fitted.y.dp) else WindowPosition.PlatformDefault,
         placement = if (prefs.maximized) WindowPlacement.Maximized else WindowPlacement.Floating,
     )
+
+    LaunchedEffect(instance) {
+        while (instance != null) {
+            delay(1_000)
+            if (instance.takeShowRequest()) {
+                visible = true
+                state.isMinimized = false
+                asked++
+            }
+        }
+    }
 
     // Remember where the window is, half a second after it stops moving.
     LaunchedEffect(state) {
@@ -136,6 +159,7 @@ fun main(args: Array<String>) = application {
         state = state,
     ) {
         window.minimumSize = Dimension(DesktopPrefs.MIN_WIDTH, DesktopPrefs.MIN_HEIGHT)
+        LaunchedEffect(asked) { if (asked > 0) window.toFront() }
         App(prefs = prefs, onPrefs = { prefs = it }, trayAvailable = trayOk, tracker = trackerState,
             loadDay = days::load,
             rules = rules,
