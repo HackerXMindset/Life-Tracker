@@ -235,4 +235,22 @@ class AppTest {
         setContent { App(loadDay = { _, _ -> error("disk gone") }, today = { day }) }
         onNodeWithText("Could not read this day: disk gone").assertExists()
     }
+
+    @Test
+    fun theTimelineSortsTimeIntoCategoriesAndTheyCanBeChanged() = runComposeUiTest {
+        var rules by mutableStateOf(com.lifetracker.app.timeline.CategoryRules())
+        setContent {
+            App(
+                loadDay = { d, _ -> daySegments(d) }, today = { day },
+                rules = rules, onCategory = { key, id -> rules = rules.with(key, id) },
+            )
+        }
+        // Both Code and github.com are Work out of the box.
+        onNodeWithTag("category-Work").assertExists()
+        onNodeWithTag("change-site-github.com").performScrollTo().performClick()
+        onNodeWithTag("pick-Study").performScrollTo().performClick()
+        onNodeWithTag("category-Study").assertExists()
+        onNodeWithTag("pick-Study").assertDoesNotExist()
+        assertEquals("Study", rules.own["site:github.com"])
+    }
 }
