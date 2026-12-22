@@ -13,7 +13,7 @@ class SingleInstanceTest {
         try { body(dir) } finally { dir.deleteRecursively() }
     }
 
-    private fun claim(dir: File) = assertIs<SingleInstance.Claim.Mine>(SingleInstance.claim(dir)).instance
+    private fun claim(dir: File): SingleInstance = (SingleInstance.claim(dir) as SingleInstance.Claim.Mine).instance
 
     @Test
     fun theSecondCopyIsTurnedAway() = withDir { dir ->
