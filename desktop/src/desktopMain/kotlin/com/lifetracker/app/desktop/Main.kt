@@ -20,6 +20,7 @@ import java.awt.Dimension
 import java.awt.GraphicsEnvironment
 import com.lifetracker.app.browser.BrowserLink
 import com.lifetracker.app.data.ActivityDb
+import com.lifetracker.app.timeline.DayLoader
 import com.lifetracker.app.tracking.TrackerService
 import com.lifetracker.app.tracking.WindowsReader
 import java.io.File
@@ -49,6 +50,7 @@ fun main(args: Array<String>) = application {
         )
     }
     val trackerState by tracker.state.collectAsState()
+    val days = remember { DayLoader(activityDb.activityDao()) }
     val browserLink = remember {
         BrowserLink(activityDb.activityDao(), File(AppDirs.base(), "pairing.txt")).also { it.start() }
     }
@@ -129,6 +131,7 @@ fun main(args: Array<String>) = application {
     ) {
         window.minimumSize = Dimension(DesktopPrefs.MIN_WIDTH, DesktopPrefs.MIN_HEIGHT)
         App(prefs = prefs, onPrefs = { prefs = it }, trayAvailable = trayOk, tracker = trackerState,
+            loadDay = days::load,
             browser = browserState, onRenewCode = { browserLink.renewCode() },
             autostart = autostartState,
             onAutostart = { want ->

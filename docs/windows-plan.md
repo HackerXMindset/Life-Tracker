@@ -78,7 +78,7 @@ Goal: websites, with time on each, linked to the app.
 2. ✅ **The connection.** The PC app listens on `127.0.0.1` only (never the network) with a one-time pairing code, so no other program or website can feed it fake data. *Done: the app listens while it runs, and Settings shows the pairing code.*
 3. ✅ **The extension.** A Manifest V3 extension: the tab in front, its address and title, and when you switch tab, window or go idle. Private windows are **not** recorded unless you switch that on. *Built and unit-tested; not yet tried in a real Brave.*
 4. ✅ **What is kept.** A setting chooses full address, or only the site name. A list of sites to never record (banks, health, anything you add). *Done in the extension settings: site only (default), page, or full address, plus the never-record list.*
-5. ⬜ **Matching programs and sites.** While Brave is in front, the block shows the site, not just "brave.exe".
+5. ✅ **Matching programs and sites.** While Brave is in front, the block shows the site, not just "brave.exe". *Done: inside a browser block the Timeline shows the site the extension reported; a site never adds time outside the browser.*
 6. ✅ **Install guide.** Step by step for Brave: load it, pair it, check it works. Packaging for the Chrome Web Store is optional and later. *Written (`docs/brave-extension-install.md`); not yet tried in a real Brave.*
 7. 🟡 **Backup route.** If the extension is not installed, read Brave's history file instead (visit times only, no durations), clearly labelled as less exact. *The history reader is written and tested on a made-up history file; no screen uses it yet.*
 
@@ -88,12 +88,12 @@ Done when: a day in Brave shows up as sites with minutes, and private windows le
 
 Goal: see the PC day the way you see the phone day.
 
-1. ⬜ **Timeline day view.** Strip and pie of the day with program and site blocks, in the phone's style. Day picker, week and month moves.
+1. ✅ **Timeline day view.** Strip and pie of the day with program and site blocks, in the phone's style. Day picker, week and month moves. *Done: day, week and month moves, a week row to pick a day, a 24-hour strip (click to read it), a pie, top programs and websites, and the blocks in order. Not yet seen on a real screen.*
 2. ⬜ **Categories.** Rules turn programs and sites into categories (Work, Study, Social, Games...). Same idea as the phone's app categories; your own rules, editable.
 3. ⬜ **Fix and merge.** Change a block's category, hide it, join periods, with the original data never touched.
 4. ⬜ **Stats.** Totals by day or any range: top programs, top sites, time per category, longest focus stretch, a simple trend.
 5. ⬜ **Focus.** A focus timer that blocks counting distractions (reports only; no blocking of sites).
-6. ⬜ **Tests.** Block joining, category rules and totals with unit tests.
+6. 🟡 **Tests.** Block joining, category rules and totals with unit tests. *Block joining, day totals and the Timeline screen are tested; category rules do not exist yet.*
 
 Done when: you can open yesterday and read it at a glance, and change what is wrong.
 
