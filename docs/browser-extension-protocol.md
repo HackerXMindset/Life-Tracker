@@ -1,6 +1,6 @@
 # Browser extension protocol (version 1)
 
-How the Kairos Brave/Chrome extension talks to the Kairos app on the same PC. The extension side is written (`extension/`). The app side (the listener) is phase 3 step 2 and is not written yet, so this page is the contract it has to meet.
+How the Kairos Brave/Chrome extension talks to the Kairos app on the same PC. The extension is in `extension/`, the listener in `desktop/` (package `browser`). This page is the contract between them.
 
 ## Rules
 
