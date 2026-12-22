@@ -140,6 +140,7 @@ private fun Page(
             TrackingSettingsCard(prefs, onPrefs, Modifier.widthIn(max = 560.dp).fillMaxWidth())
             BrowserSettingsCard(browser, onRenewCode, Modifier.widthIn(max = 560.dp).fillMaxWidth())
             AutostartCard(autostart, onAutostart, Modifier.widthIn(max = 560.dp).fillMaxWidth())
+            UpdateCard(Modifier.widthIn(max = 560.dp).fillMaxWidth())
             PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
                 Text("Theme", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
                 Spacer(Modifier.height(4.dp))
