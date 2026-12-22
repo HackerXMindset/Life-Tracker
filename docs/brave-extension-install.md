@@ -2,7 +2,7 @@
 
 The extension tells the Kairos app on your PC which site is in front. It talks only to your own computer (127.0.0.1). Nothing goes to the internet. It also works in Chrome and Edge the same way.
 
-Status: the extension exists (`extension/`), but the Kairos app on the PC does not listen for it yet (phase 3 step 2 wiring). Until then you can load it and use "Test the connection", but it will say it cannot reach Kairos.
+Status: both sides are built. The steps below have not been tried in a real Brave yet, so tell us where they differ from what you see. You need the Kairos app running on the same PC.
 
 ## 1. Get the extension
 
@@ -21,7 +21,7 @@ Brave may show a "developer mode extensions" notice at startup. That is normal f
 
 ## 3. Pair it
 
-1. In the Kairos app open Settings, Browser, and copy the pairing code (this screen is not built yet; see the status above).
+1. In the Kairos app open Settings, Browser, and copy the pairing code.
 2. In Brave click the extension icon, then **Settings**.
 3. Paste the code and press **Save**, then **Test the connection**.
 

@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import kotlin.test.Test
@@ -55,7 +56,7 @@ class AppTest {
         }
         onNodeWithTag("tab-Settings").performClick()
         onNodeWithText("System").assert(selected)
-        onNodeWithText("Dark").performClick()
+        onNodeWithText("Dark").performScrollTo().performClick()
         onNodeWithText("Dark").assert(selected)
         assertEquals(com.lifetracker.app.ui.theme.ThemeMode.Dark, latest.theme)
         onNodeWithText("System").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Not selected"))
@@ -69,10 +70,10 @@ class AppTest {
             App(prefs, { prefs = it; latest = it })
         }
         onNodeWithTag("tab-Settings").performClick()
-        onNodeWithTag("toggle-start-in-tray").performClick()
+        onNodeWithTag("toggle-start-in-tray").performScrollTo().performClick()
         assertEquals(true, latest.startInTray)
         assertEquals(false, latest.closeToTray)
-        onNodeWithTag("toggle-close-to-tray").performClick()
+        onNodeWithTag("toggle-close-to-tray").performScrollTo().performClick()
         assertEquals(true, latest.closeToTray)
     }
 
@@ -116,9 +117,9 @@ class AppTest {
             App(prefs, { prefs = it; latest = it })
         }
         onNodeWithTag("tab-Settings").performClick()
-        onNodeWithTag("toggle-pause").performClick()
+        onNodeWithTag("toggle-pause").performScrollTo().performClick()
         assertEquals(true, latest.trackingPaused)
-        onNodeWithTag("toggle-titles").performClick()
+        onNodeWithTag("toggle-titles").performScrollTo().performClick()
         assertEquals(false, latest.recordTitles)
     }
 
@@ -130,15 +131,15 @@ class AppTest {
             App(prefs, { prefs = it; latest = it })
         }
         onNodeWithTag("tab-Settings").performClick()
-        onNodeWithTag("ignore-input").performTextInput("KeePass.exe")
-        onNodeWithTag("ignore-add").performClick()
+        onNodeWithTag("ignore-input").performScrollTo().performTextInput("KeePass.exe")
+        onNodeWithTag("ignore-add").performScrollTo().performClick()
         assertEquals(listOf("KeePass.exe"), latest.ignoredPrograms)
         onNodeWithTag("ignored-KeePass.exe").assertExists()
         // The same program again, in other letters, is not added twice.
-        onNodeWithTag("ignore-input").performTextInput("keepass")
-        onNodeWithTag("ignore-add").performClick()
+        onNodeWithTag("ignore-input").performScrollTo().performTextInput("keepass")
+        onNodeWithTag("ignore-add").performScrollTo().performClick()
         assertEquals(1, latest.ignoredPrograms.size)
-        onNodeWithTag("ignore-remove-KeePass.exe").performClick()
+        onNodeWithTag("ignore-remove-KeePass.exe").performScrollTo().performClick()
         assertEquals(emptyList(), latest.ignoredPrograms)
     }
 
@@ -150,7 +151,7 @@ class AppTest {
         onNodeWithTag("tab-Settings").performClick()
         onNodeWithTag("pairing-code").assertTextEquals("0123456789abcdef0123456789abcdef")
         onNodeWithTag("browser-status").assertTextContains("port 47821", substring = true)
-        onNodeWithTag("renew-code").performClick()
+        onNodeWithTag("renew-code").performScrollTo().performClick()
         assertEquals(1, renewed)
     }
 
@@ -166,7 +167,7 @@ class AppTest {
         var asked: Boolean? = null
         setContent { App(autostart = AutostartState(on = false, error = "Could not change it here"), onAutostart = { asked = it }) }
         onNodeWithTag("tab-Settings").performClick()
-        onNodeWithTag("toggle-autostart").performClick()
+        onNodeWithTag("toggle-autostart").performScrollTo().performClick()
         assertEquals(true, asked)
         onNodeWithTag("autostart-error").assertTextEquals("Could not change it here")
     }

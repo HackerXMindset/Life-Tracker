@@ -64,9 +64,9 @@ Goal: the app notices which program you are using, all day, quietly.
 1. ✅ **Active window.** Every second or two, read which window is in front: program name, program icon, window title. *Done: `WindowsReader` asks Windows (through the JNA library) which window is in front, its program and title, and how long since the last key or mouse move. It never throws; CI runs it on a real Windows machine. The program icon is left for later.*
 2. ✅ **Idle.** When there has been no mouse or keyboard for a few minutes, stop counting. Locked screen and sleep also stop it. *Done: no key or mouse for 3 minutes (the same limit as ActivityWatch's AFK watcher) ends the block at the moment the limit was crossed; a locked screen (LockApp or LogonUI in front), no window, or a gap in the readings (sleep) ends it too.*
 3. ✅ **Sessions.** Join readings into blocks ("Visual Studio Code, 09:14 to 10:02"), the way the phone joins app use. Short flicks between windows are folded in. *Done in `SessionBuilder`: a switch to another program counts only after 10 seconds, and then starts at the moment you switched; a block keeps the title it began with; blocks under a second are dropped. 16 unit tests.*
-4. 🟡 **Runs by itself.** Tray icon, optional start with Windows, keeps tracking when the window is closed. Uses very little memory and battery. *The tracker now starts with the app and keeps running while the window is hidden in the tray ("Pause tracking" is also in the tray menu). Still to do: the "start with Windows" option, and measuring memory on a real PC.*
-5. 🟡 **Control.** One switch to pause. A list of programs to ignore. Window titles can be switched off (some titles show private things). *Done and tested: the pause switch, the ignore list editor and the titles switch, in Settings (pause also in the tray). A "Right now" card on the Timeline page shows what is being counted.*
-6. 🟡 **Storage and tests.** Sessions saved in the PC database. The joining, idle and ignore rules are plain logic with unit tests. *Blocks are saved in `activity.db` (Room) next to the other app files; a long block is saved while it goes on and lengthened each minute, so a crash loses about a minute. The same database has a table for website visits, filled once the browser connection is wired in.*
+4. 🟡 **Runs by itself.** Tray icon, optional start with Windows, keeps tracking when the window is closed. Uses very little memory and battery. *Done: the tracker starts with the app, keeps running while the window is hidden in the tray, and Settings has a Start with Windows switch. Still to do: measure memory use on a real PC.*
+5. ✅ **Control.** One switch to pause. A list of programs to ignore. Window titles can be switched off (some titles show private things). *Done and tested: the pause switch, the ignore list editor and the titles switch, in Settings (pause also in the tray). A "Right now" card on the Timeline page shows what is being counted.*
+6. ✅ **Storage and tests.** Sessions saved in the PC database. The joining, idle and ignore rules are plain logic with unit tests. *Blocks are saved in `activity.db` (Room) next to the other app files, and website visits in a second table there. A long one is saved while it goes on and lengthened, so a crash loses about a minute.*
 
 Done when: after a day, the app can list every program you used and for how long, and the numbers match what you remember.
 
@@ -74,13 +74,13 @@ Done when: after a day, the app can list every program you used and for how long
 
 Goal: websites, with time on each, linked to the app.
 
-1. 🟡 **Look at how others do it.** ActivityWatch's browser watcher is the main one. Check its licence and its approach. Ideas only; the code is written fresh.
-2. 🟡 **The connection.** The PC app listens on `127.0.0.1` only (never the network) with a one-time pairing code, so no other program or website can feed it fake data.
-3. 🟡 **The extension.** A Manifest V3 extension: the tab in front, its address and title, and when you switch tab, window or go idle. Private windows are **not** recorded unless you switch that on.
-4. 🟡 **What is kept.** A setting chooses full address, or only the site name. A list of sites to never record (banks, health, anything you add).
+1. ✅ **Look at how others do it.** ActivityWatch's browser watcher is the main one. Check its licence and its approach. Ideas only; the code is written fresh. *Looked at aw-watcher-web (MPL-2.0); ideas only.*
+2. ✅ **The connection.** The PC app listens on `127.0.0.1` only (never the network) with a one-time pairing code, so no other program or website can feed it fake data. *Done: the app listens while it runs, and Settings shows the pairing code.*
+3. ✅ **The extension.** A Manifest V3 extension: the tab in front, its address and title, and when you switch tab, window or go idle. Private windows are **not** recorded unless you switch that on. *Built and unit-tested; not yet tried in a real Brave.*
+4. ✅ **What is kept.** A setting chooses full address, or only the site name. A list of sites to never record (banks, health, anything you add). *Done in the extension settings: site only (default), page, or full address, plus the never-record list.*
 5. ⬜ **Matching programs and sites.** While Brave is in front, the block shows the site, not just "brave.exe".
-6. 🟡 **Install guide.** Step by step for Brave: load it, pair it, check it works. Packaging for the Chrome Web Store is optional and later.
-7. ⬜ **Backup route.** If the extension is not installed, read Brave's history file instead (visit times only, no durations), clearly labelled as less exact.
+6. ✅ **Install guide.** Step by step for Brave: load it, pair it, check it works. Packaging for the Chrome Web Store is optional and later. *Written (`docs/brave-extension-install.md`); not yet tried in a real Brave.*
+7. 🟡 **Backup route.** If the extension is not installed, read Brave's history file instead (visit times only, no durations), clearly labelled as less exact. *The history reader is written and tested on a made-up history file; no screen uses it yet.*
 
 Done when: a day in Brave shows up as sites with minutes, and private windows leave nothing.
 

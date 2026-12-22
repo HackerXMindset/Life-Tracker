@@ -47,21 +47,21 @@ class BrowserLinkTest {
 
     @Test
     fun stopSavesTheOpenVisit() = rig {
-        link.handle(beat(0, "a.com")); link.handle(beat(30, "a.com"))
+        link.handle(beat(0, "a.com")); link.handle(beat(20, "a.com"))
         assertTrue(saved().isEmpty())
         link.stop()
-        assertEquals(30_000L, saved().single().let { it.endMs - it.startMs })
+        assertEquals(20_000L, saved().single().let { it.endMs - it.startMs })
     }
 
     @Test
     fun silenceEndsAVisitAtItsLastBeat() = rig {
-        link.handle(beat(0, "a.com")); link.handle(beat(30, "a.com"))
+        link.handle(beat(0, "a.com")); link.handle(beat(20, "a.com"))
         now += 60_000
         link.watch()
-        assertTrue(saved().isEmpty()) // 30 s of quiet so far: still on
+        assertTrue(saved().isEmpty()) // 40 s of quiet so far: still on
         now += 60_000
         link.watch()
-        assertEquals(30_000L, saved().single().let { it.endMs - it.startMs })
+        assertEquals(20_000L, saved().single().let { it.endMs - it.startMs })
         assertNull(link.state.value.currentSite)
     }
 

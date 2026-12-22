@@ -23,8 +23,10 @@ import com.lifetracker.app.data.ActivityDb
 import com.lifetracker.app.tracking.TrackerService
 import com.lifetracker.app.tracking.WindowsReader
 import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 
@@ -88,10 +90,15 @@ fun main(args: Array<String>) = application {
             }
     }
     // Program tracking: runs for as long as the app does (also while the window is hidden in the tray).
-    LaunchedEffect(Unit) { tracker.run() }
+    // Both run off the window's thread: quitting waits on that thread for the last save, so a save that needed it would hang the app.
+    LaunchedEffect(Unit) { withContext(Dispatchers.Default) { tracker.run() } }
     LaunchedEffect(prefs.trackingPaused, prefs.ignoredPrograms, prefs.recordTitles) {
-        tracker.apply(TrackerService.Settings(prefs.trackingPaused, prefs.ignoredPrograms, prefs.recordTitles))
-        browserLink.apply(BrowserLink.Settings(prefs.trackingPaused, prefs.recordTitles))
+        val settings = TrackerService.Settings(prefs.trackingPaused, prefs.ignoredPrograms, prefs.recordTitles)
+        val browserSettings = BrowserLink.Settings(prefs.trackingPaused, prefs.recordTitles)
+        withContext(Dispatchers.Default) {
+            tracker.apply(settings)
+            browserLink.apply(browserSettings)
+        }
     }
     // Save whatever changed: the window, the theme, the tray choices.
     LaunchedEffect(Unit) { snapshotFlow { prefs }.drop(1).debounce(300).collect { store.save(it) } }
