@@ -91,9 +91,13 @@ export function buildHeartbeat(tab, settings, nowMs) {
   return beat;
 }
 
-/** Only these idle states mean someone is at the computer. */
-export function isPresent(idleState) {
-  return idleState === "active";
+/**
+ * Is someone at the computer? Yes while they use it, and also while they only watch: no input for a while but the front tab is
+ * playing sound. A locked screen is always no.
+ */
+export function isPresent(idleState, tab) {
+  if (idleState === "active") return true;
+  return idleState === "idle" && tab?.audible === true;
 }
 
 /** "4 s ago", "3 min ago", for the popup. */

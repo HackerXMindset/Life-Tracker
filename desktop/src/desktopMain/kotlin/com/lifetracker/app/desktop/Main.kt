@@ -46,7 +46,7 @@ fun main(args: Array<String>) = application {
     val activityDb = remember { ActivityDb.open(File(AppDirs.base(), "activity.db")) }
     val tracker = remember { TrackerService(
             WindowsReader(), activityDb.activityDao(),
-            initial = TrackerService.Settings(prefs.trackingPaused, prefs.ignoredPrograms, prefs.recordTitles),
+            initial = TrackerService.Settings(prefs.trackingPaused, prefs.ignoredPrograms, prefs.recordTitles, prefs.countVideos),
         )
     }
     val trackerState by tracker.state.collectAsState()
@@ -93,9 +93,12 @@ fun main(args: Array<String>) = application {
     }
     // Program tracking: runs for as long as the app does (also while the window is hidden in the tray).
     // Both run off the window's thread: quitting waits on that thread for the last save, so a save that needed it would hang the app.
-    LaunchedEffect(Unit) { withContext(Dispatchers.Default) { tracker.run() } }
-    LaunchedEffect(prefs.trackingPaused, prefs.ignoredPrograms, prefs.recordTitles) {
-        val settings = TrackerService.Settings(prefs.trackingPaused, prefs.ignoredPrograms, prefs.recordTitles)
+    LaunchedEffect(Unit) {
+        tracker.playing = browserLink::isPlaying
+        withContext(Dispatchers.Default) { tracker.run() }
+    }
+    LaunchedEffect(prefs.trackingPaused, prefs.ignoredPrograms, prefs.recordTitles, prefs.countVideos) {
+        val settings = TrackerService.Settings(prefs.trackingPaused, prefs.ignoredPrograms, prefs.recordTitles, prefs.countVideos)
         val browserSettings = BrowserLink.Settings(prefs.trackingPaused, prefs.recordTitles)
         withContext(Dispatchers.Default) {
             tracker.apply(settings)

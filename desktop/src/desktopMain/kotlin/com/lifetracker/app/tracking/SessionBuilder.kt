@@ -5,7 +5,9 @@ package com.lifetracker.app.tracking
  *
  * The rules:
  * - **Idle.** With no key or mouse for [Config.idleMs] (3 minutes, the same as ActivityWatch's default) the block ends at the
- *   moment that limit was crossed. The first minutes of reading or watching still count; the long silence does not.
+ *   moment that limit was crossed. The first minutes of reading still count; the long silence does not.
+ * - **Watching.** A reading marked [Reading.watching] (sound playing in the browser in front) is never idle. When the sound stops
+ *   and nobody has touched anything, the block ends where the watching did, not 3 minutes after the last key.
  * - **Locked screen, no window, or an ignored program** end the block right away.
  * - **Sleep or a pause in the readings** (more than [Config.gapMs] between two readings) ends the block at the last reading.
  * - **Flicks.** A switch to another program only counts once it has lasted [Config.flickMs]. A quick look at another window and back
@@ -30,6 +32,8 @@ class SessionBuilder(private val config: Config = Config(), private val ignore: 
     private var current: Open? = null
     private var candidate: Candidate? = null
     private var lastMs: Long? = null
+    /** The last reading that was [Reading.watching]: an idle end never cuts off time before it. */
+    private var watchedUntilMs: Long? = null
 
     /** Feeds one reading taken at [nowMs]. Returns the blocks that this reading finished (usually none). */
     fun add(nowMs: Long, reading: Reading): List<Block> {
@@ -38,15 +42,16 @@ class SessionBuilder(private val config: Config = Config(), private val ignore: 
         if (last != null && nowMs - last > config.gapMs) {
             close(last + config.sampleMs, out)
             candidate = null
+            watchedUntilMs = null
         }
         lastMs = nowMs
 
         val process = reading.process
-        val idle = reading.idleMs >= config.idleMs
+        val idle = !reading.watching && reading.idleMs >= config.idleMs
         if (process == null || reading.locked || ignore.matches(process) || idle) {
             val end = if (idle && !reading.locked && process != null && !ignore.matches(process)) {
                 // The limit was crossed this long before now. (After a sleep that can be well before the last reading.)
-                nowMs - reading.idleMs + config.idleMs
+                maxOf(nowMs - reading.idleMs + config.idleMs, watchedUntilMs ?: Long.MIN_VALUE)
             } else {
                 nowMs
             }
@@ -55,6 +60,7 @@ class SessionBuilder(private val config: Config = Config(), private val ignore: 
             return out
         }
 
+        if (reading.watching) watchedUntilMs = nowMs
         val title = if (config.recordTitles) reading.title else null
         val cur = current
         if (cur == null) {
@@ -85,6 +91,7 @@ class SessionBuilder(private val config: Config = Config(), private val ignore: 
         close(if (last != null) minOf(nowMs, last + config.sampleMs) else nowMs, out)
         candidate = null
         lastMs = null
+        watchedUntilMs = null
         return out
     }
 

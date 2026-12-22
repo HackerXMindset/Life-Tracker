@@ -35,7 +35,7 @@ Messages: "Connected to Kairos" is good. "pairing code is wrong" means copy it a
 - **Never record these sites**: one per line. `example.com` also covers `mail.example.com`; `*.example.com` covers only the sites under it. Put banks and anything private here.
 - **Private windows** are not recorded. To record them, turn on "Allow in Private" for the extension on `brave://extensions` and tick the box in the extension settings. Most people should leave this off.
 
-Nothing is sent while you are away from the keyboard for 3 minutes, while paused, or on pages that are not websites (settings pages, the new tab page, local files).
+Nothing is sent while you are away from the keyboard for 3 minutes (unless the tab in front is playing sound), while the screen is locked, while paused, or on pages that are not websites (settings pages, the new tab page, local files).
 
 ## 5. Check it works
 

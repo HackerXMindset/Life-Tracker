@@ -51,6 +51,13 @@ class BrowserLink(
     private var consumer: Job? = null
     private var queue = Channel<Heartbeat>(Channel.BUFFERED)
 
+    /** Until when the last beat's "playing sound" is believed: as long as a visit survives without a beat. */
+    @Volatile
+    private var audibleUntilMs = 0L
+
+    /** The browser's front tab was playing sound at the last beat, and that beat is recent. */
+    fun isPlaying(): Boolean = clock() < audibleUntilMs
+
     /** (row id, start) of the open visit, once it has been saved. */
     private var openRow: Pair<Long, Long>? = null
     private var lastCheckpointMs = 0L
@@ -82,6 +89,7 @@ class BrowserLink(
         // VisitBuilder keeps the title and URL from the first heartbeat. Close that visit at a
         // preference boundary so beats received after recording is disabled cannot save stale metadata.
         if (new.paused || recordingPreferenceChanged) save(builder.flush())
+        if (new.paused) audibleUntilMs = 0L
         publish(null)
     }
 
@@ -97,6 +105,7 @@ class BrowserLink(
         }
         consumer?.join()
         s?.cancel()
+        audibleUntilMs = 0L
         lock.withLock { save(builder.flush()) }
         _state.value = _state.value.copy(listening = false, currentSite = null)
     }
@@ -111,6 +120,7 @@ class BrowserLink(
     /** One heartbeat. Public for tests. */
     suspend fun handle(beat: Heartbeat) = lock.withLock {
         if (settings.paused) return@withLock
+        audibleUntilMs = if (beat.audible) clock() + gapMs else 0L
         val clean = if (settings.recordTitles) beat else beat.copy(title = null, url = null)
         save(builder.add(clean))
         checkpoint(clean.ts)

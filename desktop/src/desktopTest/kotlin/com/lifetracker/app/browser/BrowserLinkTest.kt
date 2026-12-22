@@ -46,6 +46,21 @@ class BrowserLinkTest {
     }
 
     @Test
+    fun soundIsBelievedOnlyWhileBeatsKeepComing() = rig {
+        assertFalse(link.isPlaying())
+        link.handle(beat(0, "a.com").copy(audible = true))
+        assertTrue(link.isPlaying())
+        now += 80_000
+        assertFalse(link.isPlaying())
+        link.handle(beat(0, "a.com").copy(audible = true))
+        link.handle(beat(10, "a.com"))
+        assertFalse(link.isPlaying())
+        link.handle(beat(20, "a.com").copy(audible = true))
+        link.apply(BrowserLink.Settings(paused = true))
+        assertFalse(link.isPlaying())
+    }
+
+    @Test
     fun stopSavesTheOpenVisit() = rig {
         link.handle(beat(0, "a.com")); link.handle(beat(20, "a.com"))
         assertTrue(saved().isEmpty())

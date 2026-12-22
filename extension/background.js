@@ -24,8 +24,8 @@ async function report() {
   if (settings.paused) return setStatus({ state: "paused" });
   if (!settings.token) return setStatus({ state: "needs-token" });
   const state = await chrome.idle.queryState(IDLE_SECONDS);
-  if (!isPresent(state)) return setStatus({ state: "away" });
   const tab = await activeTab();
+  if (!isPresent(state, tab)) return setStatus({ state: "away" });
   const beat = buildHeartbeat(tab, settings, Date.now());
   if (!beat) return setStatus({ state: "nothing-to-send" });
   try {
@@ -50,7 +50,7 @@ chrome.runtime.onInstalled.addListener(() => { schedule(); report(); });
 chrome.runtime.onStartup.addListener(() => { schedule(); report(); });
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === "beat") report(); });
 chrome.tabs.onActivated.addListener(report);
-chrome.tabs.onUpdated.addListener((_id, change) => { if (change.url || change.title || change.status === "complete") report(); });
+chrome.tabs.onUpdated.addListener((_id, change) => { if (change.url || change.title || change.audible !== undefined || change.status === "complete") report(); });
 chrome.windows.onFocusChanged.addListener(report);
 chrome.idle.onStateChanged.addListener(report);
 chrome.storage.onChanged.addListener((changes) => { if (changes.settings) { schedule(); report(); } });
