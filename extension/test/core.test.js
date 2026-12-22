@@ -86,6 +86,13 @@ test("only the active idle state counts as present", () => {
   assert.equal(isPresent("locked"), false);
 });
 
+test("watching a video counts as present, a locked screen never does", () => {
+  assert.equal(isPresent("idle", tab({ audible: true })), true);
+  assert.equal(isPresent("idle", tab({ audible: false })), false);
+  assert.equal(isPresent("idle", null), false);
+  assert.equal(isPresent("locked", tab({ audible: true })), false);
+});
+
 test("ago reads naturally", () => {
   assert.equal(ago(0, 4000), "4 s ago");
   assert.equal(ago(0, 180000), "3 min ago");

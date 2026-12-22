@@ -2,6 +2,7 @@ package com.lifetracker.app.tracking
 
 import com.lifetracker.app.data.ActivityDao
 import com.lifetracker.app.data.ProgramBlockEntity
+import com.lifetracker.app.timeline.DayView
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +29,8 @@ class TrackerService(
         val paused: Boolean = false,
         val ignoredPrograms: List<String> = emptyList(),
         val recordTitles: Boolean = true,
+        /** Keep counting while a video plays in the browser in front, even with no key presses. */
+        val countVideos: Boolean = true,
     )
 
     data class State(
@@ -37,6 +40,10 @@ class TrackerService(
         /** Set when the last save failed (full disk, locked file). Tracking carries on. */
         val saveError: String? = null,
     )
+
+    /** Says whether the browser's front tab is playing sound right now. Set by the app once the browser link exists. */
+    @Volatile
+    var playing: () -> Boolean = { false }
 
     private val lock = Mutex()
     private var settings = initial
@@ -61,10 +68,16 @@ class TrackerService(
             _state.value = _state.value.copy(paused = true, now = null)
             return@withLock
         }
-        val finished = builder.add(now, reader.read())
+        val finished = builder.add(now, markWatching(reader.read()))
         save(finished)
         checkpoint(now)
         _state.value = _state.value.copy(paused = false, now = builder.peek(now))
+    }
+
+    private fun markWatching(r: Reading): Reading {
+        val process = r.process ?: return r
+        if (!settings.countVideos || !DayView.isBrowser(process) || !playing()) return r
+        return Reading(process, r.title, r.idleMs, r.locked, watching = true)
     }
 
     /** Applies new settings. Anything open is ended first, so a changed ignore list takes effect cleanly. */

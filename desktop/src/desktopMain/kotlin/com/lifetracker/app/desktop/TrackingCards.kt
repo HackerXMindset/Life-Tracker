@@ -74,6 +74,9 @@ fun TrackingSettingsCard(prefs: DesktopPrefs, onPrefs: (DesktopPrefs) -> Unit, m
         Spacer(Modifier.height(8.dp))
         SwitchRow("Keep window titles", prefs.recordTitles, "toggle-titles") { onPrefs(prefs.copy(recordTitles = it)) }
         Text("Titles can name files and pages. Off: only the program is kept.", fontSize = 12.sp, color = p.ink2)
+        Spacer(Modifier.height(8.dp))
+        SwitchRow("Count videos you watch without touching anything", prefs.countVideos, "toggle-videos") { onPrefs(prefs.copy(countVideos = it)) }
+        Text("While Brave is in front and its tab plays sound (music counts too). Needs the extension.", fontSize = 12.sp, color = p.ink2)
         Spacer(Modifier.height(16.dp))
         Text("Programs never recorded", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = p.ink)
         Text("For example a password manager: KeePass.exe", fontSize = 12.sp, color = p.ink2)

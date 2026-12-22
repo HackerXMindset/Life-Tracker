@@ -7,7 +7,7 @@ How the Kairos Brave/Chrome extension talks to the Kairos app on the same PC. Th
 - The app listens on `127.0.0.1` only, never `0.0.0.0`, never the network. Default port `47821`.
 - Every request carries `Authorization: Bearer <pairing code>`. The app makes the code once (random, at least 128 bits), shows it in Settings, and answers `401` to anything else. This stops other programs, and web pages, from feeding it fake sites.
 - The app answers no cross-site requests (no CORS headers). The extension is allowed by its own `host_permissions`, a web page is not.
-- The extension sends nothing when paused, when the person is away (3 minutes without input), when the front window is not Brave, when the page is not an ordinary website, when the site is on the never-record list, or for a private window (unless that is switched on).
+- The extension sends nothing when paused, when the person is away (3 minutes without input and the front tab silent, or the screen locked), when the front window is not Brave, when the page is not an ordinary website, when the site is on the never-record list, or for a private window (unless that is switched on).
 
 ## Calls
 

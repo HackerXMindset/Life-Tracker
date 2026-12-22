@@ -10,6 +10,8 @@ class Reading(
     val idleMs: Long,
     /** The screen is locked (or the sign-in screen is showing). */
     val locked: Boolean,
+    /** A video (or other sound) is playing in the browser in front, so no key presses does not mean nobody is there. */
+    val watching: Boolean = false,
 )
 
 /** A stretch of time in one program. */

@@ -110,6 +110,36 @@ class SessionBuilderTest {
     }
 
     @Test
+    fun watchingIsNotIdle() {
+        val b = SessionBuilder()
+        val out = ArrayList<Block>()
+        var t = 0L
+        while (t < 20 * min) { out += b.add(t, Reading("brave.exe", null, t, false, watching = true)); t += 2 * sec }
+        assertTrue(out.isEmpty())
+        assertEquals(20 * min, b.flush(20 * min).single().endMs)
+    }
+
+    @Test
+    fun whenTheVideoEndsTheWatchedTimeIsKept() {
+        val b = SessionBuilder()
+        val out = ArrayList<Block>()
+        var t = 0L
+        while (t < 20 * min) { out += b.add(t, Reading("brave.exe", null, t, false, watching = true)); t += 2 * sec }
+        // The sound stops; still no input for the whole 20 minutes.
+        out += b.add(t, at("brave.exe", idleMs = t))
+        assertEquals(20 * min - 2 * sec, out.single().endMs)
+        assertEquals(0L, out.single().startMs)
+    }
+
+    @Test
+    fun aLockedScreenEndsAWatchedBlockToo() {
+        val b = SessionBuilder()
+        b.add(0, Reading("brave.exe", null, 0, false, watching = true))
+        val out = b.add(10 * sec, Reading("LockApp.exe", null, 10 * sec, true, watching = true))
+        assertEquals(10 * sec, out.single().endMs)
+    }
+
+    @Test
     fun aLockedScreenEndsTheBlockAtOnce() {
         val b = SessionBuilder()
         val out = ArrayList<Block>()

@@ -49,6 +49,26 @@ class TrackerServiceTest {
     }
 
     @Test
+    fun aPlayingBrowserKeepsCountingWithNoInput() = rig {
+        service.playing = { true }
+        fake.reading = Reading("brave.exe", "A film", 600_000, false)
+        run(20)
+        assertNotNull(service.state.value.now)
+    }
+
+    @Test
+    fun soundOnlyHelpsABrowserAndOnlyWhenSwitchedOn() = rig {
+        service.playing = { true }
+        fake.reading = Reading("Code.exe", "main.kt", 600_000, false)
+        run(20)
+        assertNull(service.state.value.now)
+        service.apply(TrackerService.Settings(countVideos = false))
+        fake.reading = Reading("brave.exe", "A film", 600_000, false)
+        run(20)
+        assertNull(service.state.value.now)
+    }
+
+    @Test
     fun stopSavesWhatIsOpen() = rig {
         run(20)
         assertTrue(saved().isEmpty())

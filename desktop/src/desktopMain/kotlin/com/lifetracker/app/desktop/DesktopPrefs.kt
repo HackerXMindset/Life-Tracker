@@ -29,6 +29,8 @@ data class DesktopPrefs(
     val ignoredPrograms: List<String> = emptyList(),
     /** Keep window titles (they can name files and pages). Off: only the program is recorded. */
     val recordTitles: Boolean = true,
+    /** Keep counting while a video plays in the browser, even with no key or mouse for a while. */
+    val countVideos: Boolean = true,
 ) {
     fun toJson(): String = JSONObject().apply {
         x?.let { put("x", it) }
@@ -42,6 +44,7 @@ data class DesktopPrefs(
         put("trackingPaused", trackingPaused)
         put("ignoredPrograms", org.json.JSONArray(ignoredPrograms))
         put("recordTitles", recordTitles)
+        put("countVideos", countVideos)
     }.toString(2)
 
     /** The same prefs with the window's place updated. A maximized window keeps the size it had before it was maximized. */
@@ -72,6 +75,7 @@ data class DesktopPrefs(
                     (0 until a.length()).mapNotNull { a.optString(it, "").trim().takeIf { s -> s.isNotEmpty() } }
                 } ?: emptyList(),
                 recordTitles = json.optBoolean("recordTitles", true),
+                countVideos = json.optBoolean("countVideos", true),
             )
         }
     }

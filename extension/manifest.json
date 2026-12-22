@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kairos tab tracker",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tells the Kairos app on this computer which site is in front, so it can show your day. Talks only to your own computer.",
   "permissions": ["tabs", "idle", "alarms", "storage"],
   "host_permissions": ["http://127.0.0.1/*"],

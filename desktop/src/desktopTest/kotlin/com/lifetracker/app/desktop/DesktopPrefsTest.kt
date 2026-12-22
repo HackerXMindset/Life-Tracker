@@ -120,7 +120,7 @@ class DesktopPrefsTest {
 
     @Test
     fun trackingChoicesAreSavedAndReadBack() {
-        val prefs = DesktopPrefs(trackingPaused = true, ignoredPrograms = listOf("KeePass.exe", "Signal.exe"), recordTitles = false)
+        val prefs = DesktopPrefs(trackingPaused = true, ignoredPrograms = listOf("KeePass.exe", "Signal.exe"), recordTitles = false, countVideos = false)
         assertEquals(prefs, DesktopPrefs.parse(prefs.toJson()))
     }
 
