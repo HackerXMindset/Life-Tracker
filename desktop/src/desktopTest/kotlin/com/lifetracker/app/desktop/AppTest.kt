@@ -222,6 +222,7 @@ class AppTest {
         onNodeWithTag("day-empty").assertExists()
         assertEquals(day.minusDays(1), asked.last())
         onNodeWithTag("week-prev").performScrollTo().performClick()
+        waitForIdle() // the new day is read after the screen redraws
         assertEquals(day.minusDays(8), asked.last())
         onNodeWithTag("day-today").performScrollTo().performClick()
         onNodeWithTag("day-title").assertTextEquals("Today")
