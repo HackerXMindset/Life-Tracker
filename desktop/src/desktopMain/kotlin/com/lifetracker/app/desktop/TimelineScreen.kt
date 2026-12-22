@@ -8,6 +8,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,10 +37,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifetracker.app.data.DayPieMath
+import com.lifetracker.app.timeline.Categories
+import com.lifetracker.app.timeline.Category
+import com.lifetracker.app.timeline.CategoryRules
 import com.lifetracker.app.timeline.DayModel
 import com.lifetracker.app.timeline.DayView
 import com.lifetracker.app.timeline.Segment
 import com.lifetracker.app.timeline.Total
+import com.lifetracker.app.timeline.categoryTotals
 import com.lifetracker.app.tracking.Block
 import com.lifetracker.app.ui.theme.LocalPaper
 import com.lifetracker.app.ui.theme.PaperButton
@@ -72,6 +78,8 @@ fun TimelinePage(
     modifier: Modifier = Modifier,
     today: () -> LocalDate = LocalDate::now,
     zone: ZoneId = ZoneId.systemDefault(),
+    rules: CategoryRules = CategoryRules(),
+    onCategory: (String, String) -> Unit = { _, _ -> },
 ) {
     val p = LocalPaper.current
     // Null follows "today", so a window left open over midnight moves on by itself.
@@ -142,9 +150,14 @@ fun TimelinePage(
             }
         }
 
-        TotalsCard("Programs", DayView.programTotals(segments), total, "program")
+        CategoriesCard(categoryTotals(segments, rules), total)
+
+        // A browser's row only labels its time without a known website; the websites have their own labels.
+        TotalsCard("Programs", DayView.programTotals(segments), total, "program", rules, CategoryRules::appKey, onCategory) {
+            if (DayView.isBrowser(it)) "Other pages: " else ""
+        }
         val sites = DayView.siteTotals(segments)
-        if (sites.isNotEmpty()) TotalsCard("Websites", sites, total, "site")
+        if (sites.isNotEmpty()) TotalsCard("Websites", sites, total, "site", rules, CategoryRules::siteKey, onCategory) { "" }
 
         InOrder(segments, zone)
     }
@@ -269,13 +282,67 @@ private fun TotalRow(name: String, ms: Long, total: Long, color: Color?, on: Boo
 }
 
 @Composable
-private fun TotalsCard(title: String, totals: List<Total>, dayTotal: Long, tag: String) {
+private fun CategoriesCard(totals: List<Pair<Category, Long>>, dayTotal: Long) {
     val p = LocalPaper.current
+    PaperCard(Modifier.fillMaxWidth()) {
+        Text("Categories", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
+        Spacer(Modifier.height(8.dp))
+        // One bar split by category, then the same as a list.
+        Row(Modifier.fillMaxWidth().height(14.dp).background(p.surface2)) {
+            totals.filter { it.second > 0 }.forEach { (c, ms) -> Box(Modifier.weight(ms.toFloat()).height(14.dp).background(Color(c.argb))) }
+        }
+        Spacer(Modifier.height(10.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            totals.forEach { (c, ms) -> TotalRow(c.name, ms, dayTotal, Color(c.argb), false, "category-${c.name}") }
+        }
+    }
+}
+
+/** A list of names with their time; each has its category as a button that opens the choices under it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TotalsCard(
+    title: String,
+    totals: List<Total>,
+    dayTotal: Long,
+    tag: String,
+    rules: CategoryRules,
+    keyOf: (String) -> String,
+    onCategory: (String, String) -> Unit,
+    before: (String) -> String,
+) {
+    val p = LocalPaper.current
+    var open by remember { mutableStateOf<String?>(null) }
     PaperCard(Modifier.fillMaxWidth()) {
         Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
         Spacer(Modifier.height(8.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            totals.take(15).forEach { TotalRow(it.name, it.ms, dayTotal, null, false, "$tag-${it.name}") }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            totals.take(15).forEach { t ->
+                val key = keyOf(t.name)
+                val category = rules.ofKey(key)
+                Column {
+                    TotalRow(t.name, t.ms, dayTotal, Color(category.argb), false, "$tag-${t.name}")
+                    Text(
+                        before(t.name) + category.name + "  (change)",
+                        fontSize = 11.sp,
+                        color = p.ink2,
+                        modifier = Modifier.padding(start = 18.dp).clickable { open = if (open == key) null else key }.testTag("change-$tag-${t.name}"),
+                    )
+                    if (open == key) {
+                        FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            (Categories.ALL + Categories.NOT_SORTED).forEach { c ->
+                                PaperButton(
+                                    c.name,
+                                    onClick = { onCategory(key, c.id); open = null },
+                                    modifier = Modifier.testTag("pick-${c.name}"),
+                                    style = if (c == category) PaperButtonStyle.Dark else PaperButtonStyle.Ghost,
+                                    small = true,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
         if (totals.size > 15) Text("and ${totals.size - 15} more", fontSize = 12.sp, color = p.ink2)
     }

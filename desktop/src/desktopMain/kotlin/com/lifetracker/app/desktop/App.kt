@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifetracker.app.browser.BrowserLink
+import com.lifetracker.app.timeline.CategoryRules
 import com.lifetracker.app.timeline.Segment
 import com.lifetracker.app.tracking.Block
 import com.lifetracker.app.tracking.TrackerService
@@ -61,6 +62,8 @@ fun App(
     onAutostart: (Boolean) -> Unit = {},
     loadDay: suspend (LocalDate, Block?) -> List<Segment> = { _, _ -> emptyList() },
     today: () -> LocalDate = LocalDate::now,
+    rules: CategoryRules = CategoryRules(),
+    onCategory: (String, String) -> Unit = { _, _ -> },
 ) {
     var tab by remember { mutableStateOf(Tab.Timeline) }
     KairosTheme(prefs.theme) {
@@ -68,7 +71,7 @@ fun App(
         Row(Modifier.fillMaxSize().background(p.bg)) {
             Sidebar(tab, onPick = { tab = it })
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, autostart, onAutostart, loadDay, today)
+                Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, autostart, onAutostart, loadDay, today, rules, onCategory)
             }
         }
     }
@@ -120,6 +123,8 @@ private fun Page(
     onAutostart: (Boolean) -> Unit,
     loadDay: suspend (LocalDate, Block?) -> List<Segment>,
     today: () -> LocalDate,
+    rules: CategoryRules,
+    onCategory: (String, String) -> Unit,
 ) {
     val p = LocalPaper.current
     Column(
@@ -129,7 +134,7 @@ private fun Page(
         HighlightedHeading(tab.label, fontSize = 28f, modifier = Modifier.testTag("page-title"))
         if (tab == Tab.Timeline) {
             RightNowCard(tracker, Modifier.widthIn(max = 760.dp).fillMaxWidth(), site = browser.currentSite)
-            TimelinePage(loadDay, tracker.now, browser.currentSite, Modifier.widthIn(max = 760.dp).fillMaxWidth(), today = today)
+            TimelinePage(loadDay, tracker.now, browser.currentSite, Modifier.widthIn(max = 760.dp).fillMaxWidth(), today = today, rules = rules, onCategory = onCategory)
         }
         if (tab == Tab.Settings) {
             TrackingSettingsCard(prefs, onPrefs, Modifier.widthIn(max = 560.dp).fillMaxWidth())
