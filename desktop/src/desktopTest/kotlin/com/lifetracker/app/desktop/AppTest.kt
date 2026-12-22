@@ -4,17 +4,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -176,5 +180,58 @@ class AppTest {
     fun theTimelineNamesTheWebsiteInFront() = runComposeUiTest {
         setContent { App(browser = com.lifetracker.app.browser.BrowserLink.State(currentSite = "github.com")) }
         onNodeWithTag("site-line").assertTextEquals("Website: github.com")
+    }
+
+    private val day = java.time.LocalDate.of(2026, 12, 22)
+    private fun daySegments(date: java.time.LocalDate): List<com.lifetracker.app.timeline.Segment> {
+        if (date != day) return emptyList()
+        val start = com.lifetracker.app.timeline.DayView.dayRange(date, java.time.ZoneId.systemDefault()).first
+        val hour = 3_600_000L
+        return listOf(
+            com.lifetracker.app.timeline.Segment(start + 9 * hour, start + 9 * hour + 30 * 60_000, "Code.exe", null, "main.kt"),
+            com.lifetracker.app.timeline.Segment(start + 10 * hour, start + 10 * hour + 10 * 60_000, "brave.exe", "github.com", "PR"),
+        )
+    }
+
+    @Test
+    fun theTimelineShowsTheDayWithProgramsAndWebsites() = runComposeUiTest {
+        setContent { App(loadDay = { d, _ -> daySegments(d) }, today = { day }) }
+        onNodeWithTag("day-title").assertTextEquals("Today")
+        onNodeWithTag("stat-total").assertTextEquals("40 min")
+        onNodeWithTag("day-strip").assertExists()
+        onNodeWithTag("day-pie").assertExists()
+        onNodeWithTag("program-Code").assertExists()
+        onNodeWithTag("program-brave").assertExists()
+        onNodeWithTag("site-github.com").assertExists()
+        onNodeWithTag("day-next").assertIsNotEnabled()
+    }
+
+    @Test
+    fun clickingTheStripSaysWhatWasInFront() = runComposeUiTest {
+        setContent { App(loadDay = { d, _ -> daySegments(d) }, today = { day }) }
+        onNodeWithTag("day-strip").performScrollTo().performTouchInput { click(Offset(width * 9.25f / 24f, height / 2f)) }
+        onNodeWithTag("strip-readout").assertTextContains("Code (30 min)", substring = true)
+    }
+
+    @Test
+    fun theDayCanBeChanged() = runComposeUiTest {
+        val asked = mutableListOf<java.time.LocalDate>()
+        setContent { App(loadDay = { d, _ -> asked.add(d); daySegments(d) }, today = { day }) }
+        onNodeWithTag("day-prev").performScrollTo().performClick()
+        onNodeWithTag("day-title").assertTextEquals("Yesterday")
+        onNodeWithTag("day-empty").assertExists()
+        assertEquals(day.minusDays(1), asked.last())
+        onNodeWithTag("week-prev").performScrollTo().performClick()
+        assertEquals(day.minusDays(8), asked.last())
+        onNodeWithTag("day-today").performScrollTo().performClick()
+        onNodeWithTag("day-title").assertTextEquals("Today")
+        onNodeWithTag("day-2026-12-21").performScrollTo().performClick()
+        onNodeWithTag("day-title").assertTextEquals("Yesterday")
+    }
+
+    @Test
+    fun aDayThatCannotBeReadSaysSo() = runComposeUiTest {
+        setContent { App(loadDay = { _, _ -> error("disk gone") }, today = { day }) }
+        onNodeWithText("Could not read this day: disk gone").assertExists()
     }
 }

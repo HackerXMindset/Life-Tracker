@@ -34,6 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifetracker.app.browser.BrowserLink
+import com.lifetracker.app.timeline.Segment
+import com.lifetracker.app.tracking.Block
 import com.lifetracker.app.tracking.TrackerService
 import com.lifetracker.app.ui.theme.HighlightedHeading
 import com.lifetracker.app.ui.theme.KairosTheme
@@ -44,6 +46,7 @@ import com.lifetracker.app.ui.theme.PaperSegmented
 import com.lifetracker.app.ui.theme.PaperToggle
 import com.lifetracker.app.ui.theme.ThemeMode
 import com.lifetracker.app.ui.theme.Wobble
+import java.time.LocalDate
 
 /** The whole window: a sidebar of tabs and the page of the chosen tab, in the paper look. */
 @Composable
@@ -56,6 +59,8 @@ fun App(
     onRenewCode: () -> Unit = {},
     autostart: AutostartState = AutostartState(),
     onAutostart: (Boolean) -> Unit = {},
+    loadDay: suspend (LocalDate, Block?) -> List<Segment> = { _, _ -> emptyList() },
+    today: () -> LocalDate = LocalDate::now,
 ) {
     var tab by remember { mutableStateOf(Tab.Timeline) }
     KairosTheme(prefs.theme) {
@@ -63,7 +68,7 @@ fun App(
         Row(Modifier.fillMaxSize().background(p.bg)) {
             Sidebar(tab, onPick = { tab = it })
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, autostart, onAutostart)
+                Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, autostart, onAutostart, loadDay, today)
             }
         }
     }
@@ -113,6 +118,8 @@ private fun Page(
     onRenewCode: () -> Unit,
     autostart: AutostartState,
     onAutostart: (Boolean) -> Unit,
+    loadDay: suspend (LocalDate, Block?) -> List<Segment>,
+    today: () -> LocalDate,
 ) {
     val p = LocalPaper.current
     Column(
@@ -120,7 +127,10 @@ private fun Page(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         HighlightedHeading(tab.label, fontSize = 28f, modifier = Modifier.testTag("page-title"))
-        if (tab == Tab.Timeline) RightNowCard(tracker, Modifier.widthIn(max = 560.dp).fillMaxWidth(), site = browser.currentSite)
+        if (tab == Tab.Timeline) {
+            RightNowCard(tracker, Modifier.widthIn(max = 760.dp).fillMaxWidth(), site = browser.currentSite)
+            TimelinePage(loadDay, tracker.now, browser.currentSite, Modifier.widthIn(max = 760.dp).fillMaxWidth(), today = today)
+        }
         if (tab == Tab.Settings) {
             TrackingSettingsCard(prefs, onPrefs, Modifier.widthIn(max = 560.dp).fillMaxWidth())
             BrowserSettingsCard(browser, onRenewCode, Modifier.widthIn(max = 560.dp).fillMaxWidth())
@@ -151,10 +161,12 @@ private fun Page(
                 }
             }
         }
-        PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
-            PaperChip("Not built yet")
-            Spacer(Modifier.height(10.dp))
-            Text(tab.coming, fontSize = 14.sp, color = p.ink)
+        if (tab != Tab.Timeline) {
+            PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+                PaperChip("Not built yet")
+                Spacer(Modifier.height(10.dp))
+                Text(tab.coming, fontSize = 14.sp, color = p.ink)
+            }
         }
     }
 }

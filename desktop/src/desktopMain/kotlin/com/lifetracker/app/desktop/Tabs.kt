@@ -2,7 +2,7 @@ package com.lifetracker.app.desktop
 
 /** The sidebar's pages, in the order shown. What each will hold is in docs/windows-plan.md. */
 enum class Tab(val label: String, val coming: String) {
-    Timeline("Timeline", "Your day as a strip and a pie: the programs and websites you used, and what you logged. Phase 4."),
+    Timeline("Timeline", "Your day as a strip and a pie: the programs and websites you used."),
     Food("Food", "Meals, water, weight and goals, with the food database. Phase 5."),
     Habits("Habits", "Your habits, streaks and reminders, the Classic cards. Phase 5."),
     Money("Money", "Income and spending. Phase 5."),
