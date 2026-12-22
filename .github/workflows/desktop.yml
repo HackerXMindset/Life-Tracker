@@ -95,7 +95,11 @@ jobs:
           cat > windows-notes.md <<NOTES
           # Kairos for Windows (early build)
 
-          **This is an early build. The window opens and shows its name; nothing else is built yet.** Progress is in docs/windows-plan.md.
+          **This is an early build.** It records which programs you use and, with the Brave extension, which websites, and shows each day on a Timeline. The phone's other areas are not built yet; progress is in [the plan](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/windows-plan.md).
+
+          ## First time
+
+          Install it (below), then add the [Brave extension](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/brave-extension-install.md) and follow the [ten-step test](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/windows-test.md).
 
           Built from commit ${GITHUB_SHA::7} (run ${{ github.run_number }}), version 0.1.${{ github.run_number }}.
 

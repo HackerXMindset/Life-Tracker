@@ -120,8 +120,8 @@ Goal: something you can live with daily.
 3. ⬜ **Reliability.** Survives sleep, a crash, a full disk, a changed screen size, and Brave being closed mid-visit. Nothing is lost or counted twice.
 4. ⬜ **Privacy check.** A screen that lists exactly what is recorded and where it is stored, one button to delete a range, nothing leaves the PC.
 5. ⬜ **Updates.** A "new version available" notice with a link, no silent installing.
-6. ⬜ **Release.** CI builds the installer and portable zip on every release, with plain release notes. The README gets the Windows download and a short guide.
-7. ⬜ **Your test sheet.** Ten steps for a real day on your PC, since I cannot run Windows myself.
+6. 🟡 **Release.** CI builds the installer and portable zip on every release, with plain release notes. The README gets the Windows download and a short guide. *CI publishes both files with notes; the README has a short paragraph but not the full guide.*
+7. ✅ **Your test sheet.** Ten steps for a real day on your PC, since I cannot run Windows myself. *Written: [windows-test.md](windows-test.md). You have not run it yet.*
 
 Done when: you have used it for a full week and the list of things to fix is short.
 
