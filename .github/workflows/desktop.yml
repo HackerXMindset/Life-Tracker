@@ -126,3 +126,22 @@ jobs:
             out/Kairos-Windows-Portable.zip
           prerelease: ${{ github.ref_name != 'main' }}
           make_latest: false
+
+      # Also update the newest stable Android release, so it gets the Windows
+      # files even when the APK workflow finished before this Windows build.
+      - name: Attach Windows downloads to latest APK release
+        if: github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          latest_apk_release="$(gh release list --limit 100 --json tagName,isPrerelease,publishedAt \\
+            --jq '[.[] | select(.isPrerelease == false and (.tagName | startswith("build-")))] | sort_by(.publishedAt) | last | .tagName // empty')"
+          if [[ -z "$latest_apk_release" || "$latest_apk_release" == "null" ]]; then
+            echo "No stable APK release exists yet; the next APK build will include these Windows files."
+            exit 0
+          fi
+          gh release upload "$latest_apk_release" \\
+            out/Kairos-Windows-Setup.msi \\
+            out/Kairos-Windows-Portable.zip \\
+            --clobber
