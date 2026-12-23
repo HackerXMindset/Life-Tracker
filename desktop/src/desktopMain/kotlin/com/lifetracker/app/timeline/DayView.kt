@@ -14,6 +14,8 @@ data class Segment(
     /** The website, when a browser was in front and the extension said which one. Null for everything else. */
     val site: String?,
     val title: String?,
+    /** A category the person gave this very period, over the rules. Null: the rules decide. */
+    val categoryId: String? = null,
 ) {
     val durationMs: Long get() = endMs - startMs
     /** What to call it: the site if there is one, else the program without `.exe`. */

@@ -90,7 +90,7 @@ Goal: see the PC day the way you see the phone day.
 
 1. ✅ **Timeline day view.** Strip and pie of the day with program and site blocks, in the phone's style. Day picker, week and month moves. *Done: day, week and month moves, a week row to pick a day, a 24-hour strip (click to read it), a pie, top programs and websites, and the blocks in order. Not yet seen on a real screen.*
 2. ✅ **Categories.** Rules turn programs and sites into categories (Work, Study, Social, Games...). Same idea as the phone's app categories; your own rules, editable. *Done: the phone's activity names (Work, Study, Reading, Creative, Movies and shows, Friends, Shopping, Screen and leisure), a short built-in list, and "Not sorted" for the rest. Change any program's or website's label on the Timeline.*
-3. ⬜ **Fix and merge.** Change a block's category, hide it, join periods, with the original data never touched.
+3. ✅ **Fix and merge.** Change a block's category, hide it, join periods, with the original data never touched. *Done and tested: click a row under In order to give that time a category, hide it, or join it to the next period of the same thing (within an hour). Changes are kept in `edits.json`, laid over the record, and each has Undo, like the phone's Timeline. Not yet seen on a real screen.*
 4. ⬜ **Stats.** Totals by day or any range: top programs, top sites, time per category, longest focus stretch, a simple trend.
 5. ⬜ **Focus.** A focus timer that blocks counting distractions (reports only; no blocking of sites).
 6. ✅ **Tests.** Block joining, category rules and totals with unit tests. *Done for blocks, day totals, categories and the Timeline screen.*
