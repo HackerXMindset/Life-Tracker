@@ -119,7 +119,7 @@ Goal: something you can live with daily.
 2. ⬜ **Keyboard and mouse.** Shortcuts, right-click menus (as Streak did), drag to reorder, search everywhere.
 3. 🟡 **Reliability.** Survives sleep, a crash, a full disk, a changed screen size, and Brave being closed mid-visit. Nothing is lost or counted twice. *Done with tests: only one copy runs (a second would count everything twice); sleep, long-block checkpoints, a failed save and a moved screen were covered in earlier phases. Not yet tried on a real PC.*
 4. ⬜ **Privacy check.** A screen that lists exactly what is recorded and where it is stored, one button to delete a range, nothing leaves the PC.
-5. ⬜ **Updates.** A "new version available" notice with a link, no silent installing.
+5. 🟡 **Updates.** A "new version available" notice with a link, no silent installing. *Done and tested: Settings has a Check for a new version button that asks GitHub only when pressed, then links the download page. Not done: it does not look by itself.*
 6. 🟡 **Release.** CI builds the installer and portable zip on every release, with plain release notes. The README gets the Windows download and a short guide. *CI publishes both files with notes; the README has a short paragraph but not the full guide.*
 7. ✅ **Your test sheet.** Ten steps for a real day on your PC, since I cannot run Windows myself. *Written: [windows-test.md](windows-test.md). You have not run it yet.*
 
