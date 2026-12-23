@@ -6,6 +6,6 @@ enum class Tab(val label: String, val coming: String) {
     Food("Food", "Meals, water, weight and goals, with the food database. Phase 5."),
     Habits("Habits", "Your habits, streaks and reminders, the Classic cards. Phase 5."),
     Money("Money", "Income and spending. Phase 5."),
-    Stats("Stats", "Totals by day or range: top programs, top sites, time per category. Phase 4."),
+    Stats("Stats", "Totals by day or range: top programs, top sites, time per category."),
     Settings("Settings", "Every switch and goal."),
 }

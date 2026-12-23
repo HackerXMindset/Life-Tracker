@@ -144,6 +144,9 @@ private fun Page(
             TimelinePage(loadDay, tracker.now, browser.currentSite, Modifier.widthIn(max = 760.dp).fillMaxWidth(), today = today, rules = rules, onCategory = onCategory,
                 edits = edits, onEdit = onEdit, onUndo = onUndo)
         }
+        if (tab == Tab.Stats) {
+            StatsPage(loadDay, tracker.now, Modifier.widthIn(max = 760.dp).fillMaxWidth(), rules = rules, edits = edits, today = today)
+        }
         if (tab == Tab.Settings) {
             TrackingSettingsCard(prefs, onPrefs, Modifier.widthIn(max = 560.dp).fillMaxWidth())
             BrowserSettingsCard(browser, onRenewCode, Modifier.widthIn(max = 560.dp).fillMaxWidth())
@@ -175,7 +178,7 @@ private fun Page(
                 }
             }
         }
-        if (tab != Tab.Timeline) {
+        if (tab != Tab.Timeline && tab != Tab.Stats) {
             PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
                 PaperChip("Not built yet")
                 Spacer(Modifier.height(10.dp))

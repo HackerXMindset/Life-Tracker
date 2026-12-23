@@ -273,7 +273,7 @@ private fun Pie(slices: List<DayPieMath.Slice>, colors: Map<String, Color>, chos
 }
 
 @Composable
-private fun TotalRow(name: String, ms: Long, total: Long, color: Color?, on: Boolean, tag: String, onClick: (() -> Unit)? = null) {
+internal fun TotalRow(name: String, ms: Long, total: Long, color: Color?, on: Boolean, tag: String, onClick: (() -> Unit)? = null) {
     val p = LocalPaper.current
     Row(
         Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).testTag(tag),
@@ -292,7 +292,7 @@ private fun TotalRow(name: String, ms: Long, total: Long, color: Color?, on: Boo
 }
 
 @Composable
-private fun CategoriesCard(totals: List<Pair<Category, Long>>, dayTotal: Long) {
+internal fun CategoriesCard(totals: List<Pair<Category, Long>>, dayTotal: Long) {
     val p = LocalPaper.current
     PaperCard(Modifier.fillMaxWidth()) {
         Text("Categories", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
