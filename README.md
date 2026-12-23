@@ -194,7 +194,7 @@ The Android app is actively developed. The database is currently at **version 43
 
 ### Windows (early builds)
 
-A Windows version is being built in six phases: app foundations, tracking desktop programs, a Brave browser extension, PC Timeline and Stats, the remaining app areas, and polish. **So far it records which programs you use (and, with the [Brave extension](docs/brave-extension-install.md), which websites), and shows each day on a Timeline (strip, pie and top lists). Time is sorted into categories you can change. Stats and the phone's other areas are not built yet.** There is an installer and a portable zip under Releases ("Kairos for Windows"). The files are unsigned, so Windows SmartScreen asks you to click "More info", then "Run anyway". The PC keeps its own data; the plan is to sync with the phone through a Syncthing folder, the same way Streak does, which is not built yet.
+A Windows version is being built in six phases: app foundations, tracking desktop programs, a Brave browser extension, PC Timeline and Stats, the remaining app areas, and polish. **So far it records which programs you use (and, with the [Brave extension](docs/brave-extension-install.md), which websites), and shows each day on a Timeline (strip, pie and top lists). Time is sorted into categories you can change, and Stats shows totals for any range of days. The phone's other areas are not built yet.** There is an installer and a portable zip under Releases ("Kairos for Windows"). The files are unsigned, so Windows SmartScreen asks you to click "More info", then "Run anyway". The PC keeps its own data; the plan is to sync with the phone through a Syncthing folder, the same way Streak does, which is not built yet.
 
 See [the Windows plan](docs/windows-plan.md).
 
