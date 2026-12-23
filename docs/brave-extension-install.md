@@ -6,9 +6,11 @@ Status: both sides are built. The steps below have not been tried in a real Brav
 
 ## 1. Get the extension
 
-Either:
-- Download `Kairos-Brave-Extension.zip` from the latest release on the repository's Releases page, and unzip it into a folder you will keep (for example `C:\Kairos\extension`). Brave reads the files from there every time, so do not delete the folder.
-- Or use the `extension/` folder from a copy of the repository.
+Best: open the Kairos app, Settings, **Extension updates**, and press **Open folder** (or copy the path, usually `%APPDATA%\Kairos\extension`). Load that folder in step 2. The extension then updates itself whenever Kairos updates.
+
+If you loaded a copy from somewhere else before, remove it on `brave://extensions` first. The new one needs the pairing code again.
+
+A copy unzipped from `Kairos-Brave-Extension.zip` also works, but does not update itself.
 
 ## 2. Load it into Brave
 

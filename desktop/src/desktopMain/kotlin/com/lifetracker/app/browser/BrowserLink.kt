@@ -58,6 +58,10 @@ class BrowserLink(
     /** The browser's front tab was playing sound at the last beat, and that beat is recent. */
     fun isPlaying(): Boolean = clock() < audibleUntilMs
 
+    /** The version of the extension in the app's folder; the extension reloads itself when its own differs. */
+    @Volatile
+    var extensionVersion: String? = null
+
     /** (row id, start) of the open visit, once it has been saved. */
     private var openRow: Pair<Long, Long>? = null
     private var lastCheckpointMs = 0L
@@ -119,7 +123,7 @@ class BrowserLink(
     }
 
     private fun openServer(code: String) {
-        val srv = BrowserServer(code, port, clock) { beat -> queue.trySend(beat) }
+        val srv = BrowserServer(code, port, clock, { extensionVersion }) { beat -> queue.trySend(beat) }
         server = srv
         val ok = srv.start()
         _state.value = _state.value.copy(listening = ok, port = srv.boundPort ?: port, code = code)

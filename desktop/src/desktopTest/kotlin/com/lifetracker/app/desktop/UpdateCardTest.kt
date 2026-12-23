@@ -42,4 +42,38 @@ class UpdateCardTest {
         onNodeWithTag("update-result").assertTextContains("newest", substring = true)
         onNodeWithTag("update-open").assertDoesNotExist()
     }
+
+    @Test
+    fun installNowIsOfferedOnlyWhenThereIsAnInstallerAndSaysHowItWent() = runComposeUiTest {
+        val setup = UpdateCheck.Setup("https://example.invalid/setup.exe", 3, null)
+        var installed: UpdateCheck.Setup? = null
+        setContent {
+            KairosTheme(ThemeMode.Light) {
+                UpdateCard(check = { UpdateCheck.Result.Newer("0.1.99", setup) }, install = { installed = it }, io = Dispatchers.Unconfined)
+            }
+        }
+        onNodeWithTag("update-install").assertDoesNotExist()
+        onNodeWithTag("update-check").performClick()
+        waitForIdle()
+        assertEquals(null, installed)
+        onNodeWithTag("update-install").performClick()
+        waitForIdle()
+        assertEquals(setup, installed)
+        onNodeWithTag("install-result").assertTextContains("open again", substring = true)
+    }
+
+    @Test
+    fun aFailedInstallSaysWhy() = runComposeUiTest {
+        val setup = UpdateCheck.Setup("https://example.invalid/setup.exe", 3, null)
+        setContent {
+            KairosTheme(ThemeMode.Light) {
+                UpdateCard(check = { UpdateCheck.Result.Newer("0.1.99", setup) }, install = { error("no network") }, io = Dispatchers.Unconfined)
+            }
+        }
+        onNodeWithTag("update-check").performClick()
+        waitForIdle()
+        onNodeWithTag("update-install").performClick()
+        waitForIdle()
+        onNodeWithTag("install-result").assertTextContains("no network", substring = true)
+    }
 }

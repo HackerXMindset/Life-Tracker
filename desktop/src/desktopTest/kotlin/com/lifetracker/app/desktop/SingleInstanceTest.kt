@@ -45,6 +45,20 @@ class SingleInstanceTest {
     }
 
     @Test
+    fun theInstallersRequestToQuitIsSeenOnceAndAnOldOneIgnored() = withDir { dir ->
+        File(dir, SingleInstance.QUIT).createNewFile()
+        val first = claim(dir)
+        try {
+            assertFalse(first.takeQuitRequest())
+            File(dir, SingleInstance.QUIT).createNewFile()
+            assertTrue(first.takeQuitRequest())
+            assertFalse(first.takeQuitRequest())
+        } finally {
+            first.release()
+        }
+    }
+
+    @Test
     fun anOldRequestIsForgotten() = withDir { dir ->
         SingleInstance.askToShow(dir)
         val first = claim(dir)

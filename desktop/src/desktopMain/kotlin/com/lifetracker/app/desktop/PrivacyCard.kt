@@ -50,7 +50,7 @@ fun PrivacyCard(
         PrivacyText.recorded(recordTitles).forEach { Text("• $it", fontSize = 13.sp, color = p.ink) }
         Spacer(Modifier.height(10.dp))
         Text("Not recorded: what you type, the screen, files, or programs that are not in front.", fontSize = 13.sp, color = p.ink2)
-        Text("Nothing is sent anywhere. The one exception is Check for a new version, which asks GitHub when you press it.", fontSize = 13.sp, color = p.ink2)
+        Text("Nothing is sent anywhere. The one exception is updating: Check for a new version and Install now ask GitHub when you press them.", fontSize = 13.sp, color = p.ink2)
         Spacer(Modifier.height(10.dp))
         Text("Kept in this folder on this computer:", fontSize = 13.sp, color = p.ink)
         SelectionContainer { Text(folder, fontSize = 13.sp, color = p.ink, modifier = Modifier.testTag("data-folder")) }

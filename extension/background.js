@@ -1,5 +1,5 @@
 // The browser side: notices which tab you are on and tells the Kairos app. The rules live in core.js.
-import { DEFAULTS, buildHeartbeat, isPresent, normalizeSettings } from "./core.js";
+import { DEFAULTS, buildHeartbeat, isPresent, isVersion, normalizeSettings, shouldReload } from "./core.js";
 
 const IDLE_SECONDS = 180;
 let lastSentKey = "";
@@ -11,6 +11,20 @@ async function loadSettings() {
 
 async function setStatus(status) {
   await chrome.storage.local.set({ status: { ...status, at: Date.now() } });
+}
+
+// Returns true when this copy is older than the app's and cannot update itself. Reloads when it can.
+async function checkVersion(res) {
+  if (res.status !== 200) return false;
+  const wanted = (await res.json().catch(() => null))?.extension;
+  const own = chrome.runtime.getManifest().version;
+  const { reloadedFor } = await chrome.storage.local.get("reloadedFor");
+  if (shouldReload(wanted, own, reloadedFor)) {
+    await chrome.storage.local.set({ reloadedFor: wanted });
+    chrome.runtime.reload();
+    return false;
+  }
+  return isVersion(wanted) && wanted !== own;
 }
 
 async function activeTab() {
@@ -35,7 +49,7 @@ async function report() {
       body: JSON.stringify(beat),
     });
     lastSentKey = beat.site;
-    await setStatus(res.ok ? { state: "ok", site: beat.site } : { state: "refused", code: res.status });
+    await setStatus(res.ok ? { state: "ok", site: beat.site, stale: await checkVersion(res) } : { state: "refused", code: res.status });
   } catch {
     await setStatus({ state: "no-app" });
   }
@@ -46,6 +60,8 @@ function schedule() {
 }
 
 chrome.idle.setDetectionInterval(IDLE_SECONDS);
+// A reload (after an update) can drop the alarm without firing either event below.
+chrome.alarms.get("beat").then((a) => { if (!a) schedule(); });
 chrome.runtime.onInstalled.addListener(() => { schedule(); report(); });
 chrome.runtime.onStartup.addListener(() => { schedule(); report(); });
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === "beat") report(); });

@@ -27,7 +27,9 @@ Body (JSON), sent when the tab, window or idle state changes, and every 30 secon
 | `url` | only in "page" mode (address without ?query and #part) and "full" mode (everything) |
 | `title` | only in "page" and "full" modes |
 
-Answers `204` on success, `401` bad code, `400` bad body.
+Answers `200` with `{"extension":"0.1.70"}` (or `204` when the app has no extension folder) on success, `401` bad code, `400` bad body.
+
+The version is the one in the app's extension folder (`%APPDATA%\Kairos\extension`). An extension whose own version differs reloads itself, once for each new version. That picks up the new files only when it was loaded from that folder.
 
 ## How the app should use it
 
@@ -35,4 +37,4 @@ A heartbeat means "this site was in front at `ts`". The app joins heartbeats int
 
 ## Not verified
 
-The extension has been unit-tested with plain Node (rules only). It has not been loaded into a real Brave yet. How the service worker wakes up after Brave has been closed for a long time, and whether "Allow in private" behaves as described, need a real try.
+The extension's rules are unit-tested with plain Node. Updating itself was tried in Chromium (loaded unpacked, Developer mode on): it reloaded to the new version and kept sending. It has not been loaded into a real Brave yet. How the service worker wakes up after Brave has been closed for a long time, and whether "Allow in private" behaves as described, need a real try.

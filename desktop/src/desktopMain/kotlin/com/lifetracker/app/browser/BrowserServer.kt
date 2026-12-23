@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpServer
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.util.concurrent.Executors
+import org.json.JSONObject
 
 /**
  * The listener the browser extension talks to. Rules (docs/browser-extension-protocol.md):
@@ -18,6 +19,7 @@ class BrowserServer(
     private val code: String,
     private val port: Int = DEFAULT_PORT,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val extensionVersion: () -> String? = { null },
     private val onHeartbeat: (Heartbeat) -> Unit,
 ) {
     companion object {
@@ -89,7 +91,8 @@ class BrowserServer(
         // A wrong clock in the browser must not put visits in the wrong day: use our own time if it is far off.
         val fixed = if (kotlin.math.abs(beat.ts - now) > MAX_CLOCK_SKEW_MS) beat.copy(ts = now) else beat
         onHeartbeat(fixed)
-        return 204 to null
+        val version = extensionVersion() ?: return 204 to null
+        return 200 to JSONObject().put("extension", version).toString().toByteArray()
     }
 
     private fun hostIsThisComputer(host: String?): Boolean {

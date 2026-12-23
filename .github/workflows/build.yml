@@ -59,10 +59,10 @@ jobs:
         shell: bash
         run: |
           mkdir -p windows-assets
-          has_both_assets="$(gh release view windows-latest --json assets --jq '.assets | map(.name) | (index("Kairos-Windows-Setup.msi") != null and index("Kairos-Windows-Portable.zip") != null)' 2>/dev/null || echo false)"
+          has_both_assets="$(gh release view windows-latest --json assets --jq '.assets | map(.name) | (index("Kairos-Windows-Setup.exe") != null and index("Kairos-Windows-Portable.zip") != null)' 2>/dev/null || echo false)"
           if [[ "$has_both_assets" == "true" ]]; then
             gh release download windows-latest \
-              --pattern "Kairos-Windows-Setup.msi" \
+              --pattern "Kairos-Windows-Setup.exe" \
               --pattern "Kairos-Windows-Portable.zip" \
               --dir windows-assets
             echo "available=true" >> "$GITHUB_OUTPUT"
@@ -103,6 +103,6 @@ jobs:
         shell: bash
         run: |
           gh release upload "build-${{ github.run_number }}" \
-            windows-assets/Kairos-Windows-Setup.msi \
+            windows-assets/Kairos-Windows-Setup.exe \
             windows-assets/Kairos-Windows-Portable.zip \
             --clobber

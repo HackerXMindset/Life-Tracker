@@ -1,7 +1,7 @@
 import { DEFAULTS, ago, normalizeSettings } from "./core.js";
 
 const TEXT = {
-  ok: (s) => `Sending: ${s.site}`,
+  ok: (s) => `Sending: ${s.site}` + (s.stale ? ". This copy cannot update itself: load the folder shown in Kairos, Settings, Extension updates." : ""),
   paused: () => "Paused.",
   "needs-token": () => "Not paired yet. Open Settings and paste the pairing code from Kairos.",
   away: () => "You are away from the keyboard. Nothing is sent.",
