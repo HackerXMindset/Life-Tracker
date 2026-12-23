@@ -69,6 +69,16 @@ class TrackerServiceTest {
     }
 
     @Test
+    fun holdingStillSavesTheOpenBlockAndDoesNotWriteItAgain() = rig {
+        run(90) // long enough to have been saved while still open
+        val rows = service.holdStill { saved() }
+        assertEquals(1, rows.size)
+        db.activityDao().deleteBlock(rows.single().id)
+        service.stop()
+        assertTrue(saved().isEmpty())
+    }
+
+    @Test
     fun stopSavesWhatIsOpen() = rig {
         run(20)
         assertTrue(saved().isEmpty())

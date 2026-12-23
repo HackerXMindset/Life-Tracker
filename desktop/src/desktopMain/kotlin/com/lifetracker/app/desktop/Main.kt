@@ -23,10 +23,13 @@ import com.lifetracker.app.data.ActivityDb
 import com.lifetracker.app.timeline.CategoryStore
 import com.lifetracker.app.timeline.DayEdits
 import com.lifetracker.app.timeline.DayLoader
+import com.lifetracker.app.timeline.DayView
+import com.lifetracker.app.privacy.Eraser
 import com.lifetracker.app.timeline.EditStore
 import com.lifetracker.app.tracking.TrackerService
 import com.lifetracker.app.tracking.WindowsReader
 import java.io.File
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
@@ -175,6 +178,16 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
             edits = edits,
             onEdit = { edits = DayEdits.add(edits, it, System.currentTimeMillis()).also(editStore::save) },
             onUndo = { edits = DayEdits.remove(edits, it).also(editStore::save) },
+            onErase = { from, to ->
+                val zone = ZoneId.systemDefault()
+                val range = DayView.dayRange(from, zone).first..DayView.dayRange(to, zone).last
+                val count = withContext(Dispatchers.Default) {
+                    tracker.holdStill { browserLink.holdStill { Eraser(activityDb.activityDao()).erase(range.first, range.last + 1) } }
+                }
+                // Changes made on those days name programs and sites, so they go too.
+                edits = (edits - DayEdits.onDay(edits, range).toSet()).also(editStore::save)
+                count
+            },
             browser = browserState, onRenewCode = { browserLink.renewCode() },
             autostart = autostartState,
             onAutostart = { want ->

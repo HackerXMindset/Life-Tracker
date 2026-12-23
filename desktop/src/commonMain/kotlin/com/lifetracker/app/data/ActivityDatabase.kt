@@ -45,6 +45,9 @@ interface ActivityDao {
     @Query("SELECT * FROM program_block WHERE endMs > :fromMs AND startMs < :toMs ORDER BY startMs")
     suspend fun blocksBetween(fromMs: Long, toMs: Long): List<ProgramBlockEntity>
 
+    @Query("DELETE FROM program_block WHERE id = :id")
+    suspend fun deleteBlock(id: Long)
+
     @Query("DELETE FROM program_block WHERE endMs < :beforeMs")
     suspend fun deleteBlocksBefore(beforeMs: Long)
 
@@ -56,6 +59,9 @@ interface ActivityDao {
 
     @Query("SELECT * FROM site_visit WHERE endMs > :fromMs AND startMs < :toMs ORDER BY startMs")
     suspend fun visitsBetween(fromMs: Long, toMs: Long): List<SiteVisitEntity>
+
+    @Query("DELETE FROM site_visit WHERE id = :id")
+    suspend fun deleteVisit(id: Long)
 
     @Query("DELETE FROM site_visit WHERE endMs < :beforeMs")
     suspend fun deleteVisitsBefore(beforeMs: Long)
