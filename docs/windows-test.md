@@ -3,7 +3,7 @@
 Nothing in the Windows app has been seen on a real PC yet. These steps take about an hour, mostly waiting. After each one, note what you saw if it differs.
 
 1. **Install.** Open this repository's Releases, "Kairos for Windows (latest)", and run `Kairos-Windows-Setup.msi`. If Windows warns, click **More info**, then **Run anyway**. *Expect:* the window opens, and the bottom left says `Windows 0.1.` and a number. Note the number.
-2. **Keep it running.** In Settings, switch on **Closing the window keeps Kairos running** and **Start Kairos when I sign in**, then close the window. *Expect:* the Kairos icon stays in the tray, and clicking it opens the window again.
+2. **Keep it running.** Open Settings. *Expect:* **Closing the window keeps Kairos running** and **Start Kairos when I sign in** are already on. Close the window: the Kairos icon stays in the tray, and clicking it opens the window again.
 3. **Programs.** Use three different programs for about two minutes each, then open Timeline. *Expect:* all three under Programs, with times close to what you did. A glance of under 10 seconds is meant to be ignored.
 4. **Brave extension.** Follow [the install guide](brave-extension-install.md). *Expect:* Settings, Browser says when the last message came and which site you are on.
 5. **Websites.** Stay on two different sites for two minutes each. *Expect:* both under Websites on Timeline, and the time inside Brave adds up.

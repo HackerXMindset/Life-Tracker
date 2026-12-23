@@ -27,6 +27,40 @@ class StartWithWindowsTest {
     }
 
     @Test
+    fun theFirstRunSwitchesBothOnEvenOverAnOlderSavedOff() {
+        val old = DesktopPrefs.parse("""{"closeToTray": false}""")
+        val now = sw.alwaysOn(old)
+        assertTrue(sw.isOn())
+        assertTrue(now.closeToTray)
+        assertTrue(now.alwaysOnDone)
+    }
+
+    @Test
+    fun switchingThemOffLaterIsRespected() {
+        val chosen = DesktopPrefs(closeToTray = false, alwaysOnDone = true)
+        assertEquals(chosen, sw.alwaysOn(chosen))
+        assertFalse(sw.isOn())
+    }
+
+    @Test
+    fun aRunFromTheSourceChangesNothing() {
+        val none = StartWithWindows(name) { null }
+        val prefs = DesktopPrefs(closeToTray = false)
+        assertEquals(prefs, none.alwaysOn(prefs))
+    }
+
+    @Test
+    fun anEntryThatIsOnFollowsTheCopyThatRuns() {
+        sw.set(true)
+        val moved = StartWithWindows(name) { "\"D:\\Kairos\\Kairos.exe\" --hidden" }
+        moved.refresh()
+        assertEquals("\"D:\\Kairos\\Kairos.exe\" --hidden", moved.registeredCommand())
+        sw.set(false)
+        moved.refresh()
+        assertFalse(moved.isOn())
+    }
+
+    @Test
     fun turningOffWhenItIsNotOnIsFine() = assertTrue(sw.set(false))
 
     @Test
