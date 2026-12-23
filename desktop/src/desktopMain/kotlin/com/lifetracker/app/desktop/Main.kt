@@ -21,7 +21,9 @@ import java.awt.GraphicsEnvironment
 import com.lifetracker.app.browser.BrowserLink
 import com.lifetracker.app.data.ActivityDb
 import com.lifetracker.app.timeline.CategoryStore
+import com.lifetracker.app.timeline.DayEdits
 import com.lifetracker.app.timeline.DayLoader
+import com.lifetracker.app.timeline.EditStore
 import com.lifetracker.app.tracking.TrackerService
 import com.lifetracker.app.tracking.WindowsReader
 import java.io.File
@@ -64,6 +66,8 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     val days = remember { DayLoader(activityDb.activityDao()) }
     val categoryStore = remember { CategoryStore(File(AppDirs.base(), "categories.json")) }
     var rules by remember { mutableStateOf(categoryStore.load()) }
+    val editStore = remember { EditStore(File(AppDirs.base(), "edits.json")) }
+    var edits by remember { mutableStateOf(editStore.load()) }
     val browserLink = remember {
         BrowserLink(activityDb.activityDao(), File(AppDirs.base(), "pairing.txt")).also { it.start() }
     }
@@ -164,6 +168,9 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
             loadDay = days::load,
             rules = rules,
             onCategory = { key, id -> rules = rules.with(key, id).also { categoryStore.save(it) } },
+            edits = edits,
+            onEdit = { edits = DayEdits.add(edits, it, System.currentTimeMillis()).also(editStore::save) },
+            onUndo = { edits = DayEdits.remove(edits, it).also(editStore::save) },
             browser = browserState, onRenewCode = { browserLink.renewCode() },
             autostart = autostartState,
             onAutostart = { want ->

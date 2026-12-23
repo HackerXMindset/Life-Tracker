@@ -40,6 +40,8 @@ import com.lifetracker.app.data.DayPieMath
 import com.lifetracker.app.timeline.Categories
 import com.lifetracker.app.timeline.Category
 import com.lifetracker.app.timeline.CategoryRules
+import com.lifetracker.app.timeline.DayEdit
+import com.lifetracker.app.timeline.DayEdits
 import com.lifetracker.app.timeline.DayModel
 import com.lifetracker.app.timeline.DayView
 import com.lifetracker.app.timeline.Segment
@@ -69,6 +71,7 @@ private class Loaded(val date: LocalDate, val segments: List<Segment>, val error
  * The Timeline page: a day as a strip and a pie, what took the time, and the blocks in order.
  *
  * It reads again when the day changes, when the program or site in front changes, and once a minute while a block goes on.
+ * The person's changes ([edits]) are laid over what was read; the record underneath stays as it was.
  */
 @Composable
 fun TimelinePage(
@@ -80,6 +83,9 @@ fun TimelinePage(
     zone: ZoneId = ZoneId.systemDefault(),
     rules: CategoryRules = CategoryRules(),
     onCategory: (String, String) -> Unit = { _, _ -> },
+    edits: List<DayEdit> = emptyList(),
+    onEdit: (DayEdit) -> Unit = {},
+    onUndo: (Long) -> Unit = {},
 ) {
     val p = LocalPaper.current
     // Null follows "today", so a window left open over midnight moves on by itself.
@@ -108,11 +114,14 @@ fun TimelinePage(
         val day = loaded?.takeIf { it.date == date }
         if (day == null) return@Column
         day.error?.let { Text("Could not read this day: $it", fontSize = 13.sp, color = p.bad) }
-        val segments = day.segments
+        val segments = DayEdits.apply(day.segments, edits)
+        val changes = DayEdits.onDay(edits, DayView.dayRange(date, zone))
         if (segments.isEmpty()) {
             PaperCard(Modifier.fillMaxWidth(), shadow = false) {
-                Text("Nothing was recorded on this day.", fontSize = 13.sp, color = p.ink2, modifier = Modifier.testTag("day-empty"))
+                val words = if (day.segments.isEmpty()) "Nothing was recorded on this day." else "Everything on this day is hidden."
+                Text(words, fontSize = 13.sp, color = p.ink2, modifier = Modifier.testTag("day-empty"))
             }
+            if (changes.isNotEmpty()) ChangesCard(changes, zone, onUndo)
             return@Column
         }
 
@@ -159,7 +168,8 @@ fun TimelinePage(
         val sites = DayView.siteTotals(segments)
         if (sites.isNotEmpty()) TotalsCard("Websites", sites, total, "site", rules, CategoryRules::siteKey, onCategory) { "" }
 
-        InOrder(segments, zone)
+        InOrder(segments, zone, rules, onEdit)
+        if (changes.isNotEmpty()) ChangesCard(changes, zone, onUndo)
     }
 }
 
@@ -348,24 +358,94 @@ private fun TotalsCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun InOrder(segments: List<Segment>, zone: ZoneId) {
+private fun InOrder(segments: List<Segment>, zone: ZoneId, rules: CategoryRules, onEdit: (DayEdit) -> Unit) {
     val p = LocalPaper.current
     val long = segments.filter { it.durationMs >= LIST_FROM_MS }
+    var open by remember { mutableStateOf<Long?>(null) }
     PaperCard(Modifier.fillMaxWidth()) {
         Text("In order", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
+        Text("Click a row to change it.", fontSize = 12.sp, color = p.ink2)
         Spacer(Modifier.height(8.dp))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             long.forEach { s ->
-                Column(Modifier.fillMaxWidth().testTag("row-${s.startMs}")) {
-                    Text(describe(s, zone), fontSize = 13.sp, color = p.ink)
-                    s.title?.let { Text(it, fontSize = 11.sp, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                Column(Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().clickable { open = if (open == s.startMs) null else s.startMs }.testTag("row-${s.startMs}")) {
+                        Text(describe(s, zone), fontSize = 13.sp, color = p.ink)
+                        s.title?.let { Text(it, fontSize = 11.sp, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        if (s.categoryId != null) Text("Set to ${rules.of(s).name} for this time", fontSize = 11.sp, color = p.ink2)
+                    }
+                    if (open == s.startMs) {
+                        fun done(edit: DayEdit) {
+                            onEdit(edit)
+                            open = null
+                        }
+                        val next = DayEdits.joinable(long, s)
+                        FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            (Categories.ALL + Categories.NOT_SORTED).forEach { c ->
+                                PaperButton(
+                                    c.name,
+                                    onClick = { done(DayEdit(kind = DayEdit.Kind.Category, startMs = s.startMs, endMs = s.endMs, categoryId = c.id)) },
+                                    modifier = Modifier.testTag("row-pick-${c.name}"),
+                                    style = if (c == rules.of(s)) PaperButtonStyle.Dark else PaperButtonStyle.Ghost,
+                                    small = true,
+                                )
+                            }
+                            PaperButton(
+                                "Hide",
+                                onClick = { done(DayEdit(kind = DayEdit.Kind.Hide, startMs = s.startMs, endMs = s.endMs)) },
+                                modifier = Modifier.testTag("row-hide"),
+                                style = PaperButtonStyle.Danger,
+                                small = true,
+                            )
+                            if (next != null) {
+                                PaperButton(
+                                    "Join up to the ${DayModel.clock(next.startMs, zone)} one",
+                                    onClick = {
+                                        done(DayEdit(kind = DayEdit.Kind.Join, startMs = s.startMs, endMs = next.endMs, process = s.process, site = s.site))
+                                    },
+                                    modifier = Modifier.testTag("row-join"),
+                                    style = PaperButtonStyle.Ghost,
+                                    small = true,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
         val short = segments.size - long.size
         if (short > 0) Text("$short shorter than a minute are not listed.", fontSize = 12.sp, color = p.ink2)
     }
+}
+
+/** What the person changed on this day, each with a way back. */
+@Composable
+private fun ChangesCard(changes: List<DayEdit>, zone: ZoneId, onUndo: (Long) -> Unit) {
+    val p = LocalPaper.current
+    PaperCard(Modifier.fillMaxWidth()) {
+        Text("Your changes", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
+        Text("The record itself is kept. Undo brings it back.", fontSize = 12.sp, color = p.ink2)
+        Spacer(Modifier.height(8.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            changes.forEach { e ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(changeLine(e, zone), fontSize = 13.sp, color = p.ink, modifier = Modifier.weight(1f).testTag("change-${e.id}"))
+                    PaperButton("Undo", onClick = { onUndo(e.id) }, style = PaperButtonStyle.Ghost, small = true, modifier = Modifier.testTag("undo-${e.id}"))
+                }
+            }
+        }
+    }
+}
+
+private fun changeLine(e: DayEdit, zone: ZoneId): String {
+    val what = when (e.kind) {
+        DayEdit.Kind.Hide -> "hidden"
+        DayEdit.Kind.Category -> "set to ${Categories.byId(e.categoryId).name}"
+        DayEdit.Kind.Join -> "joined as ${e.name}"
+    }
+    return "${DayModel.clock(e.startMs, zone)} to ${DayModel.clock(e.endMs, zone)}: $what"
 }
 
 private fun describe(s: Segment, zone: ZoneId): String =

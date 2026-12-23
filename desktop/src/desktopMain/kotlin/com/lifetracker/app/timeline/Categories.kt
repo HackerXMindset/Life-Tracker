@@ -41,7 +41,7 @@ data class CategoryRules(val own: Map<String, String> = emptyMap()) {
         return Categories.NOT_SORTED
     }
 
-    fun of(segment: Segment): Category = ofKey(key(segment.process, segment.site))
+    fun of(segment: Segment): Category = segment.categoryId?.let { Categories.byId(it) } ?: ofKey(key(segment.process, segment.site))
 
     /** A copy with [key] set to [categoryId]; an empty id means "Not sorted", even against a built-in rule. */
     fun with(key: String, categoryId: String): CategoryRules = CategoryRules(own + (key to categoryId))
