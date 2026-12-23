@@ -51,6 +51,8 @@ echo "## ⬇️ Download"
 echo
 echo "Get **life-tracker.apk** from the files below (under **Assets**) and open it on your phone. It installs over your old version and keeps all your data."
 echo
+echo "**On a Windows PC:** get **Kairos-Windows-Setup.msi**. To record websites too, get **Kairos-Brave-Extension.zip** and follow [how to add it to Brave](https://github.com/$repo/blob/main/docs/brave-extension-install.md)."
+echo
 echo "Android may ask once to allow installs from your browser or Files app. Google Play Protect may warn that the app is from outside the Play Store. Both are expected for your own app."
 echo
 if [ -n "$prev" ] && git cat-file -e "${prev}^{commit}" 2>/dev/null; then

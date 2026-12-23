@@ -7,6 +7,11 @@ on:
 permissions:
   contents: write
 
+# One at a time per branch, in order: two merges close together must not leave the older build marked latest.
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -66,6 +71,9 @@ jobs:
             echo "No complete Windows release is available yet; this release will contain the APK only."
           fi
 
+      - name: Zip the Brave extension
+        run: python3 tools/zip_extension.py Kairos-Brave-Extension.zip
+
       # The release page: what's new (from CHANGELOG.md, the sections added since the last full release) and how to download.
       - name: Write the release page
         env:
@@ -82,7 +90,9 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: ${{ github.ref_name == 'main' && format('Life Tracker build {0}', github.run_number) || format('Test build {0} ({1})', github.run_number, github.ref_name) }}
           body_path: release-notes.md
-          files: life-tracker.apk
+          files: |
+            life-tracker.apk
+            Kairos-Brave-Extension.zip
           prerelease: ${{ github.ref_name != 'main' }}
           make_latest: ${{ github.ref_name == 'main' }}
 
