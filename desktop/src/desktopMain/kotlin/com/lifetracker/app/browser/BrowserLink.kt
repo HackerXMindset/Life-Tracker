@@ -93,6 +93,14 @@ class BrowserLink(
         publish(null)
     }
 
+    /** The same as the tracker's: save and let go of the open visit, then run [action] while no beat can be handled. */
+    suspend fun <T> holdStill(action: suspend () -> T): T = lock.withLock {
+        save(builder.flush())
+        openRow = null
+        publish(null)
+        action()
+    }
+
     /** Stops listening, handles what already arrived, and saves the open visit. */
     suspend fun stop() {
         val s = synchronized(this) {

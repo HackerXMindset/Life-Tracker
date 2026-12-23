@@ -68,6 +68,8 @@ fun App(
     edits: List<DayEdit> = emptyList(),
     onEdit: (DayEdit) -> Unit = {},
     onUndo: (Long) -> Unit = {},
+    dataFolder: String = AppDirs.base().path,
+    onErase: suspend (LocalDate, LocalDate) -> Int = { _, _ -> 0 },
 ) {
     var tab by remember { mutableStateOf(Tab.Timeline) }
     KairosTheme(prefs.theme) {
@@ -75,7 +77,7 @@ fun App(
         Row(Modifier.fillMaxSize().background(p.bg)) {
             Sidebar(tab, onPick = { tab = it })
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo)
+                Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase)
             }
         }
     }
@@ -132,6 +134,8 @@ private fun Page(
     edits: List<DayEdit>,
     onEdit: (DayEdit) -> Unit,
     onUndo: (Long) -> Unit,
+    dataFolder: String,
+    onErase: suspend (LocalDate, LocalDate) -> Int,
 ) {
     val p = LocalPaper.current
     Column(
@@ -149,6 +153,7 @@ private fun Page(
             BrowserSettingsCard(browser, onRenewCode, Modifier.widthIn(max = 560.dp).fillMaxWidth())
             AutostartCard(autostart, onAutostart, Modifier.widthIn(max = 560.dp).fillMaxWidth())
             UpdateCard(Modifier.widthIn(max = 560.dp).fillMaxWidth())
+            PrivacyCard(prefs.recordTitles, dataFolder, onErase, Modifier.widthIn(max = 560.dp).fillMaxWidth(), today = today)
             PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
                 Text("Theme", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
                 Spacer(Modifier.height(4.dp))

@@ -80,6 +80,18 @@ class TrackerService(
         return Reading(process, r.title, r.idleMs, r.locked, watching = true)
     }
 
+    /**
+     * Saves and lets go of the open block, then runs [action] with tracking held still: for deleting records, so nothing held
+     * here is written back into what was just removed. Counting starts afresh at the next look.
+     */
+    suspend fun <T> holdStill(action: suspend () -> T): T = lock.withLock {
+        save(builder.flush(clock()))
+        openRow = null
+        builder = newBuilder()
+        _state.value = _state.value.copy(now = null)
+        action()
+    }
+
     /** Applies new settings. Anything open is ended first, so a changed ignore list takes effect cleanly. */
     suspend fun apply(new: Settings) = lock.withLock {
         if (new == settings) return@withLock
