@@ -7,7 +7,7 @@ Status: both sides are built. The steps below have not been tried in a real Brav
 ## 1. Get the extension
 
 Either:
-- Download `Kairos-Brave-Extension` from the latest run of the "Browser extension" workflow under the repository's Actions tab, and unzip it into a folder you will keep (for example `C:\Kairos\extension`). Brave reads the files from there every time, so do not delete the folder.
+- Download `Kairos-Brave-Extension.zip` from the latest release on the repository's Releases page, and unzip it into a folder you will keep (for example `C:\Kairos\extension`). Brave reads the files from there every time, so do not delete the folder.
 - Or use the `extension/` folder from a copy of the repository.
 
 ## 2. Load it into Brave

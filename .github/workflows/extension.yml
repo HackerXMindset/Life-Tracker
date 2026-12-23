@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "extension/**"
+      - "tools/zip_extension.py"
       - ".github/workflows/extension.yml"
   workflow_dispatch:
 
@@ -23,9 +24,7 @@ jobs:
         run: |
           for f in background.js options.js popup.js core.js; do node --check "$f"; done
       - name: Zip
-        run: |
-          cd extension
-          zip -r ../Kairos-Brave-Extension.zip manifest.json core.js background.js options.html options.js popup.html popup.js
+        run: python3 tools/zip_extension.py Kairos-Brave-Extension.zip
       - uses: actions/upload-artifact@v4
         with:
           name: Kairos-Brave-Extension
