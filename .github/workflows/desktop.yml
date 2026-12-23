@@ -70,19 +70,29 @@ jobs:
         with:
           gradle-version: 8.11.1
 
-      - name: Build the installer and the portable folder
+      - name: Build the app folder
         shell: bash
         run: |
           set -o pipefail
           cd desktop
-          gradle packageMsi createDistributable -PappVersion=0.1.${{ github.run_number }} --no-daemon 2>&1 | tee ../package.log
+          gradle createDistributable -PappVersion=0.1.${{ github.run_number }} --no-daemon 2>&1 | tee ../package.log
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --version=6.3.3 -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          $app = (Resolve-Path desktop/build/compose/binaries/main/app/Kairos).Path
+          New-Item -ItemType Directory -Force out | Out-Null
+          & $iscc /Qp "/DAppVersion=0.1.${{ github.run_number }}" "/DAppDir=$app" "/DOutDir=$((Resolve-Path out).Path)" desktop/installer/Kairos.iss
+          exit $LASTEXITCODE
 
       - name: Name the files
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force out | Out-Null
-          $msi = Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1
-          Copy-Item $msi.FullName out/Kairos-Windows-Setup.msi
           Compress-Archive -Path desktop/build/compose/binaries/main/app/Kairos -DestinationPath out/Kairos-Windows-Portable.zip
           python tools/zip_extension.py out/Kairos-Brave-Extension.zip
           Get-ChildItem out | Format-Table Name, Length
@@ -96,6 +106,27 @@ jobs:
           if ($p.HasExited) { Write-Error "Kairos.exe stopped by itself with exit code $($p.ExitCode)"; exit 1 }
           Write-Host "Kairos.exe was still running after 12 seconds."
           Stop-Process -Id $p.Id -Force
+
+      # A real install on this machine: over the old .msi build, over a running copy, started by the app itself, and uninstall.
+      - name: The installer works, also over a running copy
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          foreach ($tag in "windows-latest", "windows-test-44", "build-968") {
+            gh release download $tag -R $env:GITHUB_REPOSITORY -p Kairos-Windows-Setup.msi -D old 2>$null
+            if (Test-Path old/Kairos-Windows-Setup.msi) { break }
+          }
+          $old = if (Test-Path old/Kairos-Windows-Setup.msi) { "old/Kairos-Windows-Setup.msi" } else { "" }
+          ./desktop/installer/test-install.ps1 -Setup out/Kairos-Windows-Setup.exe -OldMsi $old
+
+      - name: Keep the installer logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: install-logs
+          path: install-logs
+          if-no-files-found: ignore
 
       - name: Write the release page
         shell: bash
@@ -113,8 +144,8 @@ jobs:
 
           ## Install
 
-          - **Kairos-Windows-Setup.msi**: double-click it. It installs for your user only (no administrator needed) and adds a Start menu entry. **To update, just run a newer Setup.msi over the top; you do not need to uninstall first.** Close Kairos before you do.
-          - **Kairos-Brave-Extension.zip**: the Brave extension that records websites. Unzip it into a folder you will keep, then follow the guide above.
+          - **Kairos-Windows-Setup.exe**: double-click it. It installs for your user only (no administrator needed). **To update, open Kairos, Settings, Updates, and press Install now**, or run a newer Setup.exe: it closes Kairos itself and removes the older .msi install. Your records are kept.
+          - **Kairos-Brave-Extension.zip**: only needed if you do not want the app's own copy. Kairos keeps the extension in a folder (Settings, Extension updates); load that folder in Brave once and it updates itself.
           - **Kairos-Windows-Portable.zip**: unzip anywhere and run Kairos.exe inside the Kairos folder. Nothing is installed. To update, delete the old Kairos folder and unzip the new one. (Your data will live outside that folder, so it is kept.)
 
           ## Windows will warn you
@@ -131,7 +162,7 @@ jobs:
           name: ${{ github.ref_name == 'main' && 'Kairos for Windows (latest)' || format('Kairos for Windows test build {0} ({1})', github.run_number, github.ref_name) }}
           body_path: windows-notes.md
           files: |
-            out/Kairos-Windows-Setup.msi
+            out/Kairos-Windows-Setup.exe
             out/Kairos-Windows-Portable.zip
             out/Kairos-Brave-Extension.zip
           prerelease: ${{ github.ref_name != 'main' }}
@@ -147,12 +178,14 @@ jobs:
         run: |
           latest_apk_release="$(gh release list --limit 100 --json tagName,isPrerelease,publishedAt \
             --jq '[.[] | select(.isPrerelease == false and (.tagName | startswith("build-")))] | sort_by(.publishedAt) | last | .tagName // empty')"
+          # The .msi of earlier builds must not stay beside the new installer.
+          gh release delete-asset windows-latest Kairos-Windows-Setup.msi -y 2>/dev/null || true
           if [[ -z "$latest_apk_release" || "$latest_apk_release" == "null" ]]; then
             echo "No stable APK release exists yet; the next APK build will include these Windows files."
             exit 0
           fi
           gh release upload "$latest_apk_release" \
-            out/Kairos-Windows-Setup.msi \
+            out/Kairos-Windows-Setup.exe \
             out/Kairos-Windows-Portable.zip \
             out/Kairos-Brave-Extension.zip \
             --clobber

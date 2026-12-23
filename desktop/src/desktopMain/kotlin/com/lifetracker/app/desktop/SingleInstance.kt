@@ -16,6 +16,9 @@ class SingleInstance private constructor(private val dir: File, private val file
     /** True once after another copy asked for the window. */
     fun takeShowRequest(): Boolean = File(dir, SHOW).delete()
 
+    /** True once after the installer asked this copy to save and quit. */
+    fun takeQuitRequest(): Boolean = File(dir, QUIT).delete()
+
     fun release() {
         runCatching { lock.release() }
         runCatching { file.close() }
@@ -24,6 +27,8 @@ class SingleInstance private constructor(private val dir: File, private val file
     companion object {
         private const val LOCK = "instance.lock"
         private const val SHOW = "show.request"
+        /** Written by the installer (desktop/installer/Kairos.iss). */
+        const val QUIT = "quit.request"
 
         /**
          * The claim on [dir], or null when another copy holds it. If the lock cannot even be tried (a folder that cannot be
@@ -48,6 +53,7 @@ class SingleInstance private constructor(private val dir: File, private val file
             }
             // A note left from before this copy started is not a new request.
             File(dir, SHOW).delete()
+            File(dir, QUIT).delete()
             return Claim.Mine(SingleInstance(dir, file, lock))
         }
 

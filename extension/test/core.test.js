@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULTS, ago, buildHeartbeat, isBlocked, isPresent, isTrackableUrl, matchesPattern, normalizeSettings } from "../core.js";
+import { DEFAULTS, ago, buildHeartbeat, isBlocked, isPresent, isTrackableUrl, matchesPattern, normalizeSettings, shouldReload } from "../core.js";
 
 const base = { ...DEFAULTS, token: "abc" };
 const tab = (over = {}) => ({ url: "https://www.example.com/a/b?q=1#top", title: "Hello", audible: false, incognito: false, ...over });
@@ -98,4 +98,13 @@ test("ago reads naturally", () => {
   assert.equal(ago(0, 180000), "3 min ago");
   assert.equal(ago(0, 3 * 3600000), "3 h ago");
   assert.equal(ago(5000, 1000), "0 s ago");
+});
+
+test("it reloads once for each new version the app has, and never in a loop", () => {
+  assert.equal(shouldReload("0.1.70", "0.1.1", undefined), true);
+  assert.equal(shouldReload("0.1.70", "0.1.70", "0.1.70"), false);
+  // Loaded from another folder: reloading did not change its version.
+  assert.equal(shouldReload("0.1.70", "0.1.1", "0.1.70"), false);
+  assert.equal(shouldReload("0.1.71", "0.1.1", "0.1.70"), true);
+  for (const bad of [undefined, null, "", "dev", "1.2.3.4.5", 7]) assert.equal(shouldReload(bad, "0.1.1", undefined), false, String(bad));
 });

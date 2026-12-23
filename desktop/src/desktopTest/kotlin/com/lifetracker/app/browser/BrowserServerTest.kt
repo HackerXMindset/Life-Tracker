@@ -68,6 +68,21 @@ class BrowserServerTest {
     }
 
     @Test
+    fun theAnswerCarriesTheExtensionsVersionOnceThereIsOne() {
+        val versioned = BrowserServer(code, port = 0, clock = { now }, extensionVersion = { "0.1.70" }) { }
+        try {
+            assertTrue(versioned.start())
+            val request = HttpRequest.newBuilder(URI("http://127.0.0.1:${versioned.boundPort}/v1/heartbeat"))
+                .header("Authorization", "Bearer $code").POST(HttpRequest.BodyPublishers.ofString(json())).build()
+            val response = client.send(request, HttpResponse.BodyHandlers.ofString())
+            assertEquals(200, response.statusCode())
+            assertEquals("""{"extension":"0.1.70"}""", response.body())
+        } finally {
+            versioned.stop()
+        }
+    }
+
+    @Test
     fun aBadBodyIs400() {
         assertEquals(400, call("POST", "/v1/heartbeat", "not json"))
         assertEquals(400, call("POST", "/v1/heartbeat", """{"v":2,"ts":1,"site":"a.com"}"""))

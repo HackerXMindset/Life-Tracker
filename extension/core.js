@@ -100,6 +100,19 @@ export function isPresent(idleState, tab) {
   return idleState === "idle" && tab?.audible === true;
 }
 
+/** A version the browser would accept, such as 0.1.68. */
+export function isVersion(v) {
+  return typeof v === "string" && /^\d+(\.\d+){0,3}$/.test(v);
+}
+
+/**
+ * The app says which version of the extension is in its folder. Reload once for each new one: if this copy was loaded from
+ * somewhere else, reloading changes nothing, and it must not try again and again.
+ */
+export function shouldReload(wanted, own, triedFor) {
+  return isVersion(wanted) && wanted !== own && wanted !== triedFor;
+}
+
 /** "4 s ago", "3 min ago", for the popup. */
 export function ago(thenMs, nowMs) {
   const s = Math.max(0, Math.round((nowMs - thenMs) / 1000));

@@ -48,6 +48,7 @@ import com.lifetracker.app.ui.theme.PaperSegmented
 import com.lifetracker.app.ui.theme.PaperToggle
 import com.lifetracker.app.ui.theme.ThemeMode
 import com.lifetracker.app.ui.theme.Wobble
+import java.io.File
 import java.time.LocalDate
 
 /** The whole window: a sidebar of tabs and the page of the chosen tab, in the paper look. */
@@ -59,6 +60,8 @@ fun App(
     tracker: TrackerService.State = TrackerService.State(),
     browser: BrowserLink.State = BrowserLink.State(),
     onRenewCode: () -> Unit = {},
+    extensionFolder: String = File(AppDirs.base(), "extension").path,
+    onOpenExtensionFolder: () -> Unit = {},
     autostart: AutostartState = AutostartState(),
     onAutostart: (Boolean) -> Unit = {},
     loadDay: suspend (LocalDate, Block?) -> List<Segment> = { _, _ -> emptyList() },
@@ -77,7 +80,7 @@ fun App(
         Row(Modifier.fillMaxSize().background(p.bg)) {
             Sidebar(tab, onPick = { tab = it })
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase)
+                Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase)
             }
         }
     }
@@ -125,6 +128,8 @@ private fun Page(
     tracker: TrackerService.State,
     browser: BrowserLink.State,
     onRenewCode: () -> Unit,
+    extensionFolder: String,
+    onOpenExtensionFolder: () -> Unit,
     autostart: AutostartState,
     onAutostart: (Boolean) -> Unit,
     loadDay: suspend (LocalDate, Block?) -> List<Segment>,
@@ -154,6 +159,7 @@ private fun Page(
         if (tab == Tab.Settings) {
             TrackingSettingsCard(prefs, onPrefs, Modifier.widthIn(max = 560.dp).fillMaxWidth())
             BrowserSettingsCard(browser, onRenewCode, Modifier.widthIn(max = 560.dp).fillMaxWidth())
+            ExtensionCard(extensionFolder, onOpenExtensionFolder, Modifier.widthIn(max = 560.dp).fillMaxWidth())
             AutostartCard(autostart, onAutostart, Modifier.widthIn(max = 560.dp).fillMaxWidth())
             UpdateCard(Modifier.widthIn(max = 560.dp).fillMaxWidth())
             PrivacyCard(prefs.recordTitles, dataFolder, onErase, Modifier.widthIn(max = 560.dp).fillMaxWidth(), today = today)

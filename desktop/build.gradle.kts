@@ -1,6 +1,5 @@
 // The Windows app. A separate Gradle project on purpose: the Android build never sees it, so nothing here can break the phone app.
 import org.jetbrains.compose.ExperimentalComposeLibrary
-import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
     kotlin("multiplatform") version "2.0.21"
@@ -10,6 +9,16 @@ plugins {
 }
 
 val room = "2.7.2"
+
+// The browser extension travels inside the app, which writes it to its data folder (see ExtensionFolder).
+val extensionZip = tasks.register<Zip>("extensionZip") {
+    from("../extension") {
+        include("*")
+        exclude("package.json", "test")
+    }
+    archiveFileName.set("kairos-extension.zip")
+    destinationDirectory.set(layout.buildDirectory.dir("generated/extension"))
+}
 
 kotlin {
     jvmToolchain(17)
@@ -23,6 +32,7 @@ kotlin {
             }
         }
         val desktopMain by getting {
+            resources.srcDir(extensionZip.map { it.destinationDirectory })
             dependencies {
                 implementation(compose.desktop.currentOs)
                 implementation(compose.material3)
@@ -54,24 +64,14 @@ compose.desktop {
     application {
         mainClass = "com.lifetracker.app.desktop.MainKt"
         nativeDistributions {
-            targetFormats(TargetFormat.Msi)
             packageName = "Kairos"
-            // CI passes -PappVersion=0.1.<run number>, so every build is newer than the last and an installer replaces the old one
-            // in place. A plain local build is 0.1.0.
+            // CI passes -PappVersion=0.1.<run number>, so every build is newer than the last. A plain local build is 0.1.0.
             packageVersion = (findProperty("appVersion") as String?) ?: "0.1.0"
             description = "Kairos, the Windows version of Life Tracker"
             vendor = "Kairos"
             // Everything the app might need later (database, networking), so the packaged copy does not lose a part the plain run had.
             includeAllModules = true
-            windows {
-                menuGroup = "Kairos"
-                shortcut = true
-                // Installs for the current user only: no administrator rights needed.
-                perUserInstall = true
-                dirChooser = true
-                // Never change this: it lets a newer installer replace an older one.
-                upgradeUuid = "6b3f1d52-7a0e-4c8b-9f21-3d5e8a4c7b10"
-            }
+            // The installer is made from the createDistributable folder by installer/Kairos.iss.
         }
     }
 }

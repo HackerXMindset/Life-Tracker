@@ -57,6 +57,28 @@ fun BrowserSettingsCard(state: BrowserLink.State, onRenewCode: () -> Unit, modif
     }
 }
 
+/** Where the extension this app ships is, so the browser can load it once and then update with the app. */
+@Composable
+fun ExtensionCard(folder: String, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val p = LocalPaper.current
+    val clipboard = LocalClipboardManager.current
+    PaperCard(modifier) {
+        Text("Extension updates", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "Kairos keeps the extension in this folder. Load it once (brave://extensions, Developer mode, Load unpacked) and remove any copy loaded from somewhere else. After that it updates itself when Kairos updates.",
+            fontSize = 13.sp, color = p.ink2,
+        )
+        Spacer(Modifier.height(10.dp))
+        SelectionContainer { Text(folder, fontSize = 13.sp, color = p.ink, modifier = Modifier.testTag("extension-folder")) }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PaperButton("Open folder", onClick = onOpen, small = true, modifier = Modifier.testTag("open-extension-folder"))
+            PaperButton("Copy path", onClick = { clipboard.setText(AnnotatedString(folder)) }, style = PaperButtonStyle.Ghost, small = true, modifier = Modifier.testTag("copy-extension-folder"))
+        }
+    }
+}
+
 @Composable
 fun AutostartCard(state: AutostartState, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val p = LocalPaper.current

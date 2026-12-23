@@ -19,6 +19,8 @@ import androidx.compose.ui.window.rememberWindowState
 import java.awt.Dimension
 import java.awt.GraphicsEnvironment
 import com.lifetracker.app.browser.BrowserLink
+import com.lifetracker.app.browser.ExtensionFolder
+import com.lifetracker.app.update.Updater
 import com.lifetracker.app.data.ActivityDb
 import com.lifetracker.app.timeline.CategoryStore
 import com.lifetracker.app.timeline.DayEdits
@@ -80,6 +82,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
         BrowserLink(activityDb.activityDao(), File(AppDirs.base(), "pairing.txt")).also { it.start() }
     }
     val browserState by browserLink.state.collectAsState()
+    val extension = remember { ExtensionFolder(File(AppDirs.base(), "extension"), AppInfo.VERSION) }
     var autostartState by remember { mutableStateOf(AutostartState(on = autostart.isOn())) }
     val quit: () -> Unit = {
         store.save(prefs)
@@ -103,6 +106,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     LaunchedEffect(instance) {
         while (instance != null) {
             delay(1_000)
+            if (instance.takeQuitRequest()) quit()
             if (instance.takeShowRequest()) {
                 visible = true
                 state.isMinimized = false
@@ -127,6 +131,12 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
                     height = state.size.height.value.toInt(),
                 )
             }
+    }
+    // The extension that goes with this version, where the browser can load it and pick up newer ones by itself.
+    LaunchedEffect(Unit) { browserLink.extensionVersion = withContext(Dispatchers.IO) { extension.sync() } }
+    // "--run-setup <file>" does what "Install now" does with a file already here; CI uses it to test updating on real Windows.
+    LaunchedEffect(Unit) {
+        args.getOrNull(args.indexOf("--run-setup").takeIf { it >= 0 }?.plus(1) ?: -1)?.let { Updater.run(File(it)) }
     }
     // Program tracking: runs for as long as the app does (also while the window is hidden in the tray).
     // Both run off the window's thread: quitting waits on that thread for the last save, so a save that needed it would hang the app.
@@ -189,6 +199,8 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
                 count
             },
             browser = browserState, onRenewCode = { browserLink.renewCode() },
+            extensionFolder = extension.dir.path,
+            onOpenExtensionFolder = { runCatching { extension.dir.mkdirs(); java.awt.Desktop.getDesktop().open(extension.dir) } },
             autostart = autostartState,
             onAutostart = { want ->
                 autostartState = if (autostart.set(want)) {
