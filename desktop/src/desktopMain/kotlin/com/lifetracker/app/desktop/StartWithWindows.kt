@@ -42,8 +42,10 @@ class StartWithWindows(
      */
     fun alwaysOn(prefs: DesktopPrefs): DesktopPrefs {
         if (prefs.alwaysOnDone || command() == null) return prefs
-        set(true)
-        return prefs.copy(closeToTray = true, alwaysOnDone = true)
+        // Do not mark the one-time setup complete if Windows refused the registry write.
+        // That leaves the app free to retry on the next launch.
+        val registered = set(true)
+        return prefs.copy(closeToTray = true, alwaysOnDone = registered)
     }
 
     /** Points an entry that is on at the copy running now: it may have been moved, or installed after trying the portable one. */
