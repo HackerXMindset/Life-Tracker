@@ -13,7 +13,7 @@ class DesktopPrefsTest {
 
     @Test
     fun savedPrefsReadBackTheSame() {
-        val p = DesktopPrefs(x = 40, y = 60, width = 900, height = 650, maximized = false, startInTray = true, closeToTray = true, theme = ThemeMode.Dark)
+        val p = DesktopPrefs(x = 40, y = 60, width = 900, height = 650, maximized = false, startInTray = true, closeToTray = false, alwaysOnDone = true, theme = ThemeMode.Dark)
         assertEquals(p, DesktopPrefs.parse(p.toJson()))
     }
 

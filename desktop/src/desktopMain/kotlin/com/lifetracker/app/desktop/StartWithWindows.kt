@@ -34,6 +34,26 @@ class StartWithWindows(
         true
     }.getOrElse { lastError = it.toString(); false }
 
+    /**
+     * Once per computer, switches on starting with Windows and staying on after the window is closed. A copy saved by an earlier
+     * build gets it too. After that the switches in Settings are the person's own.
+     *
+     * A run from the source code has no program to register, so it changes nothing and leaves the once for the installed app.
+     */
+    fun alwaysOn(prefs: DesktopPrefs): DesktopPrefs {
+        if (prefs.alwaysOnDone || command() == null) return prefs
+        // Do not mark the one-time setup complete if Windows refused the registry write.
+        // That leaves the app free to retry on the next launch.
+        val registered = set(true)
+        return prefs.copy(closeToTray = true, alwaysOnDone = registered)
+    }
+
+    /** Points an entry that is on at the copy running now: it may have been moved, or installed after trying the portable one. */
+    fun refresh() {
+        val now = command() ?: return
+        if (isOn() && registeredCommand() != now) set(true)
+    }
+
     /** What is registered now, if anything. */
     fun registeredCommand(): String? = runCatching {
         if (isOn()) Advapi32Util.registryGetStringValue(WinReg.HKEY_CURRENT_USER, KEY, valueName) else null

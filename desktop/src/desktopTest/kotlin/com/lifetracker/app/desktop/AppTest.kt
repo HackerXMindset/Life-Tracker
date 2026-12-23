@@ -76,9 +76,9 @@ class AppTest {
         onNodeWithTag("tab-Settings").performClick()
         onNodeWithTag("toggle-start-in-tray").performScrollTo().performClick()
         assertEquals(true, latest.startInTray)
-        assertEquals(false, latest.closeToTray)
-        onNodeWithTag("toggle-close-to-tray").performScrollTo().performClick()
         assertEquals(true, latest.closeToTray)
+        onNodeWithTag("toggle-close-to-tray").performScrollTo().performClick()
+        assertEquals(false, latest.closeToTray)
     }
 
     @Test

@@ -20,8 +20,10 @@ data class DesktopPrefs(
     val maximized: Boolean = false,
     /** Start with the window hidden, only the tray icon showing. */
     val startInTray: Boolean = false,
-    /** Closing the window hides it to the tray instead of quitting. */
-    val closeToTray: Boolean = false,
+    /** Closing the window hides it to the tray instead of quitting. On: a tracker that stops at the X misses the day. */
+    val closeToTray: Boolean = true,
+    /** The one-time switching on of "start with Windows" and "keep running" has happened; the person's choice rules after it. */
+    val alwaysOnDone: Boolean = false,
     val theme: ThemeMode = ThemeMode.System,
     /** The switch that stops program tracking. */
     val trackingPaused: Boolean = false,
@@ -40,6 +42,7 @@ data class DesktopPrefs(
         put("maximized", maximized)
         put("startInTray", startInTray)
         put("closeToTray", closeToTray)
+        put("alwaysOnDone", alwaysOnDone)
         put("theme", theme.name)
         put("trackingPaused", trackingPaused)
         put("ignoredPrograms", org.json.JSONArray(ignoredPrograms))
@@ -68,7 +71,8 @@ data class DesktopPrefs(
                 height = int("height") ?: DEFAULT_HEIGHT,
                 maximized = json.optBoolean("maximized", false),
                 startInTray = json.optBoolean("startInTray", false),
-                closeToTray = json.optBoolean("closeToTray", false),
+                closeToTray = json.optBoolean("closeToTray", true),
+                alwaysOnDone = json.optBoolean("alwaysOnDone", false),
                 theme = ThemeModes.parse(json.optString("theme", "")),
                 trackingPaused = json.optBoolean("trackingPaused", false),
                 ignoredPrograms = json.optJSONArray("ignoredPrograms")?.let { a ->

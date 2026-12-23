@@ -54,7 +54,12 @@ fun main(args: Array<String>) {
 @OptIn(FlowPreview::class)
 private fun runKairos(args: Array<String>, instance: SingleInstance?) = application {
     val store = remember { PrefsStore.default() }
-    var prefs by remember { mutableStateOf(store.load()) }
+    val autostart = remember { StartWithWindows() }
+    var prefs by remember {
+        val saved = store.load()
+        autostart.refresh()
+        mutableStateOf(autostart.alwaysOn(saved).also { if (it != saved) store.save(it) })
+    }
     val trayOk = isTraySupported
     val activityDb = remember { ActivityDb.open(File(AppDirs.base(), "activity.db")) }
     val tracker = remember { TrackerService(
@@ -72,7 +77,6 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
         BrowserLink(activityDb.activityDao(), File(AppDirs.base(), "pairing.txt")).also { it.start() }
     }
     val browserState by browserLink.state.collectAsState()
-    val autostart = remember { StartWithWindows() }
     var autostartState by remember { mutableStateOf(AutostartState(on = autostart.isOn())) }
     val quit: () -> Unit = {
         store.save(prefs)
