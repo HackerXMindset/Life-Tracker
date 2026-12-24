@@ -63,6 +63,9 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "com.lifetracker.app.desktop.MainKt"
+        // Kept small on purpose: it sits in the tray all day. The simple collector hands memory back and needs little of its own.
+        // CI prints what the built app holds when idle (see "Memory while idle in the tray").
+        jvmArgs += listOf("-Xms16m", "-Xmx512m", "-XX:+UseSerialGC", "-XX:MinHeapFreeRatio=10", "-XX:MaxHeapFreeRatio=30")
         nativeDistributions {
             packageName = "Kairos"
             // CI passes -PappVersion=0.1.<run number>, so every build is newer than the last. A plain local build is 0.1.0.

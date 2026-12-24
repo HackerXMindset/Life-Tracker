@@ -34,6 +34,21 @@ data class SiteVisitEntity(
     val audibleMs: Long,
 )
 
+/*
+ * A plain "ends after the range starts and starts before it ends" makes SQLite walk the whole history up to the range: three years
+ * took 80 ms a day and 10 seconds for a 90-day Stats page. These two read only the records that start inside the range, plus the
+ * last few that started before it, to catch one still running into it. Records follow each other, so a few is plenty.
+ */
+const val BLOCKS_IN_RANGE =
+    "SELECT * FROM program_block WHERE startMs >= :fromMs AND startMs < :toMs AND endMs > :fromMs " +
+        "UNION ALL SELECT * FROM (SELECT * FROM program_block WHERE startMs < :fromMs ORDER BY startMs DESC LIMIT 20) " +
+        "WHERE endMs > :fromMs ORDER BY startMs"
+
+const val VISITS_IN_RANGE =
+    "SELECT * FROM site_visit WHERE startMs >= :fromMs AND startMs < :toMs AND endMs > :fromMs " +
+        "UNION ALL SELECT * FROM (SELECT * FROM site_visit WHERE startMs < :fromMs ORDER BY startMs DESC LIMIT 20) " +
+        "WHERE endMs > :fromMs ORDER BY startMs"
+
 @Dao
 interface ActivityDao {
     @Insert
@@ -42,8 +57,13 @@ interface ActivityDao {
     @Query("UPDATE program_block SET endMs = :endMs WHERE id = :id")
     suspend fun setBlockEnd(id: Long, endMs: Long)
 
-    @Query("SELECT * FROM program_block WHERE endMs > :fromMs AND startMs < :toMs ORDER BY startMs")
+    /** The records of a day or other range, for showing it. Fast however long the history is (see [BLOCKS_IN_RANGE]). */
+    @Query(BLOCKS_IN_RANGE)
     suspend fun blocksBetween(fromMs: Long, toMs: Long): List<ProgramBlockEntity>
+
+    /** Every record that touches the range, however old its start. Reads the whole history, so only deleting uses it. */
+    @Query("SELECT * FROM program_block WHERE endMs > :fromMs AND startMs < :toMs ORDER BY startMs")
+    suspend fun everyProgramBlockTouching(fromMs: Long, toMs: Long): List<ProgramBlockEntity>
 
     @Query("DELETE FROM program_block WHERE id = :id")
     suspend fun deleteBlock(id: Long)
@@ -57,8 +77,13 @@ interface ActivityDao {
     @Query("UPDATE site_visit SET endMs = :endMs, audibleMs = :audibleMs WHERE id = :id")
     suspend fun setVisitEnd(id: Long, endMs: Long, audibleMs: Long)
 
-    @Query("SELECT * FROM site_visit WHERE endMs > :fromMs AND startMs < :toMs ORDER BY startMs")
+    /** The records of a day or other range, for showing it. Fast however long the history is (see [VISITS_IN_RANGE]). */
+    @Query(VISITS_IN_RANGE)
     suspend fun visitsBetween(fromMs: Long, toMs: Long): List<SiteVisitEntity>
+
+    /** Every record that touches the range, however old its start. Reads the whole history, so only deleting uses it. */
+    @Query("SELECT * FROM site_visit WHERE endMs > :fromMs AND startMs < :toMs ORDER BY startMs")
+    suspend fun everySiteVisitTouching(fromMs: Long, toMs: Long): List<SiteVisitEntity>
 
     @Query("DELETE FROM site_visit WHERE id = :id")
     suspend fun deleteVisit(id: Long)

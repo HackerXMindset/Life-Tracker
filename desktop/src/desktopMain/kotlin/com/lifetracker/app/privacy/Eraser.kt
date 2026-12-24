@@ -10,14 +10,14 @@ class Eraser(private val dao: ActivityDao) {
     /** Removes everything recorded from [fromMs] up to [toMs]. Returns how many records it touched. */
     suspend fun erase(fromMs: Long, toMs: Long): Int {
         if (toMs <= fromMs) return 0
-        val blocks = dao.blocksBetween(fromMs, toMs)
+        val blocks = dao.everyProgramBlockTouching(fromMs, toMs)
         for (b in blocks) {
             // The parts to keep are written before the old row goes, so being interrupted never loses time outside the range.
             if (b.startMs < fromMs) dao.insertBlock(b.copy(id = 0, endMs = fromMs))
             if (b.endMs > toMs) dao.insertBlock(b.copy(id = 0, startMs = toMs))
             dao.deleteBlock(b.id)
         }
-        val visits = dao.visitsBetween(fromMs, toMs)
+        val visits = dao.everySiteVisitTouching(fromMs, toMs)
         for (v in visits) {
             if (v.startMs < fromMs) dao.insertVisit(v.copy(id = 0, endMs = fromMs, audibleMs = minOf(v.audibleMs, fromMs - v.startMs)))
             if (v.endMs > toMs) dao.insertVisit(v.copy(id = 0, startMs = toMs, audibleMs = minOf(v.audibleMs, v.endMs - toMs)))

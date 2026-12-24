@@ -107,6 +107,20 @@ jobs:
           Write-Host "Kairos.exe was still running after 12 seconds."
           Stop-Process -Id $p.Id -Force
 
+      # What the app holds when it sits in the tray, so a change that makes it heavier shows up in the build's notes.
+      - name: Memory while idle in the tray
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "desktop/build/compose/binaries/main/app/Kairos/Kairos.exe" -ArgumentList "--hidden" -PassThru
+          Start-Sleep -Seconds 60
+          $all = @(Get-Process Kairos -ErrorAction SilentlyContinue)
+          if ($all.Count -eq 0) { Write-Error "Kairos is not running"; exit 1 }
+          $ws = [math]::Round(($all | Measure-Object WorkingSet64 -Sum).Sum / 1MB)
+          $private = [math]::Round(($all | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB)
+          Write-Host "::notice title=Idle memory::working set $ws MB, private $private MB, after 60 seconds in the tray"
+          $all | Stop-Process -Force
+          Start-Sleep -Seconds 3
+
       # A real install on this machine: over the old .msi build, over a running copy, started by the app itself, and uninstall.
       - name: The installer works, also over a running copy
         shell: pwsh
