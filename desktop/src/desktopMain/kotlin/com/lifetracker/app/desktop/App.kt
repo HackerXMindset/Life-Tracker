@@ -48,6 +48,7 @@ import com.lifetracker.app.ui.theme.PaperSegmented
 import com.lifetracker.app.ui.theme.PaperToggle
 import com.lifetracker.app.ui.theme.ThemeMode
 import com.lifetracker.app.ui.theme.Wobble
+import com.lifetracker.app.focus.FocusDesk
 import java.io.File
 import java.time.LocalDate
 
@@ -73,6 +74,8 @@ fun App(
     onUndo: (Long) -> Unit = {},
     dataFolder: String = AppDirs.base().path,
     onErase: suspend (LocalDate, LocalDate) -> Int = { _, _ -> 0 },
+    focus: FocusDesk.State = FocusDesk.State(),
+    focusActions: FocusActions = FocusActions(),
 ) {
     var tab by remember { mutableStateOf(Tab.Timeline) }
     KairosTheme(prefs.theme) {
@@ -80,7 +83,7 @@ fun App(
         Row(Modifier.fillMaxSize().background(p.bg)) {
             Sidebar(tab, onPick = { tab = it })
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase)
+                Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase, focus, focusActions)
             }
         }
     }
@@ -141,6 +144,8 @@ private fun Page(
     onUndo: (Long) -> Unit,
     dataFolder: String,
     onErase: suspend (LocalDate, LocalDate) -> Int,
+    focus: FocusDesk.State,
+    focusActions: FocusActions,
 ) {
     val p = LocalPaper.current
     Column(
@@ -152,6 +157,9 @@ private fun Page(
             RightNowCard(tracker, Modifier.widthIn(max = 760.dp).fillMaxWidth(), site = browser.currentSite)
             TimelinePage(loadDay, tracker.now, browser.currentSite, Modifier.widthIn(max = 760.dp).fillMaxWidth(), today = today, rules = rules, onCategory = onCategory,
                 edits = edits, onEdit = onEdit, onUndo = onUndo)
+        }
+        if (tab == Tab.Focus) {
+            FocusPage(focus, focusActions, loadDay, tracker.now, Modifier.widthIn(max = 760.dp).fillMaxWidth(), rules = rules, edits = edits)
         }
         if (tab == Tab.Stats) {
             StatsPage(loadDay, tracker.now, Modifier.widthIn(max = 760.dp).fillMaxWidth(), rules = rules, edits = edits, today = today)
@@ -189,7 +197,7 @@ private fun Page(
                 }
             }
         }
-        if (tab != Tab.Timeline && tab != Tab.Stats) {
+        if (tab != Tab.Timeline && tab != Tab.Stats && tab != Tab.Focus) {
             PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
                 PaperChip("Not built yet")
                 Spacer(Modifier.height(10.dp))

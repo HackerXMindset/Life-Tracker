@@ -15,6 +15,7 @@ import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.isTraySupported
+import androidx.compose.ui.window.rememberTrayState
 import androidx.compose.ui.window.rememberWindowState
 import java.awt.Dimension
 import java.awt.GraphicsEnvironment
@@ -22,6 +23,8 @@ import com.lifetracker.app.browser.BrowserLink
 import com.lifetracker.app.browser.ExtensionFolder
 import com.lifetracker.app.update.Updater
 import com.lifetracker.app.data.ActivityDb
+import com.lifetracker.app.focus.FocusDesk
+import com.lifetracker.app.focus.FocusStore
 import com.lifetracker.app.timeline.CategoryStore
 import com.lifetracker.app.timeline.DayEdits
 import com.lifetracker.app.timeline.DayLoader
@@ -83,6 +86,9 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     }
     val browserState by browserLink.state.collectAsState()
     val extension = remember { ExtensionFolder(File(AppDirs.base(), "extension"), AppInfo.VERSION) }
+    val focusDesk = remember { FocusDesk(FocusStore(AppDirs.base())) }
+    val focusState by focusDesk.state.collectAsState()
+    val trayState = rememberTrayState()
     var autostartState by remember { mutableStateOf(AutostartState(on = autostart.isOn())) }
     val quit: () -> Unit = {
         store.save(prefs)
@@ -138,6 +144,13 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     LaunchedEffect(Unit) {
         args.getOrNull(args.indexOf("--run-setup").takeIf { it >= 0 }?.plus(1) ?: -1)?.let { Updater.run(File(it)) }
     }
+    // The focus timer ends its phases here, so it rings with the window hidden in the tray too.
+    LaunchedEffect(Unit) {
+        while (true) {
+            FocusAlert.of(focusDesk.tick())?.let { trayState.sendNotification(it) }
+            delay(1_000)
+        }
+    }
     // Program tracking: runs for as long as the app does (also while the window is hidden in the tray).
     // Both run off the window's thread: quitting waits on that thread for the last save, so a save that needed it would hang the app.
     LaunchedEffect(Unit) {
@@ -157,6 +170,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
 
     if (trayOk) {
         Tray(
+            state = trayState,
             icon = KairosTrayIcon,
             tooltip = AppInfo.NAME,
             onAction = { visible = true },
@@ -194,6 +208,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
                 val count = withContext(Dispatchers.Default) {
                     tracker.holdStill { browserLink.holdStill { Eraser(activityDb.activityDao()).erase(range.first, range.last + 1) } }
                 }
+                focusDesk.erase(range)
                 // Changes made on those days name programs and sites, so they go too.
                 edits = (edits - DayEdits.onDay(edits, range).toSet()).also(editStore::save)
                 count
@@ -201,6 +216,11 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
             browser = browserState, onRenewCode = { browserLink.renewCode() },
             extensionFolder = extension.dir.path,
             onOpenExtensionFolder = { runCatching { extension.dir.mkdirs(); java.awt.Desktop.getDesktop().open(extension.dir) } },
+            focus = focusState,
+            focusActions = FocusActions(
+                start = focusDesk::start, pause = { focusDesk.pause() }, resume = { focusDesk.resume() },
+                addMinute = { focusDesk.addMinute() }, advance = focusDesk::advance, end = focusDesk::end,
+            ),
             autostart = autostartState,
             onAutostart = { want ->
                 autostartState = if (autostart.set(want)) {

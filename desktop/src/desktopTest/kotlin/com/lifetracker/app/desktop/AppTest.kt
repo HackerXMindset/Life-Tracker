@@ -92,7 +92,7 @@ class AppTest {
     @Test
     fun everyTabSaysWhatWillComeThere() {
         Tab.entries.forEach { assertEquals(false, it.coming.isBlank()) }
-        assertEquals(listOf("Timeline", "Food", "Habits", "Money", "Stats", "Settings"), Tab.entries.map { it.label })
+        assertEquals(listOf("Timeline", "Focus", "Food", "Habits", "Money", "Stats", "Settings"), Tab.entries.map { it.label })
     }
 
     @Test
