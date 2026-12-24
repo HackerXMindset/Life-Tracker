@@ -23,6 +23,7 @@ import com.lifetracker.app.browser.BrowserLink
 import com.lifetracker.app.browser.ExtensionFolder
 import com.lifetracker.app.update.Updater
 import com.lifetracker.app.data.ActivityDb
+import com.lifetracker.app.data.KairosDb
 import com.lifetracker.app.focus.FocusDesk
 import com.lifetracker.app.focus.FocusStore
 import com.lifetracker.app.timeline.CategoryStore
@@ -30,6 +31,7 @@ import com.lifetracker.app.timeline.DayEdits
 import com.lifetracker.app.timeline.DayLoader
 import com.lifetracker.app.timeline.DayView
 import com.lifetracker.app.privacy.Eraser
+import com.lifetracker.app.plan.DayPlan
 import com.lifetracker.app.timeline.EditStore
 import com.lifetracker.app.tracking.TrackerService
 import com.lifetracker.app.tracking.WindowsReader
@@ -70,6 +72,9 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     }
     val trayOk = isTraySupported
     val activityDb = remember { ActivityDb.open(File(AppDirs.base(), "activity.db")) }
+    // What you write yourself: the log, to-dos and notes.
+    val kairosDb = remember { KairosDb.open(File(AppDirs.base(), "kairos.db")) }
+    val dayPlan = remember { DayPlan(kairosDb.entryDao(), kairosDb.planDao()) }
     val tracker = remember { TrackerService(
             WindowsReader(), activityDb.activityDao(),
             initial = TrackerService.Settings(prefs.trackingPaused, prefs.ignoredPrograms, prefs.recordTitles, prefs.countVideos),
@@ -94,6 +99,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
         store.save(prefs)
         runBlocking { tracker.stop(); browserLink.stop() }
         activityDb.close()
+        kairosDb.close()
         exitApplication()
     }
     val fitted = remember { WindowFit.fit(prefs, screenBounds()) }
@@ -197,6 +203,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
         LaunchedEffect(asked) { if (asked > 0) window.toFront() }
         App(prefs = prefs, onPrefs = { prefs = it }, trayAvailable = trayOk, tracker = trackerState,
             loadDay = days::load,
+            plan = dayPlan,
             rules = rules,
             onCategory = { key, id -> rules = rules.with(key, id).also { categoryStore.save(it) } },
             edits = edits,
