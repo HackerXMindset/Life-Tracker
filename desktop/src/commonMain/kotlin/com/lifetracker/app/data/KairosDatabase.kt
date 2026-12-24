@@ -6,11 +6,12 @@ import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 
 /**
- * A test database holding only the tables of `Tables.kt` (habits, to-dos, notes), to find out whether Room runs on the PC with the
- * phone's real entity files. The real PC database comes later.
+ * What the person writes on the PC (`kairos.db`), in the phone's own tables. The automatic record of programs and sites is kept
+ * apart, in `activity.db`. A change to any table here needs a higher version and a migration: this file holds the person's own words.
  */
 @Database(
     entities = [
+        EntryEntity::class,
         HabitEntity::class,
         CompletionEntity::class,
         CategoryEntity::class,
@@ -22,8 +23,9 @@ import androidx.room.RoomDatabaseConstructor
     version = 1,
     exportSchema = false,
 )
-@ConstructedBy(SpikeDatabaseConstructor::class)
-abstract class SpikeDatabase : RoomDatabase() {
+@ConstructedBy(KairosDatabaseConstructor::class)
+abstract class KairosDatabase : RoomDatabase() {
+    abstract fun entryDao(): EntryDao
     abstract fun habitDao(): HabitDao
     abstract fun planDao(): PlanDao
     abstract fun importDao(): ImportDao
@@ -31,6 +33,6 @@ abstract class SpikeDatabase : RoomDatabase() {
 
 // Room writes the real version of this for each target.
 @Suppress("NO_ACTUAL_FOR_EXPECT", "EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
-expect object SpikeDatabaseConstructor : RoomDatabaseConstructor<SpikeDatabase> {
-    override fun initialize(): SpikeDatabase
+expect object KairosDatabaseConstructor : RoomDatabaseConstructor<KairosDatabase> {
+    override fun initialize(): KairosDatabase
 }

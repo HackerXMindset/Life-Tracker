@@ -17,6 +17,8 @@ PKG = "kotlin/com/lifetracker/app"
 # (phone path from the repo root, where the copy goes under desktop/src)
 MIRRORED = [(f"{KOTLIN}/data/{n}", f"{s}/{PKG}/data/{n}") for n, s in {
     "Tables.kt": "commonMain",
+    "Entries.kt": "commonMain",
+    "HabitNotes.kt": "desktopMain",
     "HabitCalendar.kt": "desktopMain",
     "HabitRules.kt": "desktopMain",
     "HabitSteps.kt": "desktopMain",

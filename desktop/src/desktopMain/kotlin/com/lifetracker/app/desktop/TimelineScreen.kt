@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifetracker.app.data.DayPieMath
+import com.lifetracker.app.plan.DayPlan
 import com.lifetracker.app.timeline.Categories
 import com.lifetracker.app.timeline.Category
 import com.lifetracker.app.timeline.CategoryRules
@@ -86,6 +87,7 @@ fun TimelinePage(
     edits: List<DayEdit> = emptyList(),
     onEdit: (DayEdit) -> Unit = {},
     onUndo: (Long) -> Unit = {},
+    plan: DayPlan? = LocalDayPlan.current,
 ) {
     val p = LocalPaper.current
     // Null follows "today", so a window left open over midnight moves on by itself.
@@ -122,6 +124,7 @@ fun TimelinePage(
                 Text(words, fontSize = 13.sp, color = p.ink2, modifier = Modifier.testTag("day-empty"))
             }
             if (changes.isNotEmpty()) ChangesCard(changes, zone, onUndo)
+            plan?.let { DayPlanSection(it, date, todayDate) }
             return@Column
         }
 
@@ -170,6 +173,7 @@ fun TimelinePage(
 
         InOrder(segments, zone, rules, onEdit)
         if (changes.isNotEmpty()) ChangesCard(changes, zone, onUndo)
+        plan?.let { DayPlanSection(it, date, todayDate) }
     }
 }
 

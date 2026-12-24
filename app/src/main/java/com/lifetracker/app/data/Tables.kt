@@ -256,6 +256,9 @@ interface PlanDao {
     @Query("UPDATE todos SET done = :done, doneAt = :doneAt WHERE id = :id")
     suspend fun setTodoDone(id: String, done: Boolean, doneAt: String?)
 
+    @Query("DELETE FROM todos WHERE id = :id")
+    suspend fun deleteTodo(id: String)
+
     @Query("DELETE FROM todos")
     suspend fun deleteAllTodos()
 

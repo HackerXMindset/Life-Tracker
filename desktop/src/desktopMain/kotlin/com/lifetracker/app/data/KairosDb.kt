@@ -5,10 +5,12 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 
-object SpikeDb {
-    fun open(file: File): SpikeDatabase =
-        Room.databaseBuilder<SpikeDatabase>(name = file.absolutePath)
+object KairosDb {
+    fun open(file: File): KairosDatabase {
+        file.absoluteFile.parentFile?.mkdirs()
+        return Room.databaseBuilder<KairosDatabase>(name = file.absolutePath)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
             .build()
+    }
 }

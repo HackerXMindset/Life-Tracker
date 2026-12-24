@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifetracker.app.browser.BrowserLink
+import com.lifetracker.app.plan.DayPlan
 import com.lifetracker.app.timeline.CategoryRules
 import com.lifetracker.app.timeline.DayEdit
 import com.lifetracker.app.timeline.Segment
@@ -65,6 +67,7 @@ fun App(
     autostart: AutostartState = AutostartState(),
     onAutostart: (Boolean) -> Unit = {},
     loadDay: suspend (LocalDate, Block?) -> List<Segment> = { _, _ -> emptyList() },
+    plan: DayPlan? = null,
     today: () -> LocalDate = LocalDate::now,
     rules: CategoryRules = CategoryRules(),
     onCategory: (String, String) -> Unit = { _, _ -> },
@@ -75,7 +78,8 @@ fun App(
     onErase: suspend (LocalDate, LocalDate) -> Int = { _, _ -> 0 },
 ) {
     var tab by remember { mutableStateOf(Tab.Timeline) }
-    KairosTheme(prefs.theme) {
+    // The Timeline reads the log, to-dos and notes from here.
+    CompositionLocalProvider(LocalDayPlan provides plan) { KairosTheme(prefs.theme) {
         val p = LocalPaper.current
         Row(Modifier.fillMaxSize().background(p.bg)) {
             Sidebar(tab, onPick = { tab = it })
@@ -83,7 +87,7 @@ fun App(
                 Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase)
             }
         }
-    }
+    } }
 }
 
 @Composable

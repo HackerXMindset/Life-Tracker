@@ -49,7 +49,7 @@ fun PrivacyCard(
         Spacer(Modifier.height(6.dp))
         PrivacyText.recorded(recordTitles).forEach { Text("• $it", fontSize = 13.sp, color = p.ink) }
         Spacer(Modifier.height(10.dp))
-        Text("Not recorded: what you type, the screen, files, or programs that are not in front.", fontSize = 13.sp, color = p.ink2)
+        Text("Not recorded: what you type in other programs, the screen, files, or programs that are not in front.", fontSize = 13.sp, color = p.ink2)
         Text("Nothing is sent anywhere. The one exception is updating: Check for a new version and Install now ask GitHub when you press them.", fontSize = 13.sp, color = p.ink2)
         Spacer(Modifier.height(10.dp))
         Text("Kept in this folder on this computer:", fontSize = 13.sp, color = p.ink)
@@ -147,6 +147,7 @@ private fun Field(value: String, tag: String, onChange: (String) -> Unit) {
 
 object PrivacyText {
     fun recorded(recordTitles: Boolean): List<String> = listOf(
+        "What you type into Your log, To-dos and Notes. Delete records leaves these; delete them one by one.",
         if (recordTitles) "The program in front, its window title, and from when to when." else "The program in front, and from when to when. Window titles are switched off.",
         if (recordTitles) "With the Brave extension: the website, and the page and title if the extension is set to send them." else "With the Brave extension: the website only.",
         "Changes you make on Timeline, your category choices and these settings.",
