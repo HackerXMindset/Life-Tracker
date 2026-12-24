@@ -101,7 +101,7 @@ Done when: you can open yesterday and read it at a glance, and change what is wr
 
 Goal: everything else the phone does. Each tab is its own small pull requests, in this order.
 
-1. ⬜ **Entries, to-dos, notes** and the manual Timeline log.
+1. ✅ **Entries, to-dos, notes** and the manual Timeline log. *Done and tested: under each day of the Timeline, Your log (from, to or a single moment, the phone's activities, name, note; change and delete), To-dos (tick, a time, tomorrow, what is still open) and Notes, each delete with Undo. Kept in `kairos.db` in the phone's own tables. Not done: planning further ahead than tomorrow, to-do tags and priority, activities you made on the phone (they come with syncing). Not yet seen on a real screen.*
 2. ⬜ **Habits.** The rules (schedules, streaks, pauses, notes, reminders as Windows notifications, focus timer). Classic cards only. Streak's own Windows idea of reminders that work with the window closed is the model.
 3. ⬜ **Food.** The food list and photos, meals, water, weight, vitamins, goals, fasting. The AI parts (photo, barcode, describe) use your own keys, same rule as the phone: calories come from the food database first, the AI never invents them.
 4. ⬜ **Money.** Income, spending, monthly items, quick-log, categories.

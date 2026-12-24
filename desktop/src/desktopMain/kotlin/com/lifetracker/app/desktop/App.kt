@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +50,7 @@ import com.lifetracker.app.ui.theme.PaperToggle
 import com.lifetracker.app.ui.theme.ThemeMode
 import com.lifetracker.app.ui.theme.Wobble
 import com.lifetracker.app.focus.FocusDesk
+import com.lifetracker.app.plan.DayPlan
 import java.io.File
 import java.time.LocalDate
 
@@ -66,6 +68,7 @@ fun App(
     autostart: AutostartState = AutostartState(),
     onAutostart: (Boolean) -> Unit = {},
     loadDay: suspend (LocalDate, Block?) -> List<Segment> = { _, _ -> emptyList() },
+    plan: DayPlan? = null,
     today: () -> LocalDate = LocalDate::now,
     rules: CategoryRules = CategoryRules(),
     onCategory: (String, String) -> Unit = { _, _ -> },
@@ -78,7 +81,7 @@ fun App(
     focusActions: FocusActions = FocusActions(),
 ) {
     var tab by remember { mutableStateOf(Tab.Timeline) }
-    KairosTheme(prefs.theme) {
+    CompositionLocalProvider(LocalDayPlan provides plan) { KairosTheme(prefs.theme) {
         val p = LocalPaper.current
         Row(Modifier.fillMaxSize().background(p.bg)) {
             Sidebar(tab, onPick = { tab = it })
@@ -86,7 +89,7 @@ fun App(
                 Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase, focus, focusActions)
             }
         }
-    }
+    } }
 }
 
 @Composable
