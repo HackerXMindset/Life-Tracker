@@ -102,7 +102,7 @@ Done when: you can open yesterday and read it at a glance, and change what is wr
 Goal: everything else the phone does. Each tab is its own small pull requests, in this order.
 
 1. ✅ **Entries, to-dos, notes** and the manual Timeline log. *Done and tested: under each day of the Timeline, Your log (from, to or a single moment, the phone's activities, name, note; change and delete), To-dos (tick, a time, tomorrow, what is still open) and Notes, each delete with Undo. Kept in `kairos.db` in the phone's own tables. Not done: planning further ahead than tomorrow, to-do tags and priority, activities you made on the phone (they come with syncing). Not yet seen on a real screen.*
-2. ⬜ **Habits.** The rules (schedules, streaks, pauses, notes, reminders as Windows notifications, focus timer). Classic cards only. Streak's own Windows idea of reminders that work with the window closed is the model.
+2. 🟡 **Habits.** The rules (schedules, streaks, pauses, notes, reminders as Windows notifications, focus timer). Classic cards only. Streak's own Windows idea of reminders that work with the window closed is the model. *Done and tested: Classic cards with this week, ticking (today or an earlier day of the week) with Undo, counted and Avoid habits, checklist ticks, all the schedules and streaks from the phone's own rules, add, change, archive and delete. Not done: Month and Year views, pauses and rest days, reminders as Windows notifications, notes on a habit, focus time counting for a habit, the phone's picture icons. Not yet seen on a real screen.*
 3. ⬜ **Food.** The food list and photos, meals, water, weight, vitamins, goals, fasting. The AI parts (photo, barcode, describe) use your own keys, same rule as the phone: calories come from the food database first, the AI never invents them.
 4. ⬜ **Money.** Income, spending, monthly items, quick-log, categories.
 5. ⬜ **Syncing and backup, both ways.** The Streak folder method over Syncthing: each device writes change files into a shared folder and merges the other side's by "last changed" time (habits, notes, categories, focus first; each other tab needs the same idea built for it). The app refuses to share its own database folder. Plus: open a phone backup on the PC by merging, not replacing (this brings in phone usage, calls, places, trips, steps and sleep to look at), and make a PC backup the phone can open. A format check so neither side breaks the other.
@@ -129,7 +129,7 @@ Done when: you have used it for a full week and the list of things to fix is sho
 
 ## Rules for this project
 
-1. One phase is many small pull requests, always from fresh `main`, never stacked.
+1. One phase is many small pull requests, from fresh `main`. A step that needs work not merged yet is built on top of it, and its pull request says so.
 2. After each pull request: a short report (what came out, one next step), then wait for "continue".
 3. Every step looks at open-source apps first and says what it found, then writes its own code.
 4. Every pull request has unit tests for its rules and says plainly what was **not** verified. A Windows screen can only be checked by you, since CI cannot look at it.

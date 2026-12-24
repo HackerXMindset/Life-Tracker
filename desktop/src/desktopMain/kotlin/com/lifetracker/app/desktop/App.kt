@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifetracker.app.browser.BrowserLink
+import com.lifetracker.app.habits.HabitBoard
 import com.lifetracker.app.timeline.CategoryRules
 import com.lifetracker.app.timeline.DayEdit
 import com.lifetracker.app.timeline.Segment
@@ -69,6 +70,7 @@ fun App(
     onAutostart: (Boolean) -> Unit = {},
     loadDay: suspend (LocalDate, Block?) -> List<Segment> = { _, _ -> emptyList() },
     plan: DayPlan? = null,
+    habits: HabitBoard? = null,
     today: () -> LocalDate = LocalDate::now,
     rules: CategoryRules = CategoryRules(),
     onCategory: (String, String) -> Unit = { _, _ -> },
@@ -86,7 +88,7 @@ fun App(
         Row(Modifier.fillMaxSize().background(p.bg)) {
             Sidebar(tab, onPick = { tab = it })
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase, focus, focusActions)
+                Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase, focus, focusActions, habits)
             }
         }
     } }
@@ -149,6 +151,7 @@ private fun Page(
     onErase: suspend (LocalDate, LocalDate) -> Int,
     focus: FocusDesk.State,
     focusActions: FocusActions,
+    habits: HabitBoard?,
 ) {
     val p = LocalPaper.current
     Column(
@@ -200,7 +203,10 @@ private fun Page(
                 }
             }
         }
-        if (tab != Tab.Timeline && tab != Tab.Stats && tab != Tab.Focus) {
+        if (tab == Tab.Habits && habits != null) {
+            HabitsScreen(habits, Modifier.widthIn(max = 760.dp).fillMaxWidth())
+        }
+        if (tab != Tab.Timeline && tab != Tab.Stats && tab != Tab.Focus && !(tab == Tab.Habits && habits != null)) {
             PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
                 PaperChip("Not built yet")
                 Spacer(Modifier.height(10.dp))
