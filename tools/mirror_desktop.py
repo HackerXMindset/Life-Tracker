@@ -23,6 +23,7 @@ MIRRORED = [(f"{KOTLIN}/data/{n}", f"{s}/{PKG}/data/{n}") for n, s in {
     "HabitTicks.kt": "desktopMain",
     "HabitStats.kt": "desktopMain",
     "DayPieMath.kt": "desktopMain",
+    "FocusTimer.kt": "desktopMain",
 }.items()] + [(f"{KOTLIN}/ui/theme/{n}", f"desktopMain/{PKG}/ui/theme/{n}") for n in (
     "PaperColors.kt",
     "ThemeMode.kt",

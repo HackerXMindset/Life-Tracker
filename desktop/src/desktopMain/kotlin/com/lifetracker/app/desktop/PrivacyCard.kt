@@ -150,6 +150,7 @@ object PrivacyText {
         if (recordTitles) "The program in front, its window title, and from when to when." else "The program in front, and from when to when. Window titles are switched off.",
         if (recordTitles) "With the Brave extension: the website, and the page and title if the extension is set to send them." else "With the Brave extension: the website only.",
         "Changes you make on Timeline, your category choices and these settings.",
+        "Focus sessions: when the timer ran and the label you gave it.",
     )
 
     fun deleted(count: Int): String = when (count) {
