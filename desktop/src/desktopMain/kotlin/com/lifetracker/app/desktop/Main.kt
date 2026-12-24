@@ -32,6 +32,7 @@ import com.lifetracker.app.timeline.DayLoader
 import com.lifetracker.app.timeline.DayView
 import com.lifetracker.app.privacy.Eraser
 import com.lifetracker.app.plan.DayPlan
+import com.lifetracker.app.habits.HabitBoard
 import com.lifetracker.app.timeline.EditStore
 import com.lifetracker.app.tracking.TrackerService
 import com.lifetracker.app.tracking.WindowsReader
@@ -75,6 +76,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     // What you write yourself: the log, to-dos and notes.
     val kairosDb = remember { KairosDb.open(File(AppDirs.base(), "kairos.db")) }
     val dayPlan = remember { DayPlan(kairosDb.entryDao(), kairosDb.planDao()) }
+    val habitBoard = remember { HabitBoard(kairosDb.habitDao(), kairosDb.planDao()) }
     val tracker = remember { TrackerService(
             WindowsReader(), activityDb.activityDao(),
             initial = TrackerService.Settings(prefs.trackingPaused, prefs.ignoredPrograms, prefs.recordTitles, prefs.countVideos),
@@ -204,6 +206,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
         App(prefs = prefs, onPrefs = { prefs = it }, trayAvailable = trayOk, tracker = trackerState,
             loadDay = days::load,
             plan = dayPlan,
+            habits = habitBoard,
             rules = rules,
             onCategory = { key, id -> rules = rules.with(key, id).also { categoryStore.save(it) } },
             edits = edits,

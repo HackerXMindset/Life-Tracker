@@ -1,0 +1,76 @@
+package com.lifetracker.app.desktop
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.runComposeUiTest
+import com.lifetracker.app.data.KairosDb
+import com.lifetracker.app.habits.HabitBoard
+import com.lifetracker.app.ui.theme.KairosTheme
+import com.lifetracker.app.ui.theme.ThemeMode
+import java.io.File
+import java.time.LocalDateTime
+import kotlin.test.Test
+
+@OptIn(ExperimentalTestApi::class)
+class HabitsScreenTest {
+    // The database answers on its own thread, so wait for what should show.
+    private fun ComposeUiTest.appears(tag: String) =
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun ComposeUiTest.click(tag: String) {
+        onNodeWithTag(tag).performScrollTo().performClick()
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.says(tag: String, words: String) = waitUntil(timeoutMillis = 10_000) {
+        runCatching { onNodeWithTag(tag).assertTextContains(words, substring = true) }.isSuccess
+    }
+
+    @Test
+    fun aHabitIsMadeTickedAndUndone() {
+        val file = File.createTempFile("habitui", ".db")
+        val db = KairosDb.open(file)
+        var ids = 0
+        try {
+            val board = HabitBoard(db.habitDao(), db.planDao(), now = { LocalDateTime.of(2026, 12, 23, 10, 0) }, newId = { "h${++ids}" })
+            runComposeUiTest {
+                setContent {
+                    KairosTheme(ThemeMode.Light) {
+                        Column(Modifier.verticalScroll(rememberScrollState())) { HabitsScreen(board) }
+                    }
+                }
+                appears("habits-empty")
+                click("habit-new")
+                click("habit-save")
+                appears("habit-wrong")
+                onNodeWithTag("habit-name").performScrollTo().performTextInput("Read")
+                click("habit-save")
+                appears("habit-tick-Read")
+                says("habits-today", "0 of 1 done today")
+
+                click("habit-tick-Read")
+                says("habits-today", "1 of 1 done today")
+                says("habit-meta-Read", "Streak 1")
+
+                click("habits-undo")
+                says("habits-today", "0 of 1 done today")
+
+                click("habit-day-Read-2026-12-22")
+                says("habit-meta-Read", "Streak 1")
+            }
+        } finally {
+            db.close()
+            file.delete()
+        }
+    }
+}
