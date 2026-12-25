@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Notification
 import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
@@ -33,6 +34,7 @@ import com.lifetracker.app.timeline.DayView
 import com.lifetracker.app.privacy.Eraser
 import com.lifetracker.app.plan.DayPlan
 import com.lifetracker.app.habits.HabitBoard
+import com.lifetracker.app.habits.ReminderClock
 import com.lifetracker.app.timeline.EditStore
 import com.lifetracker.app.tracking.TrackerService
 import com.lifetracker.app.tracking.WindowsReader
@@ -77,6 +79,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     val kairosDb = remember { KairosDb.open(File(AppDirs.base(), "kairos.db")) }
     val dayPlan = remember { DayPlan(kairosDb.entryDao(), kairosDb.planDao()) }
     val habitBoard = remember { HabitBoard(kairosDb.habitDao(), kairosDb.planDao()) }
+    val reminderClock = remember { ReminderClock(kairosDb.habitDao()) }
     val tracker = remember { TrackerService(
             WindowsReader(), activityDb.activityDao(),
             initial = TrackerService.Settings(prefs.trackingPaused, prefs.ignoredPrograms, prefs.recordTitles, prefs.countVideos),
@@ -157,6 +160,14 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
         while (true) {
             FocusAlert.of(focusDesk.tick())?.let { trayState.sendNotification(it) }
             delay(1_000)
+        }
+    }
+    // Habit reminders, also with the window hidden in the tray. A failed look is tried again at the next one.
+    LaunchedEffect(Unit) {
+        while (true) {
+            val nudges = withContext(Dispatchers.IO) { runCatching { reminderClock.due(prefs.habitReminders) }.getOrDefault(emptyList()) }
+            nudges.forEach { trayState.sendNotification(Notification(it.title, it.text, Notification.Type.Info)) }
+            delay(15_000)
         }
     }
     // Program tracking: runs for as long as the app does (also while the window is hidden in the tray).

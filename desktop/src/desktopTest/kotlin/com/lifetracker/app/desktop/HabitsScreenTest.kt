@@ -73,4 +73,36 @@ class HabitsScreenTest {
             file.delete()
         }
     }
+
+    @Test
+    fun aReminderTypedIsSavedWithTheHabit() {
+        val file = File.createTempFile("habitrem", ".db")
+        val db = KairosDb.open(file)
+        try {
+            val board = HabitBoard(db.habitDao(), db.planDao(), now = { LocalDateTime.of(2026, 12, 23, 10, 0) }, newId = { "h1" })
+            runComposeUiTest {
+                setContent {
+                    KairosTheme(ThemeMode.Light) {
+                        Column(Modifier.verticalScroll(rememberScrollState())) { HabitsScreen(board) }
+                    }
+                }
+                appears("habits-empty")
+                click("habit-new")
+                onNodeWithTag("habit-name").performScrollTo().performTextInput("Read")
+                onNodeWithTag("reminder-at").performScrollTo().performTextInput("8:00")
+                click("reminder-add")
+                appears("reminder-08:00")
+                // Typed but not added: saving keeps it too.
+                onNodeWithTag("reminder-at").performScrollTo().performTextInput("21:30")
+                click("habit-save")
+                appears("habit-tick-Read")
+                click("habit-edit-Read")
+                appears("reminder-08:00")
+                appears("reminder-21:30")
+            }
+        } finally {
+            db.close()
+            file.delete()
+        }
+    }
 }

@@ -46,11 +46,13 @@ import com.lifetracker.app.data.HabitEditor
 import com.lifetracker.app.data.HabitEntity
 import com.lifetracker.app.data.HabitForm
 import com.lifetracker.app.data.HabitPlan
+import com.lifetracker.app.data.HabitReminders
 import com.lifetracker.app.data.HabitStats
 import com.lifetracker.app.habits.Board
 import com.lifetracker.app.habits.HabitBoard
 import com.lifetracker.app.habits.HabitCard
 import com.lifetracker.app.habits.Tapped
+import com.lifetracker.app.plan.ClockText
 import com.lifetracker.app.ui.theme.LocalPaper
 import com.lifetracker.app.ui.theme.PaperButton
 import com.lifetracker.app.ui.theme.PaperButtonStyle
@@ -73,7 +75,7 @@ private class Editing(val habit: HabitEntity?, val form: HabitForm)
 
 /** The Habits page: today's count and the Classic cards, one for each habit, with its week. */
 @Composable
-fun HabitsScreen(board: HabitBoard, modifier: Modifier = Modifier) {
+fun HabitsScreen(board: HabitBoard, modifier: Modifier = Modifier, reminders: Boolean = true, onReminders: (Boolean) -> Unit = {}) {
     val p = LocalPaper.current
     val scope = rememberCoroutineScope()
     var takeBack by remember { mutableStateOf<TakeBack?>(null) }
@@ -113,6 +115,11 @@ fun HabitsScreen(board: HabitBoard, modifier: Modifier = Modifier) {
                     )
                     Spacer(Modifier.height(8.dp))
                     Bar(t.ratio, p.ink, Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PaperPill(if (reminders) "Reminders on" else "Reminders off", reminders, { onReminders(!reminders) }, Modifier.testTag("habits-reminders"))
+                        Text("They ring while Kairos is running.", fontSize = 12.sp, color = p.ink2)
+                    }
                 }
                 Spacer(Modifier.width(16.dp))
                 PaperButton("New habit", { editing = Editing(null, HabitForm()); said = null }, Modifier.testTag("habit-new"), small = true)
@@ -343,7 +350,7 @@ private val SCHEDULES = listOf(
 private fun number(text: String): Double = text.trim().replace(',', '.').toDoubleOrNull() ?: -1.0
 
 /**
- * Add or change a habit. What this form does not show (reminders, pauses, checklist steps, difficulty, automatic ticking)
+ * Add or change a habit. What this form does not show (pauses, checklist steps, difficulty, automatic ticking)
  * stays as the habit had it.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -362,6 +369,7 @@ private fun HabitFormCard(
     var times by remember(editing) { mutableStateOf(editing.form.plan.timesPerPeriod.toString()) }
     var every by remember(editing) { mutableStateOf(editing.form.plan.every.toString()) }
     var wrong by remember(editing) { mutableStateOf<String?>(null) }
+    var reminder by remember(editing) { mutableStateOf(ReminderDraft()) }
 
     fun change(next: HabitForm) {
         form = next
@@ -382,6 +390,18 @@ private fun HabitFormCard(
             step = if (counted) number(step) else form.step,
             plan = scheduled,
         )
+    }
+
+    /** Puts the typed reminder on the list. False, with [wrong] said, when it cannot be read. */
+    fun addReminder(): Boolean {
+        val (made, problem) = reminder.build()
+        if (made == null) {
+            wrong = problem
+            return false
+        }
+        change(form.copy(reminders = form.reminders.orEmpty() + made))
+        reminder = ReminderDraft()
+        return true
     }
 
     PaperCard(Modifier.fillMaxWidth()) {
@@ -438,8 +458,43 @@ private fun HabitFormCard(
                 }
             }
         }
+        Spacer(Modifier.height(4.dp))
+        Text("Reminders", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = p.ink)
+        Spacer(Modifier.height(6.dp))
+        form.reminders.orEmpty().forEach { r ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val words = HabitReminders.describe(r) + if (r.message.isBlank()) "" else " · ${r.message}"
+                Text(words, fontSize = 13.sp, color = p.ink, modifier = Modifier.testTag("reminder-${HabitReminders.clock(r.startMinute)}"))
+                PaperButton(
+                    "Remove", { change(form.copy(reminders = form.reminders.orEmpty() - r)) },
+                    Modifier.testTag("reminder-remove-${HabitReminders.clock(r.startMinute)}"), style = PaperButtonStyle.Ghost, small = true,
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        FormRow("At") {
+            Field(reminder.at, "reminder-at", 90.dp) { reminder = reminder.copy(at = it); wrong = null }
+            HabitEditor.DAY_NAMES.forEachIndexed { i, name ->
+                val day = i + 1
+                val on = day in reminder.days
+                PaperPill(name, on, { reminder = reminder.copy(days = if (on) reminder.days - day else (reminder.days + day).sorted()) })
+            }
+        }
+        FormRow("Words") { Field(reminder.message, "reminder-message", 280.dp) { reminder = reminder.copy(message = it) } }
+        FormRow("Again every") {
+            Field(reminder.everyHours, "reminder-every", 60.dp) { reminder = reminder.copy(everyHours = it); wrong = null }
+            Text("hours, until", fontSize = 13.sp, color = p.ink)
+            Field(reminder.until, "reminder-until", 90.dp) { reminder = reminder.copy(until = it); wrong = null }
+            Text("(leave empty to ring once)", fontSize = 12.sp, color = p.ink2)
+        }
+        PaperButton("Add reminder", { addReminder() }, Modifier.testTag("reminder-add"), style = PaperButtonStyle.Ghost, small = true)
+        Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PaperButton("Save", { save(typed()) { wrong = it } }, Modifier.testTag("habit-save"), small = true)
+            // A time typed but not yet added is added, not lost.
+            PaperButton(
+                "Save", { if (reminder.at.isBlank() || addReminder()) save(typed()) { wrong = it } },
+                Modifier.testTag("habit-save"), small = true,
+            )
             PaperButton("Cancel", cancel, Modifier.testTag("habit-cancel"), style = PaperButtonStyle.Ghost, small = true)
             editing.habit?.let { habit ->
                 PaperButton("Archive", { archive(habit) }, Modifier.testTag("habit-archive"), style = PaperButtonStyle.Ghost, small = true)
@@ -447,6 +502,29 @@ private fun HabitFormCard(
             }
         }
         wrong?.let { Text(it, fontSize = 13.sp, color = p.bad, modifier = Modifier.testTag("habit-wrong")) }
+    }
+}
+
+/** A reminder as typed in the form. */
+internal data class ReminderDraft(
+    val at: String = "",
+    val days: List<Int> = HabitReminders.ALL_DAYS,
+    val message: String = "",
+    val everyHours: String = "",
+    val until: String = "",
+) {
+    /** The reminder, or what is wrong with what was typed. */
+    fun build(newId: () -> String = HabitEditor::newId): Pair<HabitReminders.Reminder?, String?> {
+        val start = ClockText.parse(at) ?: return null to "Write the reminder's time, such as 8:00 or 21:30."
+        val hours = if (everyHours.isBlank()) 0 else everyHours.trim().toIntOrNull()?.takeIf { it > 0 }
+            ?: return null to "Repeat every 1 to 23 hours, or leave it empty."
+        val last = if (until.isBlank()) null else ClockText.parse(until) ?: return null to "The last time is not a time."
+        val made = HabitReminders.Reminder(
+            id = newId(), hour = start / 60, minute = start % 60, days = days, message = message.trim(),
+            everyHours = hours, untilMinute = if (hours > 0) last else null,
+        )
+        val problem = HabitReminders.problem(made)
+        return if (problem == null) made to null else null to problem
     }
 }
 

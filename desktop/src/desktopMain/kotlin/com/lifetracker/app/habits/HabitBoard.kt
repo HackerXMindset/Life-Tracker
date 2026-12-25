@@ -4,7 +4,6 @@ import com.lifetracker.app.data.CategoryEntity
 import com.lifetracker.app.data.CompletionEntity
 import com.lifetracker.app.data.FocusCredit
 import com.lifetracker.app.data.HabitCalendar
-import com.lifetracker.app.data.HabitClears
 import com.lifetracker.app.data.HabitDao
 import com.lifetracker.app.data.HabitEditor
 import com.lifetracker.app.data.HabitEntity
@@ -76,17 +75,11 @@ class HabitBoard(
     private fun build(today: LocalDate, habits: List<HabitEntity>, completions: List<CompletionEntity>): Board {
         val byHabit = completions.groupBy { it.habitId }
         val cards = habits.filter { !it.archived }.map { habit ->
-            val counts = HashMap<LocalDate, Double>()
-            val times = HashMap<LocalDate, List<Int>>()
-            val ticked = HashMap<LocalDate, Set<String>>()
-            val steps = if (HabitSteps.isChecklist(habit)) HabitSteps.read(habit.raw) else emptyList()
-            for (c in HabitClears.visible(byHabit[habit.id].orEmpty(), habit.clearedAt)) {
-                val day = runCatching { LocalDate.parse(c.date) }.getOrNull() ?: continue
-                counts[day] = if (steps.isEmpty()) c.count else HabitSteps.dayCount(c, steps)
-                if (steps.isNotEmpty()) HabitSteps.ticked(c, steps).takeIf { it.isNotEmpty() }?.let { ticked[day] = it }
-                HabitTicks.times(c).takeIf { it.isNotEmpty() }?.let { times[day] = it }
-            }
-            val rules = HabitRules.of(habit, counts, today, times, ticked)
+            val record = HabitRecord.of(habit, byHabit[habit.id].orEmpty(), today)
+            val rules = record.rules
+            val counts = record.counts
+            val steps = record.steps
+            val ticked = record.ticked
             HabitCard(
                 habit = habit,
                 rules = rules,

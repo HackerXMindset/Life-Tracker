@@ -204,7 +204,10 @@ private fun Page(
             }
         }
         if (tab == Tab.Habits && habits != null) {
-            HabitsScreen(habits, Modifier.widthIn(max = 760.dp).fillMaxWidth())
+            HabitsScreen(
+                habits, Modifier.widthIn(max = 760.dp).fillMaxWidth(),
+                reminders = prefs.habitReminders, onReminders = { onPrefs(prefs.copy(habitReminders = it)) },
+            )
         }
         if (tab != Tab.Timeline && tab != Tab.Stats && tab != Tab.Focus && !(tab == Tab.Habits && habits != null)) {
             PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
