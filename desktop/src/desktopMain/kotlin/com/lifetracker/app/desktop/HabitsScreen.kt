@@ -30,8 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -39,12 +37,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lifetracker.app.data.DayKind
-import com.lifetracker.app.data.HabitCalendar
-import com.lifetracker.app.data.HabitCell
 import com.lifetracker.app.data.HabitEditor
 import com.lifetracker.app.data.HabitEntity
 import com.lifetracker.app.data.HabitForm
+import com.lifetracker.app.data.HabitMode
 import com.lifetracker.app.data.HabitPlan
 import com.lifetracker.app.data.HabitReminders
 import com.lifetracker.app.data.HabitStats
@@ -60,12 +56,9 @@ import com.lifetracker.app.ui.theme.PaperCard
 import com.lifetracker.app.ui.theme.PaperPill
 import com.lifetracker.app.ui.theme.Wobble
 import java.time.LocalDate
-import java.time.format.TextStyle as DayNameStyle
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-
-private val PAUSED_BLUE = Color(0xFF5B8DEF)
 
 /** The last thing that can be taken back. */
 private class TakeBack(val words: String, val run: suspend () -> Unit)
@@ -73,9 +66,16 @@ private class TakeBack(val words: String, val run: suspend () -> Unit)
 /** The form on screen: a new habit ([habit] null) or one being changed. */
 private class Editing(val habit: HabitEntity?, val form: HabitForm)
 
-/** The Habits page: today's count and the Classic cards, one for each habit, with its week. */
+/** The Habits page: today's count and the Classic cards, one for each habit, with its week, month or year. */
 @Composable
-fun HabitsScreen(board: HabitBoard, modifier: Modifier = Modifier, reminders: Boolean = true, onReminders: (Boolean) -> Unit = {}) {
+fun HabitsScreen(
+    board: HabitBoard,
+    modifier: Modifier = Modifier,
+    reminders: Boolean = true,
+    onReminders: (Boolean) -> Unit = {},
+    mode: HabitMode = HabitMode.Month,
+    onMode: (HabitMode) -> Unit = {},
+) {
     val p = LocalPaper.current
     val scope = rememberCoroutineScope()
     var takeBack by remember { mutableStateOf<TakeBack?>(null) }
@@ -125,6 +125,11 @@ fun HabitsScreen(board: HabitBoard, modifier: Modifier = Modifier, reminders: Bo
                 PaperButton("New habit", { editing = Editing(null, HabitForm()); said = null }, Modifier.testTag("habit-new"), small = true)
             }
         }
+        if (shown.cards.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HabitMode.entries.forEach { view -> PaperPill(view.label, view == mode, { onMode(view) }, Modifier.testTag("habits-view-${view.label}")) }
+            }
+        }
         said?.let { Text(it, fontSize = 13.sp, color = p.bad, modifier = Modifier.testTag("habits-said")) }
         takeBack?.let { u ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -166,7 +171,7 @@ fun HabitsScreen(board: HabitBoard, modifier: Modifier = Modifier, reminders: Bo
         }
         shown.cards.forEach { card ->
             Card(
-                card, shown.today,
+                card, shown.today, mode,
                 onDay = { day -> act { tapped(card.habit, board.tap(card.habit, day)) } },
                 onStep = { step -> act { tapped(card.habit, board.tapStep(card.habit, step)) } },
                 onEdit = { editing = Editing(card.habit, HabitEditor.formFrom(card.habit)); said = null },
@@ -217,7 +222,7 @@ internal fun metaLine(card: HabitCard): String {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Card(card: HabitCard, today: LocalDate, onDay: (LocalDate) -> Unit, onStep: (String) -> Unit, onEdit: () -> Unit) {
+private fun Card(card: HabitCard, today: LocalDate, mode: HabitMode, onDay: (LocalDate) -> Unit, onStep: (String) -> Unit, onEdit: () -> Unit) {
     val p = LocalPaper.current
     val habit = card.habit
     val accent = Color(habit.color.toInt())
@@ -262,7 +267,7 @@ private fun Card(card: HabitCard, today: LocalDate, onDay: (LocalDate) -> Unit, 
             }
         }
         Spacer(Modifier.height(12.dp))
-        Week(card, today, accent, onDay)
+        HabitDays(card, today, accent, mode, onDay)
     }
 }
 
@@ -284,55 +289,6 @@ private fun Bar(ratio: Float, color: Color, modifier: Modifier) {
     Box(modifier.height(10.dp).clip(Wobble.Small).background(p.surface2)) {
         val filled = ratio.coerceIn(0f, 1f)
         if (filled > 0f) Box(Modifier.fillMaxWidth(filled).fillMaxHeight().background(color))
-    }
-}
-
-@Composable
-private fun cellColor(cell: HabitCell, accent: Color): Color {
-    val p = LocalPaper.current
-    val base = p.surface2
-    return when (cell.kind) {
-        DayKind.DONE, DayKind.PARTIAL -> lerp(accent.copy(alpha = 0.4f), accent, cell.ratio)
-        DayKind.COVERED -> accent.copy(alpha = 0.22f)
-        DayKind.PAUSED -> PAUSED_BLUE.copy(alpha = 0.5f)
-        DayKind.MISSED -> base
-        DayKind.OFF, DayKind.FUTURE, DayKind.BEFORE -> base.copy(alpha = 0.4f)
-        DayKind.RELAPSE -> p.bad
-        DayKind.CLEAN -> accent.copy(alpha = 0.4f)
-    }
-}
-
-/** The seven days of this week. Click a day that has come to tick it, or add to it. */
-@Composable
-private fun Week(card: HabitCard, today: LocalDate, accent: Color, onDay: (LocalDate) -> Unit) {
-    val p = LocalPaper.current
-    Row(Modifier.fillMaxWidth()) {
-        HabitCalendar.weekDays(today).forEach { date ->
-            val fill = cellColor(card.rules.cell(date), accent)
-            val ink = when {
-                fill.alpha < 0.55f -> p.ink2
-                fill.luminance() > 0.55f -> Color.Black
-                else -> Color.White
-            }
-            val future = date.isAfter(today)
-            Box(
-                Modifier
-                    .weight(1f)
-                    .padding(horizontal = 2.dp)
-                    .height(44.dp)
-                    .clip(Wobble.Small)
-                    .background(fill)
-                    .then(if (date == today) Modifier.border(2.dp, p.ink, Wobble.Small) else Modifier)
-                    .clickable(enabled = !future) { onDay(date) }
-                    .testTag("habit-day-${card.habit.name}-$date"),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    "${date.dayOfWeek.getDisplayName(DayNameStyle.SHORT, Locale.ENGLISH)} ${date.dayOfMonth}",
-                    fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (future) ink.copy(alpha = 0.45f) else ink, maxLines = 1,
-                )
-            }
-        }
     }
 }
 

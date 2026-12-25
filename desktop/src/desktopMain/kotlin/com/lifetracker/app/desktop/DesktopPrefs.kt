@@ -35,6 +35,8 @@ data class DesktopPrefs(
     val countVideos: Boolean = true,
     /** Habit reminders as Windows notifications, for every habit at once. */
     val habitReminders: Boolean = true,
+    /** How habit cards show their days: "Week", "Month" (the phone's own start) or "Year". */
+    val habitView: String = "Month",
 ) {
     fun toJson(): String = JSONObject().apply {
         x?.let { put("x", it) }
@@ -51,6 +53,7 @@ data class DesktopPrefs(
         put("recordTitles", recordTitles)
         put("countVideos", countVideos)
         put("habitReminders", habitReminders)
+        put("habitView", habitView)
     }.toString(2)
 
     /** The same prefs with the window's place updated. A maximized window keeps the size it had before it was maximized. */
@@ -84,6 +87,7 @@ data class DesktopPrefs(
                 recordTitles = json.optBoolean("recordTitles", true),
                 countVideos = json.optBoolean("countVideos", true),
                 habitReminders = json.optBoolean("habitReminders", true),
+                habitView = json.optString("habitView", "Month"),
             )
         }
     }
