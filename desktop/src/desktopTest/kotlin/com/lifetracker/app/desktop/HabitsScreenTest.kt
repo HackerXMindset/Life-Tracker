@@ -3,6 +3,9 @@ package com.lifetracker.app.desktop
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -13,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
+import com.lifetracker.app.data.HabitMode
 import com.lifetracker.app.data.KairosDb
 import com.lifetracker.app.habits.HabitBoard
 import com.lifetracker.app.ui.theme.KairosTheme
@@ -99,6 +103,42 @@ class HabitsScreenTest {
                 click("habit-edit-Read")
                 appears("reminder-08:00")
                 appears("reminder-21:30")
+            }
+        } finally {
+            db.close()
+            file.delete()
+        }
+    }
+
+    @Test
+    fun theMonthAndYearViewsShowAndTickDays() {
+        val file = File.createTempFile("habitviews", ".db")
+        val db = KairosDb.open(file)
+        try {
+            val board = HabitBoard(db.habitDao(), db.planDao(), now = { LocalDateTime.of(2026, 12, 23, 10, 0) }, newId = { "h1" })
+            var mode by mutableStateOf(HabitMode.Month)
+            runComposeUiTest {
+                setContent {
+                    KairosTheme(ThemeMode.Light) {
+                        Column(Modifier.verticalScroll(rememberScrollState())) { HabitsScreen(board, mode = mode, onMode = { mode = it }) }
+                    }
+                }
+                appears("habits-empty")
+                click("habit-new")
+                onNodeWithTag("habit-name").performScrollTo().performTextInput("Read")
+                click("habit-save")
+                appears("habit-day-Read-2026-12-01")
+                click("habit-day-Read-2026-12-22")
+                says("habit-meta-Read", "Streak 1")
+
+                click("habits-view-Year")
+                appears("habit-day-Read-2026-01-05")
+                click("habit-day-Read-2026-12-23")
+                says("habit-meta-Read", "Streak 2")
+
+                click("habits-view-Week")
+                waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("habit-day-Read-2026-12-01").fetchSemanticsNodes().isEmpty() }
+                appears("habit-day-Read-2026-12-21")
             }
         } finally {
             db.close()

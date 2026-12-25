@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lifetracker.app.data.HabitMode
 import com.lifetracker.app.browser.BrowserLink
 import com.lifetracker.app.habits.HabitBoard
 import com.lifetracker.app.timeline.CategoryRules
@@ -207,6 +208,8 @@ private fun Page(
             HabitsScreen(
                 habits, Modifier.widthIn(max = 760.dp).fillMaxWidth(),
                 reminders = prefs.habitReminders, onReminders = { onPrefs(prefs.copy(habitReminders = it)) },
+                mode = HabitMode.entries.firstOrNull { it.label == prefs.habitView } ?: HabitMode.Month,
+                onMode = { onPrefs(prefs.copy(habitView = it.label)) },
             )
         }
         if (tab != Tab.Timeline && tab != Tab.Stats && tab != Tab.Focus && !(tab == Tab.Habits && habits != null)) {
