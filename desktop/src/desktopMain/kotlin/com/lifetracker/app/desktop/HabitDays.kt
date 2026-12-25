@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -51,13 +52,18 @@ import java.util.Locale
 private val PAUSED_BLUE = Color(0xFF5B8DEF)
 private val DAY_UNDER = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH)
 
+/** A right click on a day, for what More can do with it. */
+@OptIn(ExperimentalComposeUiApi::class)
+private fun Modifier.rightClick(enabled: Boolean, act: () -> Unit): Modifier =
+    if (!enabled) this else onPointerEvent(PointerEventType.Press) { if (it.buttons.isSecondaryPressed) act() }
+
 /** A card's days in the chosen view. Click a day that has come to tick it, or add to it. */
 @Composable
-internal fun HabitDays(card: HabitCard, today: LocalDate, accent: Color, mode: HabitMode, onDay: (LocalDate) -> Unit) {
+internal fun HabitDays(card: HabitCard, today: LocalDate, accent: Color, mode: HabitMode, onDay: (LocalDate) -> Unit, onPick: (LocalDate) -> Unit) {
     when (mode) {
-        HabitMode.Week -> Week(card, today, accent, onDay)
-        HabitMode.Month -> MonthGrid(card, today, accent, onDay)
-        HabitMode.Year -> YearGrid(card, today, accent, onDay)
+        HabitMode.Week -> Week(card, today, accent, onDay, onPick)
+        HabitMode.Month -> MonthGrid(card, today, accent, onDay, onPick)
+        HabitMode.Year -> YearGrid(card, today, accent, onDay, onPick)
     }
 }
 
@@ -85,7 +91,7 @@ private fun inkOn(fill: Color, muted: Color): Color = when {
 
 /** The seven days of this week. */
 @Composable
-private fun Week(card: HabitCard, today: LocalDate, accent: Color, onDay: (LocalDate) -> Unit) {
+private fun Week(card: HabitCard, today: LocalDate, accent: Color, onDay: (LocalDate) -> Unit, onPick: (LocalDate) -> Unit) {
     val p = LocalPaper.current
     Row(Modifier.fillMaxWidth()) {
         HabitCalendar.weekDays(today).forEach { date ->
@@ -101,6 +107,7 @@ private fun Week(card: HabitCard, today: LocalDate, accent: Color, onDay: (Local
                     .background(fill)
                     .then(if (date == today) Modifier.border(2.dp, p.ink, Wobble.Small) else Modifier)
                     .clickable(enabled = !future) { onDay(date) }
+                    .rightClick(!future) { onPick(date) }
                     .testTag("habit-day-${card.habit.name}-$date"),
                 contentAlignment = Alignment.Center,
             ) {
@@ -115,7 +122,7 @@ private fun Week(card: HabitCard, today: LocalDate, accent: Color, onDay: (Local
 
 /** This month in rows of a week, Monday first. */
 @Composable
-private fun MonthGrid(card: HabitCard, today: LocalDate, accent: Color, onDay: (LocalDate) -> Unit) {
+private fun MonthGrid(card: HabitCard, today: LocalDate, accent: Color, onDay: (LocalDate) -> Unit, onPick: (LocalDate) -> Unit) {
     val p = LocalPaper.current
     val weeks = remember(today) { HabitCalendar.monthWeeks(today) }
     val shape = RoundedCornerShape(9.dp)
@@ -139,6 +146,7 @@ private fun MonthGrid(card: HabitCard, today: LocalDate, accent: Color, onDay: (
                                     .background(fill)
                                     .then(if (date == today) Modifier.border(2.dp, p.ink, shape) else Modifier)
                                     .clickable(enabled = !future) { onDay(date) }
+                                    .rightClick(!future) { onPick(date) }
                                     .testTag("habit-day-${card.habit.name}-$date"),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -158,7 +166,7 @@ private fun MonthGrid(card: HabitCard, today: LocalDate, accent: Color, onDay: (
 /** The last 53 weeks, a column each. The day under the mouse is named below, since the squares are too small for a date. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun YearGrid(card: HabitCard, today: LocalDate, accent: Color, onDay: (LocalDate) -> Unit) {
+private fun YearGrid(card: HabitCard, today: LocalDate, accent: Color, onDay: (LocalDate) -> Unit, onPick: (LocalDate) -> Unit) {
     val p = LocalPaper.current
     val columns = remember(today) { HabitCalendar.yearColumns(today) }
     val labels = remember(columns) { HabitCalendar.yearMonthLabels(columns) }
@@ -188,6 +196,7 @@ private fun YearGrid(card: HabitCard, today: LocalDate, accent: Color, onDay: (L
                                 .then(if (date == today) Modifier.border(1.dp, p.ink, shape) else Modifier)
                                 .onPointerEvent(PointerEventType.Enter) { under = date }
                                 .clickable(enabled = !date.isAfter(today)) { onDay(date) }
+                                .rightClick(!date.isAfter(today)) { onPick(date) }
                                 .testTag("habit-day-${card.habit.name}-$date"),
                         )
                     }

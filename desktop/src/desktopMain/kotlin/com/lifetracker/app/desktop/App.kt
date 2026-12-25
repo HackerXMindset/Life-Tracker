@@ -210,6 +210,15 @@ private fun Page(
                 reminders = prefs.habitReminders, onReminders = { onPrefs(prefs.copy(habitReminders = it)) },
                 mode = HabitMode.entries.firstOrNull { it.label == prefs.habitView } ?: HabitMode.Month,
                 onMode = { onPrefs(prefs.copy(habitView = it.label)) },
+                weigh = prefs.weighByDifficulty, onWeigh = { onPrefs(prefs.copy(weighByDifficulty = it)) },
+                onFocus = { habit, minutes, rest ->
+                    if (focus.running != null) {
+                        "A focus session is already running. See the Focus tab."
+                    } else {
+                        focusActions.startFor(habit.id, habit.name, minutes, rest)
+                        "Focus started for ${habit.name}. See the Focus tab."
+                    }
+                },
             )
         }
         if (tab != Tab.Timeline && tab != Tab.Stats && tab != Tab.Focus && !(tab == Tab.Habits && habits != null)) {

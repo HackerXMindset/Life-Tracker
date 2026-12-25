@@ -59,6 +59,8 @@ data class FocusActions(
     val addMinute: () -> Unit = {},
     val advance: () -> Unit = {},
     val end: () -> Unit = {},
+    /** Start a session for a habit: its id, its name, minutes and break. */
+    val startFor: (String, String, Int, Int) -> Unit = { _, _, _, _ -> },
 )
 
 private val LENGTHS = listOf("25 min" to 25, "50 min" to 50, "90 min" to 90, "Stopwatch" to 0)

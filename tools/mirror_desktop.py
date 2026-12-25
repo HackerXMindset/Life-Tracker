@@ -23,6 +23,7 @@ MIRRORED = [(f"{KOTLIN}/data/{n}", f"{s}/{PKG}/data/{n}") for n, s in {
     "HabitReminders.kt": "desktopMain",
     "HabitAuto.kt": "desktopMain",
     "HabitDeletes.kt": "desktopMain",
+    "HabitPauses.kt": "desktopMain",
     "FocusCredit.kt": "desktopMain",
     "HabitCalendar.kt": "desktopMain",
     "HabitRules.kt": "desktopMain",
@@ -36,7 +37,9 @@ MIRRORED = [(f"{KOTLIN}/data/{n}", f"{s}/{PKG}/data/{n}") for n, s in {
     "ThemeMode.kt",
     "TallyMath.kt",
     "Wobble.kt",
-)] + [(f"app/src/main/assets/fonts/{n}", f"desktopMain/resources/fonts/{n}") for n in (
+)] + [(f"{KOTLIN}/ui/IconSets.kt", f"desktopMain/{PKG}/ui/IconSets.kt"),
+      ("app/src/main/res/raw/icon_paths.txt", "desktopMain/resources/icon_paths.txt")
+] + [(f"app/src/main/assets/fonts/{n}", f"desktopMain/resources/fonts/{n}") for n in (
     "SpaceMono-Regular.ttf",
     "SpaceMono-Bold.ttf",
 )]

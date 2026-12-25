@@ -13,8 +13,10 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.runComposeUiTest
 import com.lifetracker.app.data.HabitMode
 import com.lifetracker.app.data.KairosDb
@@ -139,6 +141,52 @@ class HabitsScreenTest {
                 click("habits-view-Week")
                 waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("habit-day-Read-2026-12-01").fetchSemanticsNodes().isEmpty() }
                 appears("habit-day-Read-2026-12-21")
+            }
+        } finally {
+            db.close()
+            file.delete()
+        }
+    }
+
+    @Test
+    fun moreOpensForPausesDaysAndNotesAndTheFormTakesStepsAndPictures() {
+        val file = File.createTempFile("habitmore", ".db")
+        val db = KairosDb.open(file)
+        try {
+            val board = HabitBoard(db.habitDao(), db.planDao(), now = { LocalDateTime.of(2026, 12, 23, 10, 0) }, newId = { "h${System.nanoTime()}" })
+            runComposeUiTest {
+                setContent {
+                    KairosTheme(ThemeMode.Light) {
+                        Column(Modifier.verticalScroll(rememberScrollState())) { HabitsScreen(board) }
+                    }
+                }
+                appears("habits-empty")
+                click("habit-new")
+                onNodeWithTag("habit-name").performScrollTo().performTextInput("Read")
+                click("habit-pictures-Study")
+                click("habit-picture-bookOpen")
+                click("habit-step-add")
+                onNodeWithTag("habit-step-title-0").performScrollTo().performTextInput("Ten pages")
+                click("habit-save")
+                appears("habit-step-Ten pages")
+
+                // A right click picks the day without ticking it.
+                appears("habit-day-Read-2026-12-22")
+                onNodeWithTag("habit-day-Read-2026-12-22").performScrollTo().performMouseInput { rightClick() }
+                appears("day-picked-Read")
+                says("day-picked-Read", "22 Dec")
+                says("habits-today", "0 of 1 done today")
+
+                onNodeWithTag("note-text-Read").performScrollTo().performTextInput("Long book")
+                click("note-save-Read")
+                appears("note-Read")
+
+                click("pause-Read")
+                says("habit-meta-Read", "Paused")
+                click("habits-undo")
+                waitUntil(timeoutMillis = 10_000) {
+                    runCatching { onNodeWithTag("habit-meta-Read").assertTextContains("Paused", substring = true) }.isFailure
+                }
             }
         } finally {
             db.close()

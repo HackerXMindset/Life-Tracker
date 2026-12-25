@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -29,9 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -41,14 +38,14 @@ import com.lifetracker.app.data.HabitEditor
 import com.lifetracker.app.data.HabitEntity
 import com.lifetracker.app.data.HabitForm
 import com.lifetracker.app.data.HabitMode
+import com.lifetracker.app.data.HabitNotes
 import com.lifetracker.app.data.HabitPlan
-import com.lifetracker.app.data.HabitReminders
 import com.lifetracker.app.data.HabitStats
+import com.lifetracker.app.data.HabitCalendar
 import com.lifetracker.app.habits.Board
 import com.lifetracker.app.habits.HabitBoard
 import com.lifetracker.app.habits.HabitCard
 import com.lifetracker.app.habits.Tapped
-import com.lifetracker.app.plan.ClockText
 import com.lifetracker.app.ui.theme.LocalPaper
 import com.lifetracker.app.ui.theme.PaperButton
 import com.lifetracker.app.ui.theme.PaperButtonStyle
@@ -64,7 +61,7 @@ import kotlinx.coroutines.launch
 private class TakeBack(val words: String, val run: suspend () -> Unit)
 
 /** The form on screen: a new habit ([habit] null) or one being changed. */
-private class Editing(val habit: HabitEntity?, val form: HabitForm)
+internal class Editing(val habit: HabitEntity?, val form: HabitForm)
 
 /** The Habits page: today's count and the Classic cards, one for each habit, with its week, month or year. */
 @Composable
@@ -75,6 +72,10 @@ fun HabitsScreen(
     onReminders: (Boolean) -> Unit = {},
     mode: HabitMode = HabitMode.Month,
     onMode: (HabitMode) -> Unit = {},
+    weigh: Boolean = false,
+    onWeigh: (Boolean) -> Unit = {},
+    /** Starts focusing on a habit (habit, minutes, break) and says what happened. Null when there is no timer. */
+    onFocus: ((HabitEntity, Int, Int) -> String)? = null,
 ) {
     val p = LocalPaper.current
     val scope = rememberCoroutineScope()
@@ -82,6 +83,10 @@ fun HabitsScreen(
     var said by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<Editing?>(null) }
     var showArchived by remember { mutableStateOf(false) }
+    // The card whose More part is open, and the day picked there.
+    var opened by remember { mutableStateOf<String?>(null) }
+    var picked by remember { mutableStateOf<LocalDate?>(null) }
+    val notes by remember(board) { board.watchNotes() }.collectAsState(emptyList())
 
     fun act(work: suspend () -> Unit) {
         scope.launch {
@@ -108,7 +113,10 @@ fun HabitsScreen(
         PaperCard(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    val t = shown.progress
+                    val weighable = shown.cards.any { HabitEditor.difficultyOf(it.habit.raw) > 0 }
+                    val t = if (!weigh) shown.progress else HabitCalendar.todayProgress(
+                        shown.cards.map { it.rules }, shown.today, shown.cards.map { HabitEditor.difficultyOf(it.habit.raw) },
+                    )
                     Text(
                         if (t.total == 0) "Nothing due today" else "${t.done} of ${t.total} done today",
                         fontWeight = FontWeight.Bold, fontSize = 16.sp, color = p.ink, modifier = Modifier.testTag("habits-today"),
@@ -119,6 +127,7 @@ fun HabitsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PaperPill(if (reminders) "Reminders on" else "Reminders off", reminders, { onReminders(!reminders) }, Modifier.testTag("habits-reminders"))
                         Text("They ring while Kairos is running.", fontSize = 12.sp, color = p.ink2)
+                        if (weighable) PaperPill("Weigh by difficulty", weigh, { onWeigh(!weigh) }, Modifier.testTag("habits-weigh"))
                     }
                 }
                 Spacer(Modifier.width(16.dp))
@@ -144,7 +153,10 @@ fun HabitsScreen(
                     act {
                         val wrong = board.save(typed, form.habit)
                         problem(wrong)
-                        if (wrong == null) editing = null
+                        if (wrong == null) {
+                            editing = null
+                            takeBack = null
+                        }
                     }
                 },
                 cancel = { editing = null },
@@ -170,12 +182,45 @@ fun HabitsScreen(
             }
         }
         shown.cards.forEach { card ->
+            val habit = card.habit
+            val open = opened == habit.id
+            val day = picked?.takeIf { open && !it.isAfter(shown.today) } ?: shown.today
+            /** Changes one part of the habit's record and offers to take it back. */
+            fun change(words: String, key: String, work: suspend () -> String) = act {
+                val before = work()
+                said = null
+                takeBack = TakeBack(words) { board.undoRecord(habit.id, key, before) }
+            }
             Card(
-                card, shown.today, mode,
-                onDay = { day -> act { tapped(card.habit, board.tap(card.habit, day)) } },
-                onStep = { step -> act { tapped(card.habit, board.tapStep(card.habit, step)) } },
-                onEdit = { editing = Editing(card.habit, HabitEditor.formFrom(card.habit)); said = null },
-            )
+                card, shown.today, mode, open,
+                onDay = { d -> act { tapped(habit, board.tap(habit, d)) } },
+                onPick = { d -> opened = habit.id; picked = d },
+                onStep = { step -> act { tapped(habit, board.tapStep(habit, step)) } },
+                onEdit = { editing = Editing(habit, HabitEditor.formFrom(habit)); said = null },
+                onMore = { opened = if (open) null else habit.id; picked = null },
+            ) {
+                HabitMore(
+                    card, shown.today, day, HabitNotes.forHabit(notes, habit.id),
+                    MoreActions(
+                        pick = { picked = it },
+                        focus = onFocus?.let { start ->
+                            { minutes, rest ->
+                                said = start(habit, minutes, rest)
+                                act { board.rememberFocus(habit, minutes, rest) }
+                            }
+                        },
+                        pause = { on -> change(if (on) "Paused ${habit.name}." else "Resumed ${habit.name}.", "vacations") { board.setPaused(habit, on) } },
+                        pauseFor = { days -> change("Paused ${habit.name} for $days days.", "vacations") { board.pauseFor(habit, days) } },
+                        pauseDay = { d -> change("Changed the pause on $d.", "vacations") { board.togglePauseDay(habit, d) } },
+                        restDays = { days -> change("Changed the rest days.", "restDays") { board.setRestDays(habit, days) } },
+                        reason = { d, words -> act { board.setMissReason(habit, d, words) } },
+                        amount = { d, value -> act { tapped(habit, board.setAmount(habit, d, value)) } },
+                        clear = { d -> act { tapped(habit, board.clearDay(habit, d)) } },
+                        addNote = { d, text -> act { board.addNote(habit, d, text) } },
+                        editNote = { note, text -> act { board.editNote(note, text) } },
+                    ),
+                )
+            }
         }
         if (shown.archived.isNotEmpty()) {
             PaperButton(
@@ -197,7 +242,7 @@ fun HabitsScreen(
     }
 }
 
-private fun amount(value: Double): String =
+internal fun amount(value: Double): String =
     if (value == Math.floor(value)) value.toLong().toString() else String.format(Locale.ROOT, "%.1f", value)
 
 /** The line under a habit's name: streak or last check, today's amount, steps, category. */
@@ -222,7 +267,18 @@ internal fun metaLine(card: HabitCard): String {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Card(card: HabitCard, today: LocalDate, mode: HabitMode, onDay: (LocalDate) -> Unit, onStep: (String) -> Unit, onEdit: () -> Unit) {
+private fun Card(
+    card: HabitCard,
+    today: LocalDate,
+    mode: HabitMode,
+    open: Boolean,
+    onDay: (LocalDate) -> Unit,
+    onPick: (LocalDate) -> Unit,
+    onStep: (String) -> Unit,
+    onEdit: () -> Unit,
+    onMore: () -> Unit,
+    more: @Composable () -> Unit,
+) {
     val p = LocalPaper.current
     val habit = card.habit
     val accent = Color(habit.color.toInt())
@@ -241,6 +297,8 @@ private fun Card(card: HabitCard, today: LocalDate, mode: HabitMode, onDay: (Loc
                 }
             }
             Spacer(Modifier.width(14.dp))
+            PaperButton(if (open) "Less" else "More", onMore, Modifier.testTag("habit-more-${habit.name}"), style = PaperButtonStyle.Ghost, small = true)
+            Spacer(Modifier.width(8.dp))
             PaperButton("Edit", onEdit, Modifier.testTag("habit-edit-${habit.name}"), style = PaperButtonStyle.Ghost, small = true)
             Spacer(Modifier.width(8.dp))
             val relapse = habit.kind == HabitStats.KIND_RELAPSE
@@ -267,19 +325,21 @@ private fun Card(card: HabitCard, today: LocalDate, mode: HabitMode, onDay: (Loc
             }
         }
         Spacer(Modifier.height(12.dp))
-        HabitDays(card, today, accent, mode, onDay)
+        HabitDays(card, today, accent, mode, onDay, onPick)
+        if (open) {
+            Spacer(Modifier.height(14.dp))
+            more()
+        }
     }
 }
 
 @Composable
 private fun Glyph(habit: HabitEntity, accent: Color, size: Dp) {
-    // The phone stores a picture's name ("bookOpen") or an emoji. The pictures are not on the PC yet, so those show the first letter.
-    val icon = habit.icon.takeIf { it.isNotEmpty() && it != "target" && it.none { c -> c in 'a'..'z' || c in 'A'..'Z' } }
     Box(
         Modifier.size(size).background(accent.copy(alpha = 0.18f), Wobble.Small).border(1.25.dp, accent.copy(alpha = 0.45f), Wobble.Small),
         contentAlignment = Alignment.Center,
     ) {
-        Text(icon ?: habit.name.trim().take(1).uppercase(), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = accent)
+        HabitGlyph(habit.icon.takeIf { it != "target" }.orEmpty(), habit.name, accent, size * 0.55f)
     }
 }
 
@@ -289,218 +349,5 @@ private fun Bar(ratio: Float, color: Color, modifier: Modifier) {
     Box(modifier.height(10.dp).clip(Wobble.Small).background(p.surface2)) {
         val filled = ratio.coerceIn(0f, 1f)
         if (filled > 0f) Box(Modifier.fillMaxWidth(filled).fillMaxHeight().background(color))
-    }
-}
-
-private val KINDS = listOf(HabitStats.KIND_YES_NO to "Yes or no", HabitStats.KIND_COUNTED to "Count", HabitStats.KIND_RELAPSE to "Avoid")
-
-private val SCHEDULES = listOf(
-    HabitPlan.DAILY to "Every day",
-    HabitPlan.WEEKDAYS to "Days of the week",
-    HabitPlan.WEEKLY to "Times a week",
-    HabitPlan.MONTHLY to "Times a month",
-    HabitPlan.EVERY_X_DAYS to "Every few days",
-)
-
-/** A number as typed; anything that is not one becomes -1, which the phone's own check refuses with its words. */
-private fun number(text: String): Double = text.trim().replace(',', '.').toDoubleOrNull() ?: -1.0
-
-/**
- * Add or change a habit. What this form does not show (pauses, checklist steps, difficulty, automatic ticking)
- * stays as the habit had it.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun HabitFormCard(
-    editing: Editing,
-    save: (HabitForm, (String?) -> Unit) -> Unit,
-    cancel: () -> Unit,
-    archive: (HabitEntity) -> Unit,
-    delete: (HabitEntity) -> Unit,
-) {
-    val p = LocalPaper.current
-    var form by remember(editing) { mutableStateOf(editing.form) }
-    var target by remember(editing) { mutableStateOf(amount(editing.form.target)) }
-    var step by remember(editing) { mutableStateOf(amount(editing.form.step)) }
-    var times by remember(editing) { mutableStateOf(editing.form.plan.timesPerPeriod.toString()) }
-    var every by remember(editing) { mutableStateOf(editing.form.plan.every.toString()) }
-    var wrong by remember(editing) { mutableStateOf<String?>(null) }
-    var reminder by remember(editing) { mutableStateOf(ReminderDraft()) }
-
-    fun change(next: HabitForm) {
-        form = next
-        wrong = null
-    }
-
-    fun typed(): HabitForm {
-        val plan = form.plan
-        val scheduled = when (plan.interval) {
-            HabitPlan.WEEKLY, HabitPlan.MONTHLY -> plan.copy(timesPerPeriod = times.trim().toIntOrNull() ?: 0)
-            // A new "every few days" habit counts from today; an old one keeps its own start.
-            HabitPlan.EVERY_X_DAYS -> plan.copy(every = every.trim().toIntOrNull() ?: 0, scheduleStart = plan.scheduleStart ?: LocalDate.now())
-            else -> plan
-        }
-        val counted = form.kind == HabitStats.KIND_COUNTED
-        return form.copy(
-            target = if (counted) number(target) else form.target,
-            step = if (counted) number(step) else form.step,
-            plan = scheduled,
-        )
-    }
-
-    /** Puts the typed reminder on the list. False, with [wrong] said, when it cannot be read. */
-    fun addReminder(): Boolean {
-        val (made, problem) = reminder.build()
-        if (made == null) {
-            wrong = problem
-            return false
-        }
-        change(form.copy(reminders = form.reminders.orEmpty() + made))
-        reminder = ReminderDraft()
-        return true
-    }
-
-    PaperCard(Modifier.fillMaxWidth()) {
-        Text(if (editing.habit == null) "New habit" else "Change habit", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
-        Spacer(Modifier.height(10.dp))
-        FormRow("Name") { Field(form.name, "habit-name", 280.dp) { change(form.copy(name = it)) } }
-        FormRow("Icon") {
-            Field(form.icon, "habit-icon", 90.dp) { change(form.copy(icon = it)) }
-            HabitEditor.QUICK_ICONS.take(8).forEach { emoji -> PaperPill(emoji, form.icon == emoji, { change(form.copy(icon = emoji)) }) }
-        }
-        FormRow("Category") { Field(form.category, "habit-category", 200.dp) { change(form.copy(category = it)) } }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            HabitEditor.PALETTE.forEach { colour ->
-                Box(
-                    Modifier
-                        .size(26.dp)
-                        .background(Color(colour.toInt()), Wobble.Small)
-                        .border(if (form.color == colour) 3.dp else 1.dp, if (form.color == colour) p.ink else p.line, Wobble.Small)
-                        .clickable { change(form.copy(color = colour)) }
-                        .testTag("habit-colour-$colour"),
-                )
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        FormRow("Kind") { KINDS.forEach { (id, label) -> PaperPill(label, form.kind == id, { change(form.copy(kind = id)) }, Modifier.testTag("habit-kind-$id")) } }
-        if (form.kind == HabitStats.KIND_COUNTED) {
-            FormRow("Goal a day") {
-                Field(target, "habit-target", 80.dp) { target = it; wrong = null }
-                Field(form.unitLabel, "habit-unit", 120.dp) { change(form.copy(unitLabel = it)) }
-                Text("each click adds", fontSize = 13.sp, color = p.ink)
-                Field(step, "habit-step", 80.dp) { step = it; wrong = null }
-            }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SCHEDULES.forEach { (id, label) ->
-                PaperPill(label, form.plan.interval == id, { change(form.copy(plan = form.plan.copy(interval = id))) }, Modifier.testTag("habit-schedule-$id"))
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        when (form.plan.interval) {
-            HabitPlan.WEEKDAYS -> FormRow("On") {
-                HabitEditor.DAY_NAMES.forEachIndexed { i, name ->
-                    val day = i + 1
-                    val on = day in form.plan.weekdays
-                    val days = if (on) form.plan.weekdays - day else (form.plan.weekdays + day).sorted()
-                    PaperPill(name, on, { change(form.copy(plan = form.plan.copy(weekdays = days))) }, Modifier.testTag("habit-weekday-$day"))
-                }
-            }
-            HabitPlan.WEEKLY, HabitPlan.MONTHLY -> FormRow("Days") { Field(times, "habit-times", 80.dp) { times = it; wrong = null } }
-            HabitPlan.EVERY_X_DAYS -> FormRow("Every") {
-                Field(every, "habit-every", 80.dp) { every = it; wrong = null }
-                listOf("days", "weeks", "months").forEachIndexed { unit, label ->
-                    PaperPill(label, form.plan.unit == unit, { change(form.copy(plan = form.plan.copy(unit = unit))) })
-                }
-            }
-        }
-        Spacer(Modifier.height(4.dp))
-        Text("Reminders", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = p.ink)
-        Spacer(Modifier.height(6.dp))
-        form.reminders.orEmpty().forEach { r ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val words = HabitReminders.describe(r) + if (r.message.isBlank()) "" else " · ${r.message}"
-                Text(words, fontSize = 13.sp, color = p.ink, modifier = Modifier.testTag("reminder-${HabitReminders.clock(r.startMinute)}"))
-                PaperButton(
-                    "Remove", { change(form.copy(reminders = form.reminders.orEmpty() - r)) },
-                    Modifier.testTag("reminder-remove-${HabitReminders.clock(r.startMinute)}"), style = PaperButtonStyle.Ghost, small = true,
-                )
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        FormRow("At") {
-            Field(reminder.at, "reminder-at", 90.dp) { reminder = reminder.copy(at = it); wrong = null }
-            HabitEditor.DAY_NAMES.forEachIndexed { i, name ->
-                val day = i + 1
-                val on = day in reminder.days
-                PaperPill(name, on, { reminder = reminder.copy(days = if (on) reminder.days - day else (reminder.days + day).sorted()) })
-            }
-        }
-        FormRow("Words") { Field(reminder.message, "reminder-message", 280.dp) { reminder = reminder.copy(message = it) } }
-        FormRow("Again every") {
-            Field(reminder.everyHours, "reminder-every", 60.dp) { reminder = reminder.copy(everyHours = it); wrong = null }
-            Text("hours, until", fontSize = 13.sp, color = p.ink)
-            Field(reminder.until, "reminder-until", 90.dp) { reminder = reminder.copy(until = it); wrong = null }
-            Text("(leave empty to ring once)", fontSize = 12.sp, color = p.ink2)
-        }
-        PaperButton("Add reminder", { addReminder() }, Modifier.testTag("reminder-add"), style = PaperButtonStyle.Ghost, small = true)
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            // A time typed but not yet added is added, not lost.
-            PaperButton(
-                "Save", { if (reminder.at.isBlank() || addReminder()) save(typed()) { wrong = it } },
-                Modifier.testTag("habit-save"), small = true,
-            )
-            PaperButton("Cancel", cancel, Modifier.testTag("habit-cancel"), style = PaperButtonStyle.Ghost, small = true)
-            editing.habit?.let { habit ->
-                PaperButton("Archive", { archive(habit) }, Modifier.testTag("habit-archive"), style = PaperButtonStyle.Ghost, small = true)
-                PaperButton("Delete", { delete(habit) }, Modifier.testTag("habit-delete"), style = PaperButtonStyle.Danger, small = true)
-            }
-        }
-        wrong?.let { Text(it, fontSize = 13.sp, color = p.bad, modifier = Modifier.testTag("habit-wrong")) }
-    }
-}
-
-/** A reminder as typed in the form. */
-internal data class ReminderDraft(
-    val at: String = "",
-    val days: List<Int> = HabitReminders.ALL_DAYS,
-    val message: String = "",
-    val everyHours: String = "",
-    val until: String = "",
-) {
-    /** The reminder, or what is wrong with what was typed. */
-    fun build(newId: () -> String = HabitEditor::newId): Pair<HabitReminders.Reminder?, String?> {
-        val start = ClockText.parse(at) ?: return null to "Write the reminder's time, such as 8:00 or 21:30."
-        val hours = if (everyHours.isBlank()) 0 else everyHours.trim().toIntOrNull()?.takeIf { it > 0 }
-            ?: return null to "Repeat every 1 to 23 hours, or leave it empty."
-        val last = if (until.isBlank()) null else ClockText.parse(until) ?: return null to "The last time is not a time."
-        val made = HabitReminders.Reminder(
-            id = newId(), hour = start / 60, minute = start % 60, days = days, message = message.trim(),
-            everyHours = hours, untilMinute = if (hours > 0) last else null,
-        )
-        val problem = HabitReminders.problem(made)
-        return if (problem == null) made to null else null to problem
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun FormRow(label: String, content: @Composable () -> Unit) {
-    val p = LocalPaper.current
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
-        Text(label, fontSize = 13.sp, color = p.ink, modifier = Modifier.width(90.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
-    }
-}
-
-@Composable
-private fun Field(value: String, tag: String, width: Dp, onChange: (String) -> Unit) {
-    val p = LocalPaper.current
-    Box(Modifier.width(width).background(p.bg, Wobble.Small).border(1.5.dp, p.pen, Wobble.Small).padding(horizontal = 10.dp, vertical = 8.dp)) {
-        BasicTextField(
-            value, onChange, singleLine = true, textStyle = TextStyle(color = p.ink, fontSize = 14.sp), cursorBrush = SolidColor(p.ink),
-            modifier = Modifier.fillMaxWidth().testTag(tag),
-        )
     }
 }

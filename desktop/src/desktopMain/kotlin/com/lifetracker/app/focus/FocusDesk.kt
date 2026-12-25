@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.StateFlow
 class FocusDesk(
     private val store: FocusStore,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** A session that has just been kept, for what it does to its habit. Must not block. */
+    private val onKept: (FocusSessionData) -> Unit = {},
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) {
     data class State(
@@ -29,10 +31,10 @@ class FocusDesk(
     val state: StateFlow<State> = _state
 
     @Synchronized
-    fun start(label: String, minutes: Int, breakMinutes: Int) {
+    fun start(label: String, minutes: Int, breakMinutes: Int, habitId: String = "") {
         if (_state.value.running != null) return
         val now = clock()
-        set(Running(FocusTimer.start("", label, minutes, breakMinutes, 0, false, now)), now)
+        set(Running(FocusTimer.start(habitId, label, minutes, breakMinutes, 0, false, now)), now)
     }
 
     @Synchronized
@@ -107,6 +109,7 @@ class FocusDesk(
         val kept = listOf(Kept(session, spans)) + _state.value.kept
         val ok = store.saveKept(kept)
         _state.value = _state.value.copy(kept = kept, saveFailed = !ok)
+        onKept(session)
     }
 
     private fun set(running: Running?, now: Long, message: String? = null) {

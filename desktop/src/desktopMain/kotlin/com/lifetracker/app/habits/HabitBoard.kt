@@ -1,5 +1,11 @@
 package com.lifetracker.app.habits
 
+import com.lifetracker.app.data.FocusSessionData
+import com.lifetracker.app.data.FocusTimer
+import com.lifetracker.app.data.HabitNotes
+import com.lifetracker.app.data.HabitPauses
+import com.lifetracker.app.data.NoteEntity
+import org.json.JSONObject
 import com.lifetracker.app.data.CategoryEntity
 import com.lifetracker.app.data.CompletionEntity
 import com.lifetracker.app.data.FocusCredit
@@ -118,7 +124,7 @@ class HabitBoard(
                 HabitTicks.add(existing, habit.id, key, stepOf(habit), minuteFor(date))
             existing != null -> null
             FocusCredit.needsFocusSession(habit) ->
-                return Tapped(refusal = "${habit.name} can only be completed with a focus session, which needs the phone for now.")
+                return Tapped(refusal = "${habit.name} can only be completed with a focus session, so press Focus under More on its card.")
             else -> {
                 val amount = if (habit.kind == HabitStats.KIND_RELAPSE) 1.0 else maxOf(1.0, habit.target)
                 HabitTicks.add(null, habit.id, key, amount, minuteFor(date))
@@ -141,6 +147,99 @@ class HabitBoard(
 
     private suspend fun write(habitId: String, date: String, day: CompletionEntity?) {
         if (day == null) dao.deleteCompletion(habitId, date) else dao.upsertCompletion(day)
+    }
+
+    /** Pauses from today with no end, or resumes. Returns the record as it was, for [undoRecord]. */
+    suspend fun setPaused(habit: HabitEntity, on: Boolean): String = changeRecord(habit) { HabitPauses.setPaused(it, on, today()) }
+
+    /** Pauses from today for [days] days. */
+    suspend fun pauseFor(habit: HabitEntity, days: Int): String = changeRecord(habit) { HabitPauses.pauseFor(it, days, today()) }
+
+    /** Pauses one day, or brings it back. */
+    suspend fun togglePauseDay(habit: HabitEntity, date: LocalDate): String = changeRecord(habit) { HabitPauses.toggleDay(it, date, today()) }
+
+    /** The weekdays (1 = Monday to 7 = Sunday) that never count. */
+    suspend fun setRestDays(habit: HabitEntity, days: Collection<Int>): String = changeRecord(habit) { HabitPauses.setRestDays(it, days) }
+
+    /** Why a day was missed. A blank reason removes it. */
+    suspend fun setMissReason(habit: HabitEntity, date: LocalDate, reason: String?) {
+        dao.upsertHabit(HabitEditor.withMissReason(dao.habit(habit.id) ?: habit, date, reason))
+    }
+
+    /** Puts one part of the record ([key]) back as it was in [before], leaving later changes to the rest alone. */
+    suspend fun undoRecord(habitId: String, key: String, before: String) {
+        val current = dao.habit(habitId) ?: return
+        val now = JSONObject(current.raw)
+        val was = JSONObject(before)
+        if (was.has(key)) now.put(key, was.get(key)) else now.remove(key)
+        dao.upsertHabit(current.copy(raw = now.toString()))
+    }
+
+    private suspend fun changeRecord(habit: HabitEntity, change: (String) -> String): String {
+        val current = dao.habit(habit.id) ?: habit
+        dao.upsertHabit(current.copy(raw = change(current.raw)))
+        return current.raw
+    }
+
+    /** Replaces a day's total (counted habits). Zero or less clears the day. */
+    suspend fun setAmount(habit: HabitEntity, date: LocalDate, amount: Double): Tapped {
+        if (date.isAfter(today())) return Tapped()
+        val key = date.toString()
+        val existing = dao.completion(habit.id, key)
+        write(habit.id, key, HabitTicks.withTotal(existing, habit.id, key, amount, minuteFor(date)))
+        return Tapped(change = DayChange(habit, date, existing))
+    }
+
+    /** Removes what a day records. Nothing to undo when it records nothing. */
+    suspend fun clearDay(habit: HabitEntity, date: LocalDate): Tapped {
+        val key = date.toString()
+        val existing = dao.completion(habit.id, key) ?: return Tapped()
+        dao.deleteCompletion(habit.id, key)
+        return Tapped(change = DayChange(habit, date, existing))
+    }
+
+    fun watchNotes(): Flow<List<NoteEntity>> = planDao.observeNotes()
+
+    /** False when there is nothing written. */
+    suspend fun addNote(habit: HabitEntity, date: LocalDate, text: String): Boolean {
+        val note = HabitNotes.create(newId(), habit.id, date, text, now()) ?: return false
+        planDao.upsertNote(note)
+        return true
+    }
+
+    /** New words for a note. An edit never leaves a note empty. */
+    suspend fun editNote(note: NoteEntity, text: String): Boolean {
+        val changed = HabitNotes.edited(planDao.note(note.id) ?: note, text) ?: return false
+        planDao.upsertNote(changed)
+        return true
+    }
+
+    /** Remembers the lengths last used to focus on this habit, as the phone does. */
+    suspend fun rememberFocus(habit: HabitEntity, minutes: Int, breakMinutes: Int) {
+        dao.upsertHabit(FocusCredit.withSetup(dao.habit(habit.id) ?: habit, minutes, breakMinutes))
+    }
+
+    /** What a kept focus session does for its habit: ticks it, or adds the minutes. The rule is the phone's. */
+    suspend fun credit(session: FocusSessionData) {
+        if (session.habitId.isBlank()) return
+        for (piece in FocusTimer.split(session)) {
+            val habit = dao.habit(piece.habitId) ?: return
+            val today = today()
+            val done = habit.kind == HabitStats.KIND_YES_NO && HabitRecord.of(habit, dao.completionsOf(habit.id), today).rules.let {
+                !it.tracking && (it.isCompleted(today) || it.isCovered(today))
+            }
+            when (val credit = FocusCredit.decide(habit, piece, alreadyCounted = false, doneToday = done)) {
+                is FocusCredit.Credit.Tick -> {
+                    val key = today.toString()
+                    dao.upsertCompletion(HabitTicks.add(dao.completion(habit.id, key), habit.id, key, credit.amount, minuteFor(today)))
+                }
+                is FocusCredit.Credit.Minutes -> {
+                    val key = FocusCredit.dayOf(piece).toString()
+                    dao.upsertCompletion(HabitTicks.add(dao.completion(habit.id, key), habit.id, key, credit.minutes, null))
+                }
+                FocusCredit.Credit.None -> Unit
+            }
+        }
     }
 
     /** Saves a new habit ([existing] null) or the changes to one. Returns what is wrong with the form, or null. */

@@ -9,6 +9,8 @@ on:
       - "extension/**"
       - ".github/workflows/desktop.yml"
       - "app/src/main/java/com/lifetracker/app/data/**"
+      - "app/src/main/java/com/lifetracker/app/ui/IconSets.kt"
+      - "app/src/main/res/raw/icon_paths.txt"
   workflow_dispatch:
 
 permissions:
