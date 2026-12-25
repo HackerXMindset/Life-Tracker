@@ -11,6 +11,7 @@ on:
       - "app/src/main/java/com/lifetracker/app/data/**"
       - "app/src/main/java/com/lifetracker/app/ui/IconSets.kt"
       - "app/src/main/res/raw/icon_paths.txt"
+      - "app/src/main/assets/food/**"
   workflow_dispatch:
 
 permissions:

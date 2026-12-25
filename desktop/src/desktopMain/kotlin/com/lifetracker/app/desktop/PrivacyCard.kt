@@ -147,7 +147,7 @@ private fun Field(value: String, tag: String, onChange: (String) -> Unit) {
 
 object PrivacyText {
     fun recorded(recordTitles: Boolean): List<String> = listOf(
-        "What you type into Your log, To-dos, Notes and Habits. Delete records leaves these; delete them one by one.",
+        "What you type into Your log, To-dos, Notes, Habits and Food. Delete records leaves these; delete them one by one.",
         if (recordTitles) "The program in front, its window title, and from when to when." else "The program in front, and from when to when. Window titles are switched off.",
         if (recordTitles) "With the Brave extension: the website, and the page and title if the extension is set to send them." else "With the Brave extension: the website only.",
         "Changes you make on Timeline, your category choices and these settings.",

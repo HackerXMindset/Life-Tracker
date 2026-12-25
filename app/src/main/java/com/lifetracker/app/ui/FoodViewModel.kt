@@ -26,6 +26,7 @@ import com.lifetracker.app.data.SavedMealEntity
 import com.lifetracker.app.data.SavedMealItem
 import com.lifetracker.app.data.SavedMealItems
 import com.lifetracker.app.data.WaterEntity
+import com.lifetracker.app.data.get
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

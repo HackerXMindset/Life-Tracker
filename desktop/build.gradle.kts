@@ -20,6 +20,12 @@ val extensionZip = tasks.register<Zip>("extensionZip") {
     destinationDirectory.set(layout.buildDirectory.dir("generated/extension"))
 }
 
+// The phone's food list and its photos, straight from the Android app's assets, so there is one copy of them.
+val foodFiles = tasks.register<Sync>("foodFiles") {
+    from("../app/src/main/assets/food")
+    into(layout.buildDirectory.dir("generated/food/food"))
+}
+
 kotlin {
     jvmToolchain(17)
     jvm("desktop")
@@ -33,6 +39,7 @@ kotlin {
         }
         val desktopMain by getting {
             resources.srcDir(extensionZip.map { it.destinationDirectory })
+            resources.srcDir(foodFiles.map { layout.buildDirectory.dir("generated/food").get() })
             dependencies {
                 implementation(compose.desktop.currentOs)
                 implementation(compose.material3)

@@ -19,8 +19,16 @@ import androidx.room.RoomDatabaseConstructor
         TodoEntity::class,
         NoteEntity::class,
         ImportedItemEntity::class,
+        MealEntity::class,
+        FoodEntity::class,
+        FoodFavouriteEntity::class,
+        SavedMealEntity::class,
+        FoodGoalEntity::class,
+        WaterEntity::class,
+        NutrientEntity::class,
+        FoodNutrientEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 @ConstructedBy(KairosDatabaseConstructor::class)
@@ -29,6 +37,7 @@ abstract class KairosDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
     abstract fun planDao(): PlanDao
     abstract fun importDao(): ImportDao
+    abstract fun foodDao(): FoodDao
 }
 
 // Room writes the real version of this for each target.

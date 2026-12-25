@@ -39,6 +39,9 @@ data class DesktopPrefs(
     val habitView: String = "Month",
     /** Weigh today's bar by each habit's difficulty, as the phone's switch does. */
     val weighByDifficulty: Boolean = false,
+    /** The day's water goal and the size of one glass, in ml (the phone's own starting values). */
+    val waterGoalMl: Int = 3000,
+    val glassMl: Int = 250,
 ) {
     fun toJson(): String = JSONObject().apply {
         x?.let { put("x", it) }
@@ -57,6 +60,8 @@ data class DesktopPrefs(
         put("habitReminders", habitReminders)
         put("habitView", habitView)
         put("weighByDifficulty", weighByDifficulty)
+        put("waterGoalMl", waterGoalMl)
+        put("glassMl", glassMl)
     }.toString(2)
 
     /** The same prefs with the window's place updated. A maximized window keeps the size it had before it was maximized. */
@@ -92,6 +97,8 @@ data class DesktopPrefs(
                 habitReminders = json.optBoolean("habitReminders", true),
                 habitView = json.optString("habitView", "Month"),
                 weighByDifficulty = json.optBoolean("weighByDifficulty", false),
+                waterGoalMl = json.optInt("waterGoalMl", 3000).coerceIn(500, 10_000),
+                glassMl = json.optInt("glassMl", 250).coerceIn(50, 2_000),
             )
         }
     }

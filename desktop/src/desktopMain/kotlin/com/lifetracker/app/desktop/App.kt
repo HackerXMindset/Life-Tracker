@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.lifetracker.app.data.HabitMode
 import com.lifetracker.app.browser.BrowserLink
 import com.lifetracker.app.habits.HabitBoard
+import com.lifetracker.app.food.FoodBoard
 import com.lifetracker.app.timeline.CategoryRules
 import com.lifetracker.app.timeline.DayEdit
 import com.lifetracker.app.timeline.Segment
@@ -72,6 +73,7 @@ fun App(
     loadDay: suspend (LocalDate, Block?) -> List<Segment> = { _, _ -> emptyList() },
     plan: DayPlan? = null,
     habits: HabitBoard? = null,
+    food: FoodBoard? = null,
     today: () -> LocalDate = LocalDate::now,
     rules: CategoryRules = CategoryRules(),
     onCategory: (String, String) -> Unit = { _, _ -> },
@@ -89,7 +91,7 @@ fun App(
         Row(Modifier.fillMaxSize().background(p.bg)) {
             Sidebar(tab, onPick = { tab = it })
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase, focus, focusActions, habits)
+                Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase, focus, focusActions, habits, food)
             }
         }
     } }
@@ -153,6 +155,7 @@ private fun Page(
     focus: FocusDesk.State,
     focusActions: FocusActions,
     habits: HabitBoard?,
+    food: FoodBoard?,
 ) {
     val p = LocalPaper.current
     Column(
@@ -221,7 +224,13 @@ private fun Page(
                 },
             )
         }
-        if (tab != Tab.Timeline && tab != Tab.Stats && tab != Tab.Focus && !(tab == Tab.Habits && habits != null)) {
+        if (tab == Tab.Food && food != null) {
+            FoodScreen(
+                food, Modifier.widthIn(max = 760.dp).fillMaxWidth(), waterGoalMl = prefs.waterGoalMl, glassMl = prefs.glassMl,
+                onWater = { goal, glass -> onPrefs(prefs.copy(waterGoalMl = goal, glassMl = glass)) },
+            )
+        }
+        if (tab != Tab.Timeline && tab != Tab.Stats && tab != Tab.Focus && !(tab == Tab.Habits && habits != null) && !(tab == Tab.Food && food != null)) {
             PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
                 PaperChip("Not built yet")
                 Spacer(Modifier.height(10.dp))
