@@ -27,6 +27,7 @@ import com.lifetracker.app.update.Updater
 import com.lifetracker.app.data.ActivityDb
 import com.lifetracker.app.data.KairosDb
 import com.lifetracker.app.focus.FocusDesk
+import com.lifetracker.app.food.FoodBoard
 import com.lifetracker.app.focus.FocusStore
 import com.lifetracker.app.timeline.CategoryStore
 import com.lifetracker.app.timeline.DayEdits
@@ -82,6 +83,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     val dayPlan = remember { DayPlan(kairosDb.entryDao(), kairosDb.planDao()) }
     val habitBoard = remember { HabitBoard(kairosDb.habitDao(), kairosDb.planDao()) }
     val reminderClock = remember { ReminderClock(kairosDb.habitDao()) }
+    val foodBoard = remember { FoodBoard(kairosDb.foodDao()) }
     val tracker = remember { TrackerService(
             WindowsReader(), activityDb.activityDao(),
             initial = TrackerService.Settings(prefs.trackingPaused, prefs.ignoredPrograms, prefs.recordTitles, prefs.countVideos),
@@ -223,7 +225,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
         App(prefs = prefs, onPrefs = { prefs = it }, trayAvailable = trayOk, tracker = trackerState,
             loadDay = days::load,
             plan = dayPlan,
-            habits = habitBoard,
+            habits = habitBoard, food = foodBoard,
             rules = rules,
             onCategory = { key, id -> rules = rules.with(key, id).also { categoryStore.save(it) } },
             edits = edits,

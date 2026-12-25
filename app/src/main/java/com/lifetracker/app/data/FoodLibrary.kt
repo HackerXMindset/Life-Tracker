@@ -1,7 +1,5 @@
 package com.lifetracker.app.data
 
-import android.content.Context
-
 /*
  * The food list that comes with the app: 561 common foods and 27 ready dishes, each with a photo, taken from GymMane
  * (https://github.com/InlitX/GymMane, GPL-3.0). Based on GymMane by InlitX.
@@ -116,7 +114,7 @@ object FoodRef {
     fun isMine(ref: String) = ref.startsWith(MINE)
 }
 
-/** The whole built-in list, with search. Build it with [FoodLibrary.parse] (tests) or [FoodLibrary.get] (the app). */
+/** The whole built-in list, with search. Build it with [FoodLibrary.parse] (tests) or [FoodLibrary.load] (the app). */
 class FoodLibraryData(
     val foods: List<LibraryFood>,
     val dishes: List<ReadyDish>,
@@ -185,25 +183,19 @@ object FoodLibrary {
     private val EXTRA_FILES = listOf("food/foods-india.tsv", "food/foods-ifct.tsv", "food/foods-indb.tsv", "food/foods-usda.tsv", "food/foods-pk.tsv")
     private val EXTRA_MICRO_FILES = listOf("food/micro-indb.tsv", "food/micro-usda.tsv", "food/micro-pk.tsv")
 
-    @Volatile
-    private var cached: FoodLibraryData? = null
-
-    /** The built-in list, read from the app's assets the first time. */
-    fun get(context: Context): FoodLibraryData = cached ?: synchronized(this) {
-        cached ?: run {
-            val assets = context.applicationContext.assets
-            val foods = join(
-                assets.open(FOODS_FILE).bufferedReader().use { it.readText() },
-                *EXTRA_FILES.map { f -> runCatching { assets.open(f).bufferedReader().use { it.readText() } }.getOrDefault("") }.toTypedArray(),
-            )
-            val dishes = assets.open(DISHES_FILE).bufferedReader().use { it.readText() }
-            val micro = join(
-                runCatching { assets.open(MICRO_FILE).bufferedReader().use { it.readText() } }.getOrDefault(""),
-                *EXTRA_MICRO_FILES.map { f -> runCatching { assets.open(f).bufferedReader().use { it.readText() } }.getOrDefault("") }.toTypedArray(),
-            )
-            val aliases = runCatching { assets.open(ALIASES_FILE).bufferedReader().use { it.readText() } }.getOrDefault("")
-            parse(foods, dishes, micro, aliases).also { cached = it }
-        }
+    /**
+     * The built-in list. [read] gives the text of one of its files ("food/foods.tsv"), or null when it is not there. The main list
+     * and the dishes must be there; the rest only add to them.
+     */
+    fun load(read: (String) -> String?): FoodLibraryData {
+        fun need(name: String) = requireNotNull(read(name)) { "$name is missing from the app" }
+        fun more(names: List<String>) = names.map { read(it).orEmpty() }.toTypedArray()
+        return parse(
+            join(need(FOODS_FILE), *more(EXTRA_FILES)),
+            need(DISHES_FILE),
+            join(read(MICRO_FILE).orEmpty(), *more(EXTRA_MICRO_FILES)),
+            read(ALIASES_FILE).orEmpty(),
+        )
     }
 
     /** The main list with the rows of another list (same columns, its own header line) added below it. */
