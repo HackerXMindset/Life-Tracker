@@ -5,6 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.unit.DpSize
@@ -43,6 +44,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.debounce
@@ -96,7 +98,11 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     }
     val browserState by browserLink.state.collectAsState()
     val extension = remember { ExtensionFolder(File(AppDirs.base(), "extension"), AppInfo.VERSION) }
-    val focusDesk = remember { FocusDesk(FocusStore(AppDirs.base())) }
+    // A session kept for a habit ticks it or adds its minutes.
+    val creditScope = rememberCoroutineScope()
+    val focusDesk = remember {
+        FocusDesk(FocusStore(AppDirs.base()), onKept = { session -> creditScope.launch(Dispatchers.IO) { runCatching { habitBoard.credit(session) } } })
+    }
     val focusState by focusDesk.state.collectAsState()
     val trayState = rememberTrayState()
     var autostartState by remember { mutableStateOf(AutostartState(on = autostart.isOn())) }
@@ -239,8 +245,9 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
             onOpenExtensionFolder = { runCatching { extension.dir.mkdirs(); java.awt.Desktop.getDesktop().open(extension.dir) } },
             focus = focusState,
             focusActions = FocusActions(
-                start = focusDesk::start, pause = { focusDesk.pause() }, resume = { focusDesk.resume() },
+                start = { label, minutes, rest -> focusDesk.start(label, minutes, rest) }, pause = { focusDesk.pause() }, resume = { focusDesk.resume() },
                 addMinute = { focusDesk.addMinute() }, advance = focusDesk::advance, end = focusDesk::end,
+                startFor = { habitId, label, minutes, rest -> focusDesk.start(label, minutes, rest, habitId) },
             ),
             autostart = autostartState,
             onAutostart = { want ->

@@ -1,5 +1,10 @@
 package com.lifetracker.app.habits
 
+import com.lifetracker.app.data.FocusSessionData
+import com.lifetracker.app.data.HabitEditor
+import com.lifetracker.app.desktop.HabitIcons
+import com.lifetracker.app.ui.IconSets
+import java.time.ZoneId
 import com.lifetracker.app.data.HabitForm
 import com.lifetracker.app.data.HabitPlan
 import com.lifetracker.app.data.HabitStats
@@ -106,5 +111,71 @@ class HabitBoardTest {
         assertTrue(board.cards().isEmpty())
         board.restore(habit, at)
         assertEquals(listOf("Read"), board.cards().map { it.habit.name })
+    }
+
+    private suspend fun KairosDatabase.one() = habitDao().allHabits().single()
+
+    @Test
+    fun aHabitIsPausedResumedAndGivenRestDays() = withBoard { board, db ->
+        board.save(HabitForm(name = "Run"), null)
+        val before = board.setPaused(db.one(), true)
+        assertTrue(board.cards().single().paused)
+        board.undoRecord("h1", "vacations", before)
+        assertTrue(!board.cards().single().paused)
+
+        board.pauseFor(db.one(), 3)
+        assertTrue(board.cards().single().rules.isPaused(today.plusDays(2)))
+        assertTrue(!board.cards().single().rules.isPaused(today.plusDays(3)))
+        board.togglePauseDay(db.one(), today)
+        assertTrue(!board.cards().single().paused)
+
+        // Wednesday is a rest day, and saving the form does not lose it.
+        board.setRestDays(db.one(), listOf(3))
+        assertNull(board.save(HabitForm(name = "Run far"), db.one()))
+        assertTrue(board.cards().single().paused)
+    }
+
+    @Test
+    fun aDayIsSetClearedAndExplained() = withBoard { board, db ->
+        board.save(HabitForm(name = "Water", kind = HabitStats.KIND_COUNTED, target = 8.0, step = 1.0), null)
+        board.setAmount(db.one(), today, 5.0)
+        assertEquals(5.0, board.cards().single().todayCount)
+        val cleared = assertNotNull(board.clearDay(db.one(), today).change)
+        assertEquals(0.0, board.cards().single().todayCount)
+        board.putBack(cleared)
+        assertEquals(5.0, board.cards().single().todayCount)
+
+        val yesterday = today.minusDays(1)
+        board.setMissReason(db.one(), yesterday, "Sick")
+        assertEquals("Sick", HabitEditor.missReasons(db.one().raw)[yesterday])
+    }
+
+    @Test
+    fun notesAreAddedAndChangedButNeverEmptied() = withBoard { board, db ->
+        board.save(HabitForm(name = "Read"), null)
+        assertTrue(!board.addNote(db.one(), today, "  "))
+        assertTrue(board.addNote(db.one(), today, "Good chapter"))
+        val note = board.watchNotes().first().single()
+        assertTrue(!board.editNote(note, ""))
+        assertTrue(board.editNote(note, "Great chapter"))
+        assertEquals("Great chapter", board.watchNotes().first().single().text)
+    }
+
+    @Test
+    fun aFocusSessionTicksItsHabitOnce() = withBoard { board, db ->
+        board.save(HabitForm(name = "Study", focusOnly = true), null)
+        assertNotNull(board.tap(db.one(), today).refusal)
+        val started = today.atTime(9, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        board.credit(FocusSessionData("s1", "h1", 25, 25 * 60, true, started, "Study"))
+        board.credit(FocusSessionData("s2", "h1", 25, 25 * 60, true, started + 3_600_000, "Study"))
+        assertTrue(board.cards().single().doneToday)
+        assertEquals(1.0, db.habitDao().completion("h1", "2026-12-23")?.count)
+    }
+
+    @Test
+    fun everyPictureInThePickerHasADrawing() {
+        val names = IconSets.icons.flatMap { it.second }
+        assertTrue(names.size > 100)
+        assertEquals(emptyList(), names.filter { HabitIcons.shape(it) == null })
     }
 }
