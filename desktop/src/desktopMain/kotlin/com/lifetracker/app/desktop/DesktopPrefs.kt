@@ -33,6 +33,8 @@ data class DesktopPrefs(
     val recordTitles: Boolean = true,
     /** Keep counting while a video plays in the browser, even with no key or mouse for a while. */
     val countVideos: Boolean = true,
+    /** Habit reminders as Windows notifications, for every habit at once. */
+    val habitReminders: Boolean = true,
 ) {
     fun toJson(): String = JSONObject().apply {
         x?.let { put("x", it) }
@@ -48,6 +50,7 @@ data class DesktopPrefs(
         put("ignoredPrograms", org.json.JSONArray(ignoredPrograms))
         put("recordTitles", recordTitles)
         put("countVideos", countVideos)
+        put("habitReminders", habitReminders)
     }.toString(2)
 
     /** The same prefs with the window's place updated. A maximized window keeps the size it had before it was maximized. */
@@ -80,6 +83,7 @@ data class DesktopPrefs(
                 } ?: emptyList(),
                 recordTitles = json.optBoolean("recordTitles", true),
                 countVideos = json.optBoolean("countVideos", true),
+                habitReminders = json.optBoolean("habitReminders", true),
             )
         }
     }
