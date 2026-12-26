@@ -228,6 +228,8 @@ private fun Page(
             FoodScreen(
                 food, Modifier.widthIn(max = 760.dp).fillMaxWidth(), waterGoalMl = prefs.waterGoalMl, glassMl = prefs.glassMl,
                 onWater = { goal, glass -> onPrefs(prefs.copy(waterGoalMl = goal, glassMl = glass)) },
+                body = FoodBody(prefs.weightGoalKg, prefs.fastStartMs, prefs.fastGoalHours),
+                onBody = { onPrefs(prefs.copy(weightGoalKg = it.weightGoalKg, fastStartMs = it.fastStartMs, fastGoalHours = it.fastGoalHours)) },
             )
         }
         if (tab != Tab.Timeline && tab != Tab.Stats && tab != Tab.Focus && !(tab == Tab.Habits && habits != null) && !(tab == Tab.Food && food != null)) {

@@ -81,6 +81,8 @@ fun FoodScreen(
     waterGoalMl: Int = 3000,
     glassMl: Int = 250,
     onWater: (Int, Int) -> Unit = { _, _ -> },
+    body: FoodBody = FoodBody(),
+    onBody: (FoodBody) -> Unit = {},
 ) {
     val p = LocalPaper.current
     val scope = rememberCoroutineScope()
@@ -103,6 +105,8 @@ fun FoodScreen(
             }
         }
     }
+
+    LaunchedEffect(board) { act { board.seedNutrients() } }
 
     fun added(meals: List<MealEntity>) {
         said = null
@@ -130,6 +134,10 @@ fun FoodScreen(
                 undo = FoodUndo("Deleted ${meal.name}.") { board.restore(meal) }
             }
         }
+        VitaminsCard(board, shown.meals, ::act)
+        SupplementsCard(board, date, ::act)
+        WeightCard(board, date, body, onBody, ::act)
+        FastingCard(board, body, onBody, ::act)
     }
 }
 
@@ -235,6 +243,7 @@ private fun AddFood(
     var quick by remember { mutableStateOf(false) }
     var mealType by remember { mutableStateOf(board.mealTypeNow()) }
     var found by remember { mutableStateOf<List<Loggable>>(emptyList()) }
+    val saved by remember(board) { board.watchSaved() }.collectAsState(emptyList())
     LaunchedEffect(query, library, shelf) {
         delay(120) // Let typing settle: the list is long.
         found = if (library == null) emptyList() else withContext(Dispatchers.Default) { board.search(library, shelf, query) }
@@ -292,6 +301,7 @@ private fun AddFood(
         } else {
             Field(query, "food-search", 360.dp) { query = it; picked = null }
             Spacer(Modifier.height(8.dp))
+            if (picked == null && query.isBlank()) SavedMeals(board, saved, mealType, date, act, added)
             val chosen = picked
             if (chosen != null) {
                 Amount(chosen.first, chosen.second, shelf, { ref, on -> act { board.star(ref, on) } }, { picked = null }, { id -> picked = null; act { board.forget(id) } }) { food, grams ->
@@ -316,7 +326,7 @@ private fun AddFood(
                         Text("Eaten lately", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p.ink2)
                         recent.forEach { meal -> FoodLine(FoodLogic.ofMeal(meal, library)) { picked = FoodLogic.ofMeal(meal, library) to meal.grams } }
                     }
-                    if (starred.isEmpty() && recent.isEmpty()) Text("Type a food, such as roti, dal or banana.", fontSize = 12.sp, color = p.ink2)
+                    if (starred.isEmpty() && recent.isEmpty() && saved.isEmpty()) Text("Type a food, such as roti, dal or banana.", fontSize = 12.sp, color = p.ink2)
                 }
             } else {
                 library?.let { lib -> lib.searchDishes(query).take(4).forEach { dish ->
@@ -412,6 +422,7 @@ private fun FoodLine(food: Loggable, onClick: () -> Unit) {
 private fun Meals(meals: List<MealEntity>, board: FoodBoard, act: (suspend () -> Unit) -> Unit, delete: (MealEntity) -> Unit) {
     val p = LocalPaper.current
     var changing by remember { mutableStateOf<String?>(null) }
+    var keeping by remember { mutableStateOf<String?>(null) }
     if (meals.isEmpty()) {
         PaperCard(Modifier.fillMaxWidth(), shadow = false) {
             Text("Nothing logged on this day.", fontSize = 13.sp, color = p.ink2, modifier = Modifier.testTag("food-empty"))
@@ -425,6 +436,24 @@ private fun Meals(meals: List<MealEntity>, board: FoodBoard, act: (suspend () ->
             Row {
                 Text(mealName(type), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink, modifier = Modifier.weight(1f))
                 Text("${whole(these.sumOf { it.kcal })} kcal", fontSize = 13.sp, color = p.ink2, modifier = Modifier.testTag("food-total-$type"))
+                Spacer(Modifier.width(8.dp))
+                PaperButton("Save meal", { keeping = if (keeping == type) null else type }, Modifier.testTag("meal-keep-$type"), style = PaperButtonStyle.Ghost, small = true)
+            }
+            if (keeping == type) {
+                var name by remember(type) { mutableStateOf("") }
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Field(name, "keep-name", 220.dp) { name = it }
+                    PaperButton(
+                        "Save",
+                        {
+                            val chosen = name
+                            keeping = null
+                            act { board.saveAs(chosen, these) }
+                        },
+                        Modifier.testTag("keep-save"), small = true, enabled = name.isNotBlank(),
+                    )
+                }
             }
             these.forEach { meal ->
                 Spacer(Modifier.height(8.dp))
@@ -466,7 +495,7 @@ private fun Meals(meals: List<MealEntity>, board: FoodBoard, act: (suspend () ->
 }
 
 @Composable
-private fun Meter(ratio: Float, color: Color) {
+internal fun Meter(ratio: Float, color: Color) {
     val p = LocalPaper.current
     Box(Modifier.fillMaxWidth().height(10.dp).clip(Wobble.Small).background(p.surface2)) {
         val filled = ratio.coerceIn(0f, 1f)

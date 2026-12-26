@@ -1,7 +1,10 @@
 package com.lifetracker.app.food
 
+import com.lifetracker.app.data.DefaultNutrients
+import com.lifetracker.app.data.FastEntity
 import com.lifetracker.app.data.FoodDao
 import com.lifetracker.app.data.FoodEntity
+import com.lifetracker.app.data.FoodExtrasDao
 import com.lifetracker.app.data.FoodFavouriteEntity
 import com.lifetracker.app.data.FoodGoalEntity
 import com.lifetracker.app.data.FoodLibraryData
@@ -10,10 +13,19 @@ import com.lifetracker.app.data.FoodStats
 import com.lifetracker.app.data.Loggable
 import com.lifetracker.app.data.Macros
 import com.lifetracker.app.data.MealEntity
+import com.lifetracker.app.data.NutrientEntity
 import com.lifetracker.app.data.ReadyDish
+import com.lifetracker.app.data.SavedMealEntity
+import com.lifetracker.app.data.SavedMealItem
+import com.lifetracker.app.data.SavedMealItems
+import com.lifetracker.app.data.SupplementEntity
+import com.lifetracker.app.data.SupplementTakenEntity
 import com.lifetracker.app.data.WaterEntity
+import com.lifetracker.app.data.WeightEntity
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
+import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
@@ -24,8 +36,14 @@ data class FoodDay(val date: LocalDate, val meals: List<MealEntity>, val eaten: 
 data class FoodShelf(val own: List<FoodEntity>, val recent: List<MealEntity>, val starred: Set<String>)
 
 /** The food log of the PC: the phone's tables and the phone's own rules (the mirrored `Food*.kt` files). */
-class FoodBoard(private val dao: FoodDao, private val now: () -> LocalDateTime = LocalDateTime::now) {
+class FoodBoard(
+    private val dao: FoodDao,
+    private val extras: FoodExtrasDao,
+    private val now: () -> LocalDateTime = LocalDateTime::now,
+) {
     fun today(): LocalDate = now().toLocalDate()
+
+    fun nowMs(): Long = now().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     /** The meal that fits the time now. */
     fun mealTypeNow(): String = FoodLogic.mealTypeFor(minute())
@@ -103,4 +121,85 @@ class FoodBoard(private val dao: FoodDao, private val now: () -> LocalDateTime =
         dao.deleteFood(foodId, System.currentTimeMillis())
         dao.removeFavourite(foodId)
     }
+
+    // ---- saved meals ----
+
+    fun watchSaved(): Flow<List<SavedMealEntity>> = dao.observeSavedMeals()
+
+    /** Keeps [meals] as a saved meal you can add again. Null when there is no name or nothing to keep. */
+    suspend fun saveAs(name: String, meals: List<MealEntity>): SavedMealEntity? {
+        if (name.isBlank() || meals.isEmpty()) return null
+        val saved = SavedMealEntity(
+            id = FoodLogic.newSavedMealId(), name = name.trim(),
+            items = SavedMealItems.encode(meals.map { SavedMealItem.of(it) }), createdMs = System.currentTimeMillis(),
+        )
+        dao.upsertSavedMeal(saved)
+        return saved
+    }
+
+    /** Adds every food of a saved meal to the day. */
+    suspend fun logSaved(saved: SavedMealEntity, mealType: String, date: LocalDate): List<MealEntity> {
+        val minute = FoodLogic.minuteFor(mealType, date == today(), minute())
+        val meals = SavedMealItems.decode(saved.items).map { it.asMeal(FoodLogic.newMealId(), date.toString(), minute, mealType) }
+        dao.upsertMeals(meals)
+        return meals
+    }
+
+    suspend fun forgetSaved(id: String) = dao.deleteSavedMeal(id, System.currentTimeMillis())
+
+    // ---- vitamins and minerals ----
+
+    /** Puts in the phone's starting list of nutrients. One you have changed is left alone. */
+    suspend fun seedNutrients() {
+        val have = dao.allNutrients().map { it.id }.toSet()
+        val missing = DefaultNutrients.list.filter { it.id !in have }
+        if (missing.isNotEmpty()) dao.upsertNutrients(missing)
+    }
+
+    fun watchNutrients(): Flow<List<NutrientEntity>> = dao.observeNutrients()
+
+    suspend fun changeNutrient(nutrient: NutrientEntity, hidden: Boolean = nutrient.hidden, target: Double = nutrient.target) =
+        dao.upsertNutrient(nutrient.copy(hidden = hidden, target = target))
+
+    // ---- body weight ----
+
+    fun watchWeights(): Flow<List<WeightEntity>> = extras.observeWeights()
+
+    suspend fun weigh(date: LocalDate, kg: Double) = extras.setWeight(WeightEntity(date.toString(), kg))
+
+    suspend fun unweigh(date: String) = extras.deleteWeight(date)
+
+    // ---- supplements ----
+
+    fun watchSupplements(): Flow<List<SupplementEntity>> = extras.observeSupplements()
+
+    fun watchTaken(date: LocalDate): Flow<List<SupplementTakenEntity>> = extras.observeTakenOn(date.toString())
+
+    /** [weekdays] as in [SupplementRules]; 0 means every day. */
+    suspend fun addSupplement(name: String, dose: String, weekdays: Int) {
+        if (name.isBlank()) return
+        val order = extras.allSupplements().maxOfOrNull { it.sortOrder }?.plus(1) ?: 0
+        extras.upsertSupplement(SupplementEntity("s:" + UUID.randomUUID().toString().take(12), name.trim(), dose.trim(), weekdays = weekdays, sortOrder = order))
+    }
+
+    suspend fun take(supplement: SupplementEntity, date: LocalDate, on: Boolean) {
+        if (on) extras.setTaken(SupplementTakenEntity(supplement.id, date.toString(), minute())) else extras.clearTaken(supplement.id, date.toString())
+    }
+
+    suspend fun removeSupplement(supplement: SupplementEntity) {
+        extras.deleteTakenOf(supplement.id)
+        extras.deleteSupplement(supplement.id)
+    }
+
+    // ---- fasting ----
+
+    fun watchFasts(): Flow<List<FastEntity>> = extras.observeFasts()
+
+    /** Keeps a fast that started at [startMs] and ends now. */
+    suspend fun endFast(startMs: Long, goalHours: Int) {
+        val end = nowMs()
+        if (startMs in 1 until end) extras.upsertFast(FastEntity("f:" + UUID.randomUUID().toString().take(12), startMs, end, goalHours))
+    }
+
+    suspend fun removeFast(id: String) = extras.deleteFast(id)
 }

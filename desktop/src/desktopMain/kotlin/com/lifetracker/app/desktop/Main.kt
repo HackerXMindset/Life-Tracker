@@ -83,7 +83,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     val dayPlan = remember { DayPlan(kairosDb.entryDao(), kairosDb.planDao()) }
     val habitBoard = remember { HabitBoard(kairosDb.habitDao(), kairosDb.planDao()) }
     val reminderClock = remember { ReminderClock(kairosDb.habitDao()) }
-    val foodBoard = remember { FoodBoard(kairosDb.foodDao()) }
+    val foodBoard = remember { FoodBoard(kairosDb.foodDao(), kairosDb.foodExtrasDao()) }
     val tracker = remember { TrackerService(
             WindowsReader(), activityDb.activityDao(),
             initial = TrackerService.Settings(prefs.trackingPaused, prefs.ignoredPrograms, prefs.recordTitles, prefs.countVideos),
