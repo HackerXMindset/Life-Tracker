@@ -32,6 +32,7 @@ MIRRORED = [(f"{KOTLIN}/data/{n}", f"{s}/{PKG}/data/{n}") for n, s in {
     "FoodLogic.kt": "desktopMain",
     "FoodSource.kt": "desktopMain",
     "FoodStats.kt": "desktopMain",
+    "OpenFoodFactsRead.kt": "desktopMain",
     "FocusCredit.kt": "desktopMain",
     "HabitCalendar.kt": "desktopMain",
     "HabitRules.kt": "desktopMain",

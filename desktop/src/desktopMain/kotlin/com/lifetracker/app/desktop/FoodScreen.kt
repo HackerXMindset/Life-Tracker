@@ -46,6 +46,7 @@ import com.lifetracker.app.food.FoodAssets
 import com.lifetracker.app.food.FoodBoard
 import com.lifetracker.app.food.FoodDay
 import com.lifetracker.app.food.FoodShelf
+import com.lifetracker.app.food.OnlineFood
 import com.lifetracker.app.ui.theme.LocalPaper
 import com.lifetracker.app.ui.theme.PaperButton
 import com.lifetracker.app.ui.theme.PaperButtonStyle
@@ -83,6 +84,7 @@ fun FoodScreen(
     onWater: (Int, Int) -> Unit = { _, _ -> },
     body: FoodBody = FoodBody(),
     onBody: (FoodBody) -> Unit = {},
+    online: OnlineFood = remember { OnlineFood() },
 ) {
     val p = LocalPaper.current
     val scope = rememberCoroutineScope()
@@ -127,13 +129,18 @@ fun FoodScreen(
                 PaperButton("Undo", { undo = null; act(u.run) }, Modifier.testTag("food-undo"), style = PaperButtonStyle.Ghost, small = true)
             }
         }
-        AddFood(board, library, shelf, date, ::act, ::added)
+        AddFood(board, online, library, shelf, date, ::act, ::added)
         Meals(shown.meals, board, ::act) { meal ->
             act {
                 board.delete(meal)
                 undo = FoodUndo("Deleted ${meal.name}.") { board.restore(meal) }
             }
         }
+        PrepCard(board, date, { query -> library?.let { board.search(it, shelf, query, 8) }.orEmpty() }, ::act) { words, takeBack ->
+            said = null
+            undo = FoodUndo(words, takeBack)
+        }
+        PlansCard(board, date, shown.meals, ::act, ::added)
         VitaminsCard(board, shown.meals, ::act)
         SupplementsCard(board, date, ::act)
         WeightCard(board, date, body, onBody, ::act)
@@ -231,6 +238,7 @@ private fun Totals(
 @Composable
 private fun AddFood(
     board: FoodBoard,
+    online: OnlineFood,
     library: FoodLibraryData?,
     shelf: FoodShelf,
     date: LocalDate,
@@ -241,6 +249,7 @@ private fun AddFood(
     var query by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf<Pair<Loggable, Double>?>(null) }
     var quick by remember { mutableStateOf(false) }
+    var packaged by remember { mutableStateOf(false) }
     var mealType by remember { mutableStateOf(board.mealTypeNow()) }
     var found by remember { mutableStateOf<List<Loggable>>(emptyList()) }
     val saved by remember(board) { board.watchSaved() }.collectAsState(emptyList())
@@ -253,14 +262,21 @@ private fun AddFood(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Add food", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
             Spacer(Modifier.weight(1f))
-            PaperPill("Quick add", quick, { quick = !quick; picked = null }, Modifier.testTag("food-quick"))
+            PaperPill("Packaged food", packaged, { packaged = !packaged; quick = false; picked = null }, Modifier.testTag("food-packaged"))
+            PaperPill("Quick add", quick, { quick = !quick; packaged = false; picked = null }, Modifier.testTag("food-quick"))
         }
         Spacer(Modifier.height(8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FoodLogic.MEAL_TYPES.forEach { type -> PaperPill(mealName(type), type == mealType, { mealType = type }, Modifier.testTag("food-type-$type")) }
         }
         Spacer(Modifier.height(10.dp))
-        if (quick) {
+        if (packaged) {
+            PackagedFoodForm(board, online) { food, grams, keep ->
+                val type = mealType
+                packaged = false
+                act { added(listOf(board.logPackaged(food, grams, type, date, keep))) }
+            }
+        } else if (quick) {
             var name by remember { mutableStateOf("") }
             var grams by remember { mutableStateOf("") }
             var kcal by remember { mutableStateOf("") }
@@ -348,7 +364,7 @@ private fun AddFood(
 /** How much of the picked food, then Add. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Amount(
+internal fun Amount(
     food: Loggable,
     start: Double,
     shelf: FoodShelf,

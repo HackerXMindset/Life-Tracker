@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifetracker.app.data.OpenFoodFacts
+import com.lifetracker.app.data.PackagedHit
 import com.lifetracker.app.data.PhotoAiException
 import com.lifetracker.app.ui.theme.LocalPaper
 import com.lifetracker.app.ui.theme.PaperDialog
@@ -31,9 +32,9 @@ import com.lifetracker.app.ui.theme.PaperDialog
  * typing. A chosen product goes to the check page by its barcode, the same way a scanned one does.
  */
 @Composable
-fun OnlineFoodDialog(query: String, onPick: (OpenFoodFacts.Hit) -> Unit, onDismiss: () -> Unit) {
+fun OnlineFoodDialog(query: String, onPick: (PackagedHit) -> Unit, onDismiss: () -> Unit) {
     val p = LocalPaper.current
-    var hits by remember { mutableStateOf<List<OpenFoodFacts.Hit>?>(null) }
+    var hits by remember { mutableStateOf<List<PackagedHit>?>(null) }
     var error by remember { mutableStateOf("") }
     LaunchedEffect(query) {
         hits = null

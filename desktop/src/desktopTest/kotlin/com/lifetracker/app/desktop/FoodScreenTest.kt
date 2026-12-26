@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import com.lifetracker.app.data.KairosDb
 import com.lifetracker.app.food.FoodBoard
+import com.lifetracker.app.food.OnlineFood
 import com.lifetracker.app.ui.theme.KairosTheme
 import com.lifetracker.app.ui.theme.ThemeMode
 import java.io.File
@@ -97,6 +98,44 @@ class FoodScreenTest {
                 says("food-kcal", "500 kcal")
                 click("supp-Creatine")
                 waitUntil(timeoutMillis = 20_000) { runBlocking { board.watchTaken(board.today()).first().size == 1 } }
+            }
+        } finally {
+            db.close()
+            file.delete()
+        }
+    }
+
+    @Test
+    fun aPackagedFoodIsFoundByNameAndAdded() {
+        val file = File.createTempFile("foodpack", ".db")
+        val db = KairosDb.open(file)
+        try {
+            val board = FoodBoard(db.foodDao(), db.foodExtrasDao()) { LocalDateTime.of(2026, 12, 23, 13, 0) }
+            val online = OnlineFood { url ->
+                200 to if ("search" in url) {
+                    """{"products":[{"code":"8901063","product_name":"Biscuit","nutriments":{"energy-kcal_100g":480}}]}"""
+                } else {
+                    """{"status":1,"product":{"product_name":"Biscuit","nutriments":{"energy-kcal_100g":480}}}"""
+                }
+            }
+            runComposeUiTest {
+                setContent {
+                    KairosTheme(ThemeMode.Light) {
+                        Column(Modifier.verticalScroll(rememberScrollState())) { FoodScreen(board, online = online) }
+                    }
+                }
+                click("food-packaged")
+                onNodeWithTag("packaged-words").performScrollTo().performTextInput("biscuit")
+                click("packaged-find")
+                click("hit-8901063")
+                click("food-add")
+                appears("meal-Biscuit")
+                says("food-kcal", "480 kcal")
+                click("plan-keep")
+                onNodeWithTag("plan-name").performScrollTo().performTextInput("Usual")
+                click("plan-save")
+                click("plan-log-Usual")
+                appears("plan-said")
             }
         } finally {
             db.close()
