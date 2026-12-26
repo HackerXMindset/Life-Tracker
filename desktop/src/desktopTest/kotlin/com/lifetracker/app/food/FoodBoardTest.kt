@@ -5,14 +5,18 @@ import androidx.sqlite.execSQL
 import com.lifetracker.app.data.CategoryEntity
 import com.lifetracker.app.data.FastMath
 import com.lifetracker.app.data.FoodRef
+import com.lifetracker.app.data.FoodSource
 import com.lifetracker.app.data.KairosDatabase
 import com.lifetracker.app.data.KairosDb
 import com.lifetracker.app.data.NutrientMath
+import com.lifetracker.app.data.SavedMealItem
 import java.io.File
+import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -144,6 +148,66 @@ class FoodBoardTest {
         assertTrue(FastMath.reached(board.watchFasts().first().single()))
         board.endFast(0, 16)
         assertEquals(1, board.watchFasts().first().size)
+    }
+
+    @Test
+    fun aBatchIsEatenByTheGramAndCanBePutBack() = withBoard { board, _ ->
+        val rice = SavedMealItem.of(board.log(board.first("banana"), 300.0, "lunch", today))
+        board.delete(board.day().meals.single())
+        assertNull(board.saveBatch(null, "Pot", emptyList(), 0.0, 4))
+        val pot = assertNotNull(board.saveBatch(null, "Pot", listOf(rice), 600.0, 4))
+        assertEquals(600.0, pot.leftGrams)
+
+        val meal = assertNotNull(board.eatFromBatch(pot, 150.0, "dinner", today))
+        assertEquals(rice.kcal / 4, meal.kcal, 0.01)
+        assertEquals(450.0, board.watchBatches().first().single().leftGrams)
+        board.putBack(pot, meal)
+        assertTrue(board.day().meals.isEmpty())
+        assertEquals(600.0, board.watchBatches().first().single().leftGrams)
+
+        // Twice the cooked weight, same share left.
+        val started = pot.copy(leftGrams = 300.0)
+        assertEquals(600.0, assertNotNull(board.saveBatch(started, "Pot", listOf(rice), 1200.0, 4)).leftGrams)
+    }
+
+    @Test
+    fun aPlanFillsOnlyTheEmptyMeals() = withBoard { board, _ ->
+        val banana = board.first("banana")
+        board.log(banana, 100.0, "breakfast", today)
+        board.log(banana, 100.0, "dinner", today)
+        val plan = assertNotNull(board.planFromDay("Usual day", board.day().meals))
+
+        val tomorrow = today.plusDays(1)
+        board.log(banana, 50.0, "dinner", tomorrow)
+        assertEquals(listOf("breakfast"), board.logPlan(plan, tomorrow).map { it.mealType })
+        assertTrue(board.logPlan(plan, tomorrow).isEmpty())
+        board.removePlan(plan.id)
+        assertTrue(board.watchPlans().first().isEmpty())
+    }
+
+    @Test
+    fun aBarcodeIsReadAndKeptOnlyWhenAsked() = withBoard { board, db ->
+        val answer = """{"status":1,"product":{"product_name":"Biscuit","brands":"Acme","serving_quantity":"30",
+            "nutriments":{"energy-kcal_100g":480,"proteins_100g":6,"salt_100g":1.0}}}"""
+        val asked = mutableListOf<String>()
+        val online = OnlineFood { url -> asked += url; 200 to answer }
+        val food = board.packaged(assertNotNull(online.lookup("890 1063-02")))
+        assertTrue("/product/890106302.json" in asked.single())
+        assertEquals("Acme Biscuit", food.name)
+        assertEquals(30.0, food.startAmount)
+
+        val once = board.logPackaged(food, 30.0, "snack", today, false)
+        assertEquals(144.0, once.kcal, 0.01)
+        assertEquals("", once.foodId)
+        assertEquals(FoodSource.BARCODE, FoodSource.kind(once.source))
+        assertTrue(db.foodDao().allFoods().isEmpty())
+        val kept = board.logPackaged(food, 30.0, "snack", today, true)
+        assertEquals(kept.foodId, db.foodDao().allFoods().single().id)
+
+        assertNull(OnlineFood { 404 to "" }.lookup("123456"))
+        assertFailsWith<OnlineFoodException> { OnlineFood { 500 to "" }.lookup("123456") }
+        assertFailsWith<OnlineFoodException> { OnlineFood { throw IOException("offline") }.search("biscuit") }
+        assertFailsWith<OnlineFoodException> { online.lookup("12") }
     }
 
     /** A kairos.db from before Food keeps what is in it and gets the new tables. Room checks them against the phone's. */

@@ -1,5 +1,7 @@
 package com.lifetracker.app.food
 
+import com.lifetracker.app.data.BatchEntity
+import com.lifetracker.app.data.BatchMath
 import com.lifetracker.app.data.DefaultNutrients
 import com.lifetracker.app.data.FastEntity
 import com.lifetracker.app.data.FoodDao
@@ -9,11 +11,17 @@ import com.lifetracker.app.data.FoodFavouriteEntity
 import com.lifetracker.app.data.FoodGoalEntity
 import com.lifetracker.app.data.FoodLibraryData
 import com.lifetracker.app.data.FoodLogic
+import com.lifetracker.app.data.FoodSource
 import com.lifetracker.app.data.FoodStats
 import com.lifetracker.app.data.Loggable
 import com.lifetracker.app.data.Macros
 import com.lifetracker.app.data.MealEntity
+import com.lifetracker.app.data.MealPlanEntity
 import com.lifetracker.app.data.NutrientEntity
+import com.lifetracker.app.data.PackagedFood
+import com.lifetracker.app.data.Per100
+import com.lifetracker.app.data.PlanMath
+import com.lifetracker.app.data.PortionKind
 import com.lifetracker.app.data.ReadyDish
 import com.lifetracker.app.data.SavedMealEntity
 import com.lifetracker.app.data.SavedMealItem
@@ -202,4 +210,101 @@ class FoodBoard(
     }
 
     suspend fun removeFast(id: String) = extras.deleteFast(id)
+
+    // ---- packaged food ----
+
+    /** A packaged food as something to log. It is not in your list until you keep it. */
+    fun packaged(food: PackagedFood): Loggable = Loggable(
+        ref = "", name = food.name,
+        per100 = Per100(
+            kcal = food.kcal, protein = food.protein, carbs = food.carbs, fat = food.fat, fiber = food.fiber, sugar = food.sugar,
+            sodiumMg = food.sodiumMg, sat = food.sat, mono = food.mono, poly = food.poly,
+        ),
+        micro = emptyMap(), liquid = food.drink, portion = food.servingGrams?.let { PortionKind.Serving },
+        portionGrams = food.servingGrams ?: 0.0, cat = null, cookedYield = 0.0, photoAsset = null,
+    )
+
+    /** Logs a packaged food, marked as from a barcode. With [keep] it also becomes one of your foods. */
+    suspend fun logPackaged(food: Loggable, grams: Double, mealType: String, date: LocalDate, keep: Boolean): MealEntity {
+        var ref = food.ref
+        if (keep) {
+            val per = food.per100
+            val own = FoodEntity(
+                id = FoodLogic.newFoodId(), name = food.name, kcal100 = per.kcal, protein100 = per.protein, carbs100 = per.carbs,
+                fat100 = per.fat, fiber100 = per.fiber, sugar100 = per.sugar, sodium100 = per.sodiumMg, sat100 = per.sat,
+                mono100 = per.mono, poly100 = per.poly, liquid = food.liquid,
+                portionKind = food.portion?.key.orEmpty(), portionGrams = food.portionGrams, createdMs = System.currentTimeMillis(),
+            )
+            dao.upsertFood(own)
+            ref = own.id
+        }
+        val meal = log(food.copy(ref = ref), grams, mealType, date).copy(source = FoodSource.tag(FoodSource.BARCODE, false))
+        dao.upsertMeal(meal)
+        return meal
+    }
+
+    // ---- meal prep ----
+
+    fun watchBatches(): Flow<List<BatchEntity>> = extras.observeBatches()
+
+    /**
+     * Keeps a pot you cooked. A new one is full; changing the weight of one you have started keeps the share that is left.
+     * Null when there is no name or nothing in it.
+     */
+    suspend fun saveBatch(before: BatchEntity?, name: String, items: List<SavedMealItem>, cookedGrams: Double, portions: Int): BatchEntity? {
+        if (name.isBlank() || items.isEmpty()) return null
+        val total = if (cookedGrams > 0) cookedGrams else BatchMath.rawGrams(items)
+        val oldTotal = before?.let { BatchMath.totalGrams(it) } ?: 0.0
+        val batch = BatchEntity(
+            id = before?.id ?: BatchMath.newId(), name = name.trim(), items = SavedMealItems.encode(items),
+            createdMs = before?.createdMs ?: System.currentTimeMillis(), cookedGrams = cookedGrams,
+            leftGrams = if (before == null || oldTotal <= 0) total else before.leftGrams / oldTotal * total,
+            portions = portions.coerceIn(2, 12),
+        )
+        extras.upsertBatch(batch)
+        return batch
+    }
+
+    /** Logs [grams] from the pot (never more than is left, when something is) and takes them off it. */
+    suspend fun eatFromBatch(batch: BatchEntity, grams: Double, mealType: String, date: LocalDate): MealEntity? {
+        if (grams <= 0) return null
+        val eaten = grams.coerceAtMost(batch.leftGrams.takeIf { it > 0 } ?: grams)
+        val meal = log(BatchMath.asFood(batch), eaten, mealType, date)
+        extras.upsertBatch(batch.copy(leftGrams = (batch.leftGrams - eaten).coerceAtLeast(0.0)))
+        return meal
+    }
+
+    /** Takes back an [eatFromBatch]: [batch] is the pot as it was before. */
+    suspend fun putBack(batch: BatchEntity, meal: MealEntity) {
+        dao.deleteMeal(meal)
+        extras.upsertBatch(batch)
+    }
+
+    suspend fun removeBatch(id: String) = extras.deleteBatch(id, System.currentTimeMillis())
+
+    // ---- meal plans ----
+
+    fun watchPlans(): Flow<List<MealPlanEntity>> = extras.observePlans()
+
+    /** Keeps a day's meals as a plan. Null when there is no name or nothing was eaten. */
+    suspend fun planFromDay(name: String, meals: List<MealEntity>): MealPlanEntity? {
+        if (name.isBlank() || meals.isEmpty()) return null
+        val plan = FoodLogic.MEAL_TYPES.fold(MealPlanEntity(PlanMath.newId(), name.trim(), createdMs = System.currentTimeMillis())) { plan, type ->
+            plan.withItems(type, meals.filter { it.mealType == type }.map { SavedMealItem.of(it) })
+        }
+        extras.upsertPlan(plan)
+        return plan
+    }
+
+    /** Adds the plan's foods to the meals of [date] that have nothing yet. */
+    suspend fun logPlan(plan: MealPlanEntity, date: LocalDate): List<MealEntity> {
+        val today = date == today()
+        val add = PlanMath.mealsToAdd(
+            plan, date.toString(), dao.mealsOnceOn(date.toString()), { FoodLogic.minuteFor(it, today, minute()) }, FoodLogic::newMealId,
+        )
+        if (add.isNotEmpty()) dao.upsertMeals(add)
+        return add
+    }
+
+    suspend fun removePlan(id: String) = extras.deletePlan(id, System.currentTimeMillis())
 }
