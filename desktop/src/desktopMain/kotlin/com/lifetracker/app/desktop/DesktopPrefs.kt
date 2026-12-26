@@ -42,6 +42,11 @@ data class DesktopPrefs(
     /** The day's water goal and the size of one glass, in ml (the phone's own starting values). */
     val waterGoalMl: Int = 3000,
     val glassMl: Int = 250,
+    /** The weight you aim for, or 0 for none. */
+    val weightGoalKg: Double = 0.0,
+    /** When the running fast started, or 0 when not fasting. */
+    val fastStartMs: Long = 0,
+    val fastGoalHours: Int = 16,
 ) {
     fun toJson(): String = JSONObject().apply {
         x?.let { put("x", it) }
@@ -62,6 +67,9 @@ data class DesktopPrefs(
         put("weighByDifficulty", weighByDifficulty)
         put("waterGoalMl", waterGoalMl)
         put("glassMl", glassMl)
+        put("weightGoalKg", weightGoalKg)
+        put("fastStartMs", fastStartMs)
+        put("fastGoalHours", fastGoalHours)
     }.toString(2)
 
     /** The same prefs with the window's place updated. A maximized window keeps the size it had before it was maximized. */
@@ -99,6 +107,9 @@ data class DesktopPrefs(
                 weighByDifficulty = json.optBoolean("weighByDifficulty", false),
                 waterGoalMl = json.optInt("waterGoalMl", 3000).coerceIn(500, 10_000),
                 glassMl = json.optInt("glassMl", 250).coerceIn(50, 2_000),
+                weightGoalKg = json.optDouble("weightGoalKg", 0.0).takeIf { it.isFinite() && it > 0 } ?: 0.0,
+                fastStartMs = json.optLong("fastStartMs", 0L).coerceAtLeast(0L),
+                fastGoalHours = json.optInt("fastGoalHours", 16).coerceIn(1, 72),
             )
         }
     }

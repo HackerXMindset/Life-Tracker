@@ -20,6 +20,8 @@ import com.lifetracker.app.ui.theme.ThemeMode
 import java.io.File
 import java.time.LocalDateTime
 import kotlin.test.Test
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 
 @OptIn(ExperimentalTestApi::class)
 class FoodScreenTest {
@@ -39,7 +41,7 @@ class FoodScreenTest {
         val file = File.createTempFile("foodscreen", ".db")
         val db = KairosDb.open(file)
         try {
-            val board = FoodBoard(db.foodDao()) { LocalDateTime.of(2026, 12, 23, 13, 0) }
+            val board = FoodBoard(db.foodDao(), db.foodExtrasDao()) { LocalDateTime.of(2026, 12, 23, 13, 0) }
             runComposeUiTest {
                 setContent {
                     KairosTheme(ThemeMode.Light) {
@@ -71,4 +73,35 @@ class FoodScreenTest {
             file.delete()
         }
     }
+
+    @Test
+    fun aMealIsSavedAndASupplementTicked() {
+        val file = File.createTempFile("foodmore", ".db")
+        val db = KairosDb.open(file)
+        try {
+            val board = FoodBoard(db.foodDao(), db.foodExtrasDao()) { LocalDateTime.of(2026, 12, 23, 13, 0) }
+            runBlocking {
+                board.quickAdd("Poha", 0.0, 250.0, 5.0, 40.0, 6.0, "lunch", board.today(), false)
+                board.addSupplement("Creatine", "5 g", 0)
+            }
+            runComposeUiTest {
+                setContent {
+                    KairosTheme(ThemeMode.Light) {
+                        Column(Modifier.verticalScroll(rememberScrollState())) { FoodScreen(board) }
+                    }
+                }
+                click("meal-keep-lunch")
+                onNodeWithTag("keep-name").performScrollTo().performTextInput("Usual")
+                click("keep-save")
+                click("saved-Usual")
+                says("food-kcal", "500 kcal")
+                click("supp-Creatine")
+                waitUntil(timeoutMillis = 20_000) { runBlocking { board.watchTaken(board.today()).first().size == 1 } }
+            }
+        } finally {
+            db.close()
+            file.delete()
+        }
+    }
 }
+

@@ -14,8 +14,24 @@ object KairosDb {
         return Room.databaseBuilder<KairosDatabase>(name = file.absolutePath)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
-            .addMigrations(FOOD_TABLES)
+            .addMigrations(FOOD_TABLES, FOOD_EXTRA_TABLES)
             .build()
+    }
+
+    /** Version 3: the phone's supplements, weigh-ins, fasts, meal prep, meal plans and food trackers. */
+    private val FOOD_EXTRA_TABLES = object : Migration(2, 3) {
+        override fun migrate(connection: SQLiteConnection) {
+            listOf(
+                "CREATE TABLE IF NOT EXISTS `supplements` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `dose` TEXT NOT NULL, `atMinute` INTEGER NOT NULL, `weekdays` INTEGER NOT NULL, `everyDays` INTEGER NOT NULL, `fromDate` TEXT NOT NULL, `untilDate` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, `archived` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                "CREATE TABLE IF NOT EXISTS `supplement_taken` (`supplementId` TEXT NOT NULL, `date` TEXT NOT NULL, `minuteOfDay` INTEGER NOT NULL, PRIMARY KEY(`supplementId`, `date`))",
+                "CREATE TABLE IF NOT EXISTS `weights` (`date` TEXT NOT NULL, `kg` REAL NOT NULL, PRIMARY KEY(`date`))",
+                "CREATE TABLE IF NOT EXISTS `fasts` (`id` TEXT NOT NULL, `startMs` INTEGER NOT NULL, `endMs` INTEGER NOT NULL, `goalHours` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                "CREATE TABLE IF NOT EXISTS `batches` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `items` TEXT NOT NULL, `createdMs` INTEGER NOT NULL, `cookedGrams` REAL NOT NULL, `leftGrams` REAL NOT NULL, `portions` INTEGER NOT NULL, `deletedMs` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                "CREATE TABLE IF NOT EXISTS `meal_plans` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `breakfast` TEXT NOT NULL, `lunch` TEXT NOT NULL, `dinner` TEXT NOT NULL, `snack` TEXT NOT NULL, `createdMs` INTEGER NOT NULL, `deletedMs` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                "CREATE TABLE IF NOT EXISTS `food_trackers` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `icon` TEXT NOT NULL, `color` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, `archived` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                "CREATE TABLE IF NOT EXISTS `tracker_events` (`id` TEXT NOT NULL, `trackerId` TEXT NOT NULL, `date` TEXT NOT NULL, `minuteOfDay` INTEGER NOT NULL, `note` TEXT NOT NULL, PRIMARY KEY(`id`))",
+            ).forEach { connection.execSQL(it) }
+        }
     }
 
     /** Version 2 adds food. Nothing that was already there is touched. Room checks the result against the tables when it opens. */

@@ -3,9 +3,11 @@ package com.lifetracker.app.food
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import com.lifetracker.app.data.CategoryEntity
+import com.lifetracker.app.data.FastMath
 import com.lifetracker.app.data.FoodRef
 import com.lifetracker.app.data.KairosDatabase
 import com.lifetracker.app.data.KairosDb
+import com.lifetracker.app.data.NutrientMath
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -20,7 +22,7 @@ import kotlinx.coroutines.runBlocking
 class FoodBoardTest {
     private val today = LocalDate.of(2026, 12, 23)
 
-    private fun board(db: KairosDatabase) = FoodBoard(db.foodDao()) { LocalDateTime.of(2026, 12, 23, 13, 15) }
+    private fun board(db: KairosDatabase) = FoodBoard(db.foodDao(), db.foodExtrasDao()) { LocalDateTime.of(2026, 12, 23, 13, 15) }
 
     private fun withBoard(block: suspend (FoodBoard, KairosDatabase) -> Unit) {
         val file = File.createTempFile("food", ".db")
@@ -100,6 +102,50 @@ class FoodBoardTest {
         assertEquals(meals.size, board.day().meals.size)
     }
 
+    @Test
+    fun aSavedMealAddsItsFoodsAgain() = withBoard { board, _ ->
+        val meal = board.log(board.first("banana"), 120.0, "breakfast", today)
+        assertNull(board.saveAs(" ", listOf(meal)))
+        val saved = assertNotNull(board.saveAs("Usual", listOf(meal)))
+        val again = board.logSaved(saved, "snack", today)
+        assertEquals(meal.kcal, again.single().kcal, 0.01)
+        assertEquals(2, board.day().meals.size)
+        board.forgetSaved(saved.id)
+        assertTrue(board.watchSaved().first().isEmpty())
+    }
+
+    @Test
+    fun vitaminsAreCountedAndYourChoicesSurviveASecondStart() = withBoard { board, _ ->
+        board.seedNutrients()
+        val iron = board.watchNutrients().first().first { it.id == "iron" }
+        board.changeNutrient(iron, target = 8.0)
+        board.seedNutrients()
+        assertEquals(8.0, board.watchNutrients().first().first { it.id == "iron" }.target)
+
+        board.log(board.first("banana"), 200.0, "lunch", today)
+        val totals = NutrientMath.dayTotals(board.day().meals)
+        assertTrue((totals["potassium"] ?: 0.0) > 100, "$totals")
+    }
+
+    @Test
+    fun weightSupplementsAndFastsAreKept() = withBoard { board, _ ->
+        board.weigh(today, 70.0)
+        board.weigh(today, 69.5)
+        assertEquals(listOf(69.5), board.watchWeights().first().map { it.kg })
+
+        board.addSupplement("Creatine", "5 g", 0)
+        val creatine = board.watchSupplements().first().single()
+        board.take(creatine, today, true)
+        assertEquals(creatine.id, board.watchTaken(today).first().single().supplementId)
+        board.removeSupplement(creatine)
+        assertTrue(board.watchTaken(today).first().isEmpty())
+
+        board.endFast(board.nowMs() - 16 * 3_600_000L, 16)
+        assertTrue(FastMath.reached(board.watchFasts().first().single()))
+        board.endFast(0, 16)
+        assertEquals(1, board.watchFasts().first().size)
+    }
+
     /** A kairos.db from before Food keeps what is in it and gets the new tables. Room checks them against the phone's. */
     @Test
     fun anOlderDatabaseIsUpgradedInPlace() {
@@ -109,7 +155,10 @@ class FoodBoardTest {
             runBlocking { db.habitDao().upsertCategories(listOf(CategoryEntity("c1", "Mind", 0, 0))) }
             db.close()
             val connection = BundledSQLiteDriver().open(file.absolutePath)
-            listOf("meals", "foods", "food_favourites", "saved_meals", "food_goals", "water_log", "nutrients", "food_nutrients")
+            listOf(
+                "meals", "foods", "food_favourites", "saved_meals", "food_goals", "water_log", "nutrients", "food_nutrients",
+                "supplements", "supplement_taken", "weights", "fasts", "batches", "meal_plans", "food_trackers", "tracker_events",
+            )
                 .forEach { connection.execSQL("DROP TABLE `$it`") }
             connection.execSQL("PRAGMA user_version = 1")
             connection.close()
