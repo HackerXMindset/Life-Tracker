@@ -42,9 +42,12 @@ import com.lifetracker.app.data.FoodLogic
 import com.lifetracker.app.data.FoodRef
 import com.lifetracker.app.data.Loggable
 import com.lifetracker.app.data.MealEntity
+import com.lifetracker.app.food.AiKeyStore
+import com.lifetracker.app.food.FoodAi
 import com.lifetracker.app.food.FoodAssets
 import com.lifetracker.app.food.FoodBoard
 import com.lifetracker.app.food.FoodDay
+import com.lifetracker.app.food.FoodPhoto
 import com.lifetracker.app.food.FoodShelf
 import com.lifetracker.app.food.OnlineFood
 import com.lifetracker.app.ui.theme.LocalPaper
@@ -53,6 +56,7 @@ import com.lifetracker.app.ui.theme.PaperButtonStyle
 import com.lifetracker.app.ui.theme.PaperCard
 import com.lifetracker.app.ui.theme.PaperPill
 import com.lifetracker.app.ui.theme.Wobble
+import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -85,6 +89,8 @@ fun FoodScreen(
     body: FoodBody = FoodBody(),
     onBody: (FoodBody) -> Unit = {},
     online: OnlineFood = remember { OnlineFood() },
+    ai: FoodAi = remember { FoodAi(AiKeyStore(File(AppDirs.base(), "ai-keys.bin"))) },
+    pickPhoto: () -> File? = FoodPhoto::pick,
 ) {
     val p = LocalPaper.current
     val scope = rememberCoroutineScope()
@@ -129,7 +135,7 @@ fun FoodScreen(
                 PaperButton("Undo", { undo = null; act(u.run) }, Modifier.testTag("food-undo"), style = PaperButtonStyle.Ghost, small = true)
             }
         }
-        AddFood(board, online, library, shelf, date, ::act, ::added)
+        AddFood(board, online, ai, pickPhoto, library, shelf, date, ::act, ::added)
         Meals(shown.meals, board, ::act) { meal ->
             act {
                 board.delete(meal)
@@ -239,6 +245,8 @@ private fun Totals(
 private fun AddFood(
     board: FoodBoard,
     online: OnlineFood,
+    ai: FoodAi,
+    pickPhoto: () -> File?,
     library: FoodLibraryData?,
     shelf: FoodShelf,
     date: LocalDate,
@@ -250,6 +258,7 @@ private fun AddFood(
     var picked by remember { mutableStateOf<Pair<Loggable, Double>?>(null) }
     var quick by remember { mutableStateOf(false) }
     var packaged by remember { mutableStateOf(false) }
+    var described by remember { mutableStateOf(false) }
     var mealType by remember { mutableStateOf(board.mealTypeNow()) }
     var found by remember { mutableStateOf<List<Loggable>>(emptyList()) }
     val saved by remember(board) { board.watchSaved() }.collectAsState(emptyList())
@@ -262,15 +271,21 @@ private fun AddFood(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Add food", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
             Spacer(Modifier.weight(1f))
-            PaperPill("Packaged food", packaged, { packaged = !packaged; quick = false; picked = null }, Modifier.testTag("food-packaged"))
-            PaperPill("Quick add", quick, { quick = !quick; packaged = false; picked = null }, Modifier.testTag("food-quick"))
+            PaperPill("Describe or photo", described, { described = !described; packaged = false; quick = false; picked = null }, Modifier.testTag("food-describe"))
+            PaperPill("Packaged food", packaged, { packaged = !packaged; described = false; quick = false; picked = null }, Modifier.testTag("food-packaged"))
+            PaperPill("Quick add", quick, { quick = !quick; described = false; packaged = false; picked = null }, Modifier.testTag("food-quick"))
         }
         Spacer(Modifier.height(8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FoodLogic.MEAL_TYPES.forEach { type -> PaperPill(mealName(type), type == mealType, { mealType = type }, Modifier.testTag("food-type-$type")) }
         }
         Spacer(Modifier.height(10.dp))
-        if (packaged) {
+        if (described) {
+            DescribeFoodForm(board, ai, library, pickPhoto) { food, name, grams, kind ->
+                val type = mealType
+                act { added(listOf(board.logRead(food, name, grams, type, date, kind))) }
+            }
+        } else if (packaged) {
             PackagedFoodForm(board, online) { food, grams, keep ->
                 val type = mealType
                 packaged = false

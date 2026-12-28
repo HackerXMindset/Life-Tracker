@@ -20,6 +20,7 @@ import com.lifetracker.app.data.MealPlanEntity
 import com.lifetracker.app.data.NutrientEntity
 import com.lifetracker.app.data.PackagedFood
 import com.lifetracker.app.data.Per100
+import com.lifetracker.app.data.PhotoFood
 import com.lifetracker.app.data.PlanMath
 import com.lifetracker.app.data.PortionKind
 import com.lifetracker.app.data.ReadyDish
@@ -30,6 +31,8 @@ import com.lifetracker.app.data.SupplementEntity
 import com.lifetracker.app.data.SupplementTakenEntity
 import com.lifetracker.app.data.WaterEntity
 import com.lifetracker.app.data.WeightEntity
+import com.lifetracker.app.data.atGrams
+import com.lifetracker.app.data.toMeal
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -239,6 +242,20 @@ class FoodBoard(
             ref = own.id
         }
         val meal = log(food.copy(ref = ref), grams, mealType, date).copy(source = FoodSource.tag(FoodSource.BARCODE, false))
+        dao.upsertMeal(meal)
+        return meal
+    }
+
+    // ---- read by AI ----
+
+    /** What the AI is told you usually eat. */
+    suspend fun recentMeals(): List<MealEntity> = dao.recentMealsNow()
+
+    /** Logs a meal the AI read, at [grams], marked with where its numbers came from ([kind], one of [FoodSource]). */
+    suspend fun logRead(food: PhotoFood, name: String, grams: Double, mealType: String, date: LocalDate, kind: String): MealEntity {
+        val meal = food.atGrams(grams)
+            .toMeal(name, mealType, date.toString(), FoodLogic.minuteFor(mealType, date == today(), minute()))
+            .copy(source = FoodSource.tag(kind, false))
         dao.upsertMeal(meal)
         return meal
     }

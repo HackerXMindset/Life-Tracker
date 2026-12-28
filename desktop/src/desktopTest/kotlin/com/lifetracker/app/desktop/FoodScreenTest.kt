@@ -6,6 +6,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -14,8 +15,11 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import com.lifetracker.app.data.KairosDb
+import com.lifetracker.app.food.FoodAi
 import com.lifetracker.app.food.FoodBoard
 import com.lifetracker.app.food.OnlineFood
+import com.lifetracker.app.food.geminiAnswer
+import com.lifetracker.app.food.testStore
 import com.lifetracker.app.ui.theme.KairosTheme
 import com.lifetracker.app.ui.theme.ThemeMode
 import java.io.File
@@ -142,5 +146,38 @@ class FoodScreenTest {
             file.delete()
         }
     }
-}
 
+    @Test
+    fun aDescribedMealIsReadCheckedAndAdded() {
+        val file = File.createTempFile("foodai", ".db")
+        val dir = java.nio.file.Files.createTempDirectory("foodaikeys").toFile()
+        val db = KairosDb.open(file)
+        try {
+            com.lifetracker.app.data.AiHealth.clear()
+            val board = FoodBoard(db.foodDao(), db.foodExtrasDao()) { LocalDateTime.of(2026, 12, 23, 13, 0) }
+            val ai = FoodAi(testStore(dir), { 200 to geminiAnswer("2 rotis", Triple("Roti", 80, 240)) })
+            runComposeUiTest {
+                setContent {
+                    KairosTheme(ThemeMode.Light) {
+                        Column(Modifier.verticalScroll(rememberScrollState())) { FoodScreen(board, ai = ai) }
+                    }
+                }
+                click("food-describe")
+                onNodeWithTag("ai-key").performScrollTo().performTextInput("my-test-key")
+                click("ai-key-add")
+                onNodeWithTag("ai-words").performScrollTo().performTextInput("2 rotis")
+                // The button wakes up once the food list has loaded.
+                waitUntil(timeoutMillis = 20_000) { runCatching { onNodeWithTag("ai-read").assertIsEnabled() }.isSuccess }
+                click("ai-read")
+                says("ai-source", "food database")
+                click("ai-add")
+                appears("meal-2 rotis")
+                runBlocking { kotlin.test.assertEquals("db", db.foodDao().recentMealsNow().single().source) }
+            }
+        } finally {
+            db.close()
+            file.delete()
+            dir.deleteRecursively()
+        }
+    }
+}
