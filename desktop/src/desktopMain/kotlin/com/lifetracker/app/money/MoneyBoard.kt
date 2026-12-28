@@ -5,10 +5,12 @@ import com.lifetracker.app.data.DefaultMoneyCategories
 import com.lifetracker.app.data.KIND_EXPENSE
 import com.lifetracker.app.data.KIND_TRANSFER
 import com.lifetracker.app.data.MoneyAccountEntity
+import com.lifetracker.app.data.MoneyBudgetEntity
 import com.lifetracker.app.data.MoneyCategoryEntity
 import com.lifetracker.app.data.MoneyDao
 import com.lifetracker.app.data.MoneyEntryEntity
 import com.lifetracker.app.data.MoneyItemEntity
+import com.lifetracker.app.data.MoneyLedgerEntity
 import com.lifetracker.app.data.MoneyStats
 import com.lifetracker.app.data.MoneyTagEntity
 import com.lifetracker.app.data.MoneyTags
@@ -21,13 +23,19 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** Everything the Money page shows. Only the main money book: the phone's extra books are not on the PC yet. */
+/** Everything the Money page shows, for one money book ([ledger]; "" is the main one). */
 data class MoneyBook(
     val categories: List<MoneyCategoryEntity>,
     val items: List<MoneyItemEntity>,
     /** Newest first. */
     val entries: List<MoneyEntryEntity>,
     val accounts: List<MoneyAccountEntity>,
+    val tags: List<MoneyTagEntity> = emptyList(),
+    val budgets: List<MoneyBudgetEntity> = emptyList(),
+    val ledgers: List<MoneyLedgerEntity> = emptyList(),
+    /** Every book's entries: an account holds money across books. */
+    val everyEntry: List<MoneyEntryEntity> = entries,
+    val ledger: String = "",
 ) {
     fun category(id: String): MoneyCategoryEntity? = categories.firstOrNull { it.id == id }
     fun account(id: String): MoneyAccountEntity? = accounts.firstOrNull { it.id == id }
@@ -39,10 +47,19 @@ class MoneyBoard(private val dao: MoneyDao, private val now: () -> LocalDate = L
 
     fun today(): LocalDate = now()
 
-    fun watch(): Flow<MoneyBook> =
-        combine(dao.observeCategories(), dao.observeItems(), dao.observeAllEntries(), dao.observeAccounts()) { categories, items, entries, accounts ->
-            MoneyBook(categories, items, entries.filter { it.ledgerId.isEmpty() }, accounts)
+    /** The book [ledger], or the main one when that book is gone. */
+    fun watch(ledger: String = ""): Flow<MoneyBook> {
+        val core = combine(dao.observeCategories(), dao.observeItems(), dao.observeAllEntries(), dao.observeAccounts()) { categories, items, entries, accounts ->
+            MoneyBook(categories, items, entries, accounts)
         }
+        return combine(core, dao.observeTags(), dao.observeBudgets(), dao.observeLedgers()) { book, tags, budgets, ledgers ->
+            val open = if (ledgers.any { it.id == ledger }) ledger else ""
+            book.copy(
+                entries = book.everyEntry.filter { it.ledgerId == open }, tags = tags,
+                budgets = budgets.filter { it.ledgerId == open }, ledgers = ledgers, ledger = open,
+            )
+        }
+    }
 
     /** Puts in the phone's starter categories the first time, then adds whatever monthly items have come due. */
     suspend fun start() {
@@ -84,17 +101,17 @@ class MoneyBoard(private val dao: MoneyDao, private val now: () -> LocalDate = L
     // ---- saved items ----
 
     /** Saves a monthly or quick item. A monthly one adds what is already due; a new quick one can be logged once now. */
-    suspend fun saveItem(item: MoneyItemEntity, logNow: Boolean) {
+    suspend fun saveItem(item: MoneyItemEntity, logNow: Boolean, ledger: String = "") {
         val placed = if (item.sortOrder < 0) item.copy(sortOrder = dao.maxItemOrder() + 1) else item
         dao.upsertItem(placed)
-        if (placed.type == MoneyItemEntity.MONTHLY) postDue() else if (logNow) log(placed)
+        if (placed.type == MoneyItemEntity.MONTHLY) postDue() else if (logNow) log(placed, ledger)
     }
 
     /** Logs a saved item for today and returns the entry, so it can be taken back. */
-    suspend fun log(item: MoneyItemEntity): MoneyEntryEntity {
+    suspend fun log(item: MoneyItemEntity, ledger: String = ""): MoneyEntryEntity {
         val entry = MoneyEntryEntity(
             id = MoneyStats.newId(), date = today().toString(), kind = item.kind, categoryId = item.categoryId, name = item.name,
-            amount = item.amount, note = "", itemId = item.id, source = item.source, paidBy = item.paidBy,
+            amount = item.amount, note = "", itemId = item.id, source = item.source, paidBy = item.paidBy, ledgerId = ledger,
         )
         dao.upsertEntry(entry)
         return entry
@@ -125,6 +142,64 @@ class MoneyBoard(private val dao: MoneyDao, private val now: () -> LocalDate = L
         return false
     }
 
+    // ---- budgets ----
+
+    /** Saves the total budget ([categoryId] "") or one category's; a second one for the same place replaces the first. */
+    suspend fun saveBudget(ledger: String, categoryId: String, amount: Double) {
+        val same = dao.allBudgets().filter { it.categoryId == categoryId && it.ledgerId == ledger }
+        val before = same.firstOrNull()
+        same.drop(1).forEach { dao.deleteBudget(it.id) }
+        dao.upsertBudget(before?.copy(amount = amount) ?: MoneyBudgetEntity(MoneyStats.newId(), categoryId, amount, System.currentTimeMillis(), ledger))
+    }
+
+    /** Deleting the total budget deletes the category budgets with it, as on the phone. */
+    suspend fun deleteBudget(budget: MoneyBudgetEntity) {
+        if (budget.categoryId.isEmpty()) dao.deleteBudgetsOfLedger(budget.ledgerId) else dao.deleteBudget(budget.id)
+    }
+
+    // ---- tags ----
+
+    /** Saves a tag's name and colour; entries follow a rename. */
+    suspend fun saveTag(name: String, color: Long, oldName: String?) {
+        val known = dao.allTags()
+        val before = known.firstOrNull { it.name == (oldName ?: name) }
+        if (oldName != null && oldName != name) {
+            dao.deleteTag(oldName)
+            dao.taggedEntries().forEach { e ->
+                val renamed = MoneyTags.rename(e.tags, oldName, name)
+                if (renamed != e.tags) dao.upsertEntry(e.copy(tags = renamed))
+            }
+        }
+        dao.upsertTag(MoneyTagEntity(name, color, before?.sortOrder ?: (dao.maxTagOrder() + 1)))
+    }
+
+    /** Entries stay; they just lose the tag. */
+    suspend fun deleteTag(name: String) {
+        dao.deleteTag(name)
+        dao.taggedEntries().forEach { e ->
+            val stripped = MoneyTags.remove(e.tags, name)
+            if (stripped != e.tags) dao.upsertEntry(e.copy(tags = stripped))
+        }
+    }
+
+    // ---- money books ----
+
+    /** Saves an extra book and returns its id. */
+    suspend fun saveLedger(before: MoneyLedgerEntity?, name: String, currency: String, start: Double): String {
+        val book = before?.copy(name = name, currency = currency, startBalance = start)
+            ?: MoneyLedgerEntity(MoneyStats.newId(), name, currency, start, dao.maxLedgerOrder() + 1)
+        dao.upsertLedger(book)
+        return book.id
+    }
+
+    /** Deletes a book with its entries and budgets. The main book cannot be deleted. */
+    suspend fun deleteLedger(id: String) {
+        if (id.isEmpty()) return
+        dao.deleteEntriesOfLedger(id)
+        dao.deleteBudgetsOfLedger(id)
+        dao.deleteLedger(id)
+    }
+
     // ---- accounts ----
 
     suspend fun saveAccount(account: MoneyAccountEntity) {
@@ -153,10 +228,11 @@ data class EntryDraft(
     val paidBy: String = "",
     val tags: String = "",
     val note: String = "",
+    val excludeFromBudget: Boolean = false,
 ) {
     class Built(val entry: MoneyEntryEntity?, val problem: String?)
 
-    /** [before] is the entry being changed: what the form does not show (its book, saved item, budget mark) stays. */
+    /** [before] is the entry being changed: what the form does not show (its book and saved item) stays. */
     fun build(before: MoneyEntryEntity?, categories: List<MoneyCategoryEntity>): Built {
         fun problem(text: String) = Built(null, text)
         val value = typedAmount(amount) ?: return problem("Enter an amount above zero, like 120 or 45+30.")
@@ -179,6 +255,7 @@ data class EntryDraft(
                 person = if (!transfer && (!expense || source == SOURCE_MINE)) person.trim() else "",
                 accountId = accountId, toAccountId = if (transfer) toAccountId else "",
                 tags = MoneyTags.join(MoneyTags.split(tags)),
+                excludeFromBudget = expense && excludeFromBudget,
             ),
             null,
         )
@@ -188,7 +265,7 @@ data class EntryDraft(
         fun of(e: MoneyEntryEntity) = EntryDraft(
             kind = e.kind, amount = MoneyStats.amountText(e.amount), name = e.name, categoryId = e.categoryId, date = e.date,
             accountId = e.accountId, toAccountId = e.toAccountId, person = e.person, source = e.source, paidBy = e.paidBy,
-            tags = e.tags.replace(",", ", "), note = e.note,
+            tags = e.tags.replace(",", ", "), note = e.note, excludeFromBudget = e.excludeFromBudget,
         )
     }
 }

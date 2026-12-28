@@ -83,4 +83,71 @@ class MoneyScreenTest {
             file.delete()
         }
     }
+
+    @Test
+    fun theOtherPagesShowTheSameMoneyAndSetBudgetsPeopleAndBooks() {
+        val file = File.createTempFile("moneypages", ".db")
+        val db = KairosDb.open(file)
+        try {
+            val board = MoneyBoard(db.moneyDao()) { LocalDate.of(2026, 12, 28) }
+            runComposeUiTest {
+                setContent {
+                    var view by remember { mutableStateOf(MoneyView()) }
+                    KairosTheme(ThemeMode.Light) {
+                        Column(Modifier.verticalScroll(rememberScrollState())) { MoneyScreen(board, settings = view, onSettings = { view = it }) }
+                    }
+                }
+                type("entry-amount", "250")
+                click("entry-cat-Food")
+                type("entry-name", "Thali")
+                type("entry-person", "Maa")
+                type("entry-tags", "lunch")
+                click("entry-save")
+                appears("money-entry-Thali")
+
+                click("money-page-Stats")
+                says("stats-title", "December 2026")
+                says("stats-spent", "₹250")
+                click("stats-back")
+                says("stats-spent", "₹0")
+
+                click("money-page-Calendar")
+                says("calendar-month", "December 2026")
+                click("calendar-2026-12-28")
+                appears("money-entry-Thali")
+
+                click("money-page-Budgets")
+                type("budget-amount", "1000")
+                click("budget-save")
+                says("budget-total", "₹750 left")
+                click("budget-cat-Food")
+                type("budget-cat-amount", "200")
+                click("budget-cat-save")
+                says("budget-Food", "₹50 over")
+                click("money-page-Entries")
+                says("budget-strip", "₹750 left")
+
+                click("money-page-People")
+                says("person-Maa", "Spent ₹250")
+                type("person-new", "Ravi")
+                click("person-add")
+                appears("person-Ravi")
+                click("tag-lunch")
+                appears("money-entry-Thali")
+
+                click("money-page-Books")
+                click("book-new")
+                type("book-name", "Goa")
+                click("book-save")
+                says("book-balance-Goa", "₹0")
+                says("money-book", "Goa")
+                says("book-balance-Main", "250")
+                click("money-page-Entries")
+                says("money-totals", "Spent ₹0")
+            }
+        } finally {
+            db.close()
+            file.delete()
+        }
+    }
 }

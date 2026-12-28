@@ -159,4 +159,55 @@ class MoneyBoardTest {
             file.delete()
         }
     }
+
+    @Test
+    fun aBookKeepsItsOwnEntriesAndBudgetsAndDeletingItLeavesTheMainOne() = withBoard { board, db ->
+        board.start()
+        val categories = board.book().categories
+        board.save(draft("100").build(null, categories).entry!!)
+        val trip = board.saveLedger(null, "Goa", "$", 500.0)
+        board.save(draft("40").build(null, categories).entry!!.copy(ledgerId = trip))
+        board.saveBudget("", "", 1000.0)
+        board.saveBudget(trip, "", 200.0)
+        board.saveBudget(trip, "", 300.0)
+
+        val open = board.watch(trip).first()
+        assertEquals(trip, open.ledger)
+        assertEquals(listOf(40.0), open.entries.map { it.amount })
+        assertEquals(listOf(300.0), open.budgets.map { it.amount })
+        // Accounts count the money in every book.
+        assertEquals(2, open.everyEntry.size)
+        assertEquals(listOf(100.0), board.book().entries.map { it.amount })
+
+        board.deleteLedger(trip)
+        board.deleteLedger("")
+        val after = board.watch(trip).first()
+        assertEquals("", after.ledger)
+        assertEquals(listOf(100.0), after.everyEntry.map { it.amount })
+        assertEquals(listOf(1000.0), db.moneyDao().allBudgets().map { it.amount })
+    }
+
+    @Test
+    fun deletingTheTotalBudgetTakesTheCategoryOnesWithIt() = withBoard { board, db ->
+        board.start()
+        board.saveBudget("", "", 1000.0)
+        board.saveBudget("", "x-food", 300.0)
+        board.deleteBudget(board.book().budgets.first { it.categoryId == "x-food" })
+        assertEquals(1, db.moneyDao().allBudgets().size)
+        board.saveBudget("", "x-food", 300.0)
+        board.deleteBudget(board.book().budgets.first { it.categoryId.isEmpty() })
+        assertTrue(db.moneyDao().allBudgets().isEmpty())
+    }
+
+    @Test
+    fun renamingATagFollowsItsEntriesAndDeletingItKeepsThem() = withBoard { board, db ->
+        board.start()
+        val categories = board.book().categories
+        board.save(draft("10").copy(tags = "trip, lunch").build(null, categories).entry!!)
+        board.saveTag("Goa", 0xFF2196F3, "trip")
+        assertEquals("Goa,lunch", board.book().entries.single().tags)
+        assertEquals(listOf("Goa", "lunch"), db.moneyDao().allTags().map { it.name })
+        board.deleteTag("Goa")
+        assertEquals("lunch", board.book().entries.single().tags)
+    }
 }

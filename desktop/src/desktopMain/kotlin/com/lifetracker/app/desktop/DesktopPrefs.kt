@@ -53,6 +53,11 @@ data class DesktopPrefs(
     val moneyRange: String = "All",
     val moneyFrom: String = "",
     val moneyTo: String = "",
+    /** The open money book ("" = the main one), what the main one is called, the day a budget month starts, and people added by name. */
+    val moneyLedger: String = "",
+    val moneyMainName: String = "Main",
+    val moneyStartDay: Int = 1,
+    val moneyPeople: List<String> = emptyList(),
 ) {
     fun toJson(): String = JSONObject().apply {
         x?.let { put("x", it) }
@@ -81,6 +86,10 @@ data class DesktopPrefs(
         put("moneyRange", moneyRange)
         put("moneyFrom", moneyFrom)
         put("moneyTo", moneyTo)
+        put("moneyLedger", moneyLedger)
+        put("moneyMainName", moneyMainName)
+        put("moneyStartDay", moneyStartDay)
+        put("moneyPeople", org.json.JSONArray(moneyPeople))
     }.toString(2)
 
     /** The same prefs with the window's place updated. A maximized window keeps the size it had before it was maximized. */
@@ -126,6 +135,12 @@ data class DesktopPrefs(
                 moneyRange = json.optString("moneyRange", "All"),
                 moneyFrom = json.optString("moneyFrom", ""),
                 moneyTo = json.optString("moneyTo", ""),
+                moneyLedger = json.optString("moneyLedger", ""),
+                moneyMainName = json.optString("moneyMainName", "Main").trim().take(24).ifEmpty { "Main" },
+                moneyStartDay = json.optInt("moneyStartDay", 1).coerceIn(1, 28),
+                moneyPeople = json.optJSONArray("moneyPeople")?.let { a ->
+                    (0 until a.length()).mapNotNull { a.optString(it, "").trim().takeIf { s -> s.isNotEmpty() } }
+                } ?: emptyList(),
             )
         }
     }

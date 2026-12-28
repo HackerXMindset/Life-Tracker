@@ -63,7 +63,8 @@ fun MoneyScreen(
 ) {
     val p = LocalPaper.current
     val scope = rememberCoroutineScope()
-    val book by remember(board) { board.watch() }.collectAsState(null)
+    val book by remember(board, settings.ledger) { board.watch(settings.ledger) }.collectAsState(null)
+    var page by remember { mutableStateOf(MoneyPage.Entries) }
     var undo by remember { mutableStateOf<MoneyUndo?>(null) }
     var said by remember { mutableStateOf<String?>(null) }
 
@@ -83,15 +84,32 @@ fun MoneyScreen(
     LaunchedEffect(board, today) { act { board.start() } }
 
     val shown = book ?: return
-    val money = { value: Double -> MoneyStats.format(value, settings.currency) }
+    // An extra book has its own currency and starting money; the main one's are kept with this PC's settings.
+    val ledger = shown.ledgers.firstOrNull { it.id == shown.ledger }
+    val currency = ledger?.currency ?: settings.currency
+    val money = { value: Double -> MoneyStats.format(value, currency) }
 
     fun added(entry: MoneyEntryEntity) {
         said = null
         undo = MoneyUndo("Added ${entry.name}, ${money(entry.amount)}.") { board.delete(entry) }
     }
 
+    val change: (MoneyEntryEntity) -> Unit = { entry -> act { board.save(entry) } }
+    val remove: (MoneyEntryEntity) -> Unit = { entry ->
+        act {
+            board.delete(entry)
+            undo = MoneyUndo("Deleted ${entry.name}.") { board.save(entry) }
+        }
+    }
+
+    @Composable
+    fun list(title: String, entries: List<MoneyEntryEntity>) = Entries(title, shown, entries, today, currency, change, remove)
+
     Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Balance(shown, today, settings, onSettings)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            MoneyPage.entries.forEach { one -> PaperPill(one.label, page == one, { page = one }, Modifier.testTag("money-page-${one.name}")) }
+        }
+        if (ledger != null) Text("Book: ${ledger.name}", fontSize = 13.sp, color = p.ink, modifier = Modifier.testTag("money-book"))
         said?.let { Text(it, fontSize = 13.sp, color = p.bad, modifier = Modifier.testTag("money-said")) }
         undo?.let { u ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -99,29 +117,39 @@ fun MoneyScreen(
                 PaperButton("Undo", { undo = null; act(u.run) }, Modifier.testTag("money-undo"), style = PaperButtonStyle.Ghost, small = true)
             }
         }
-        QuickLog(shown, money) { item -> act { added(board.log(item)) } }
-        PaperCard(Modifier.fillMaxWidth()) {
-            Text("New entry", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
-            Spacer(Modifier.height(8.dp))
-            EntryForm(null, shown, today, settings.currency, "entry", save = { entry -> act { board.save(entry); added(entry) } })
-        }
-        val (low, high) = MoneyRange.bounds(settings.range, today)
-        val inRange = shown.entries.filter { MoneyRange.contains(it.date, low, high) }
-        Entries(
-            shown, inRange, today, settings.currency,
-            save = { entry -> act { board.save(entry) } },
-            delete = { entry ->
-                act {
-                    board.delete(entry)
-                    undo = MoneyUndo("Deleted ${entry.name}.") { board.save(entry) }
+        when (page) {
+            MoneyPage.Entries -> {
+                Balance(shown, today, settings, currency, ledger?.startBalance, onSettings)
+                BudgetStrip(shown, today, settings.monthStartDay, money)
+                QuickLog(shown, money) { item -> act { added(board.log(item, shown.ledger)) } }
+                PaperCard(Modifier.fillMaxWidth()) {
+                    Text("New entry", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
+                    Spacer(Modifier.height(8.dp))
+                    EntryForm(null, shown, today, currency, "entry", save = { typed ->
+                        val entry = typed.copy(ledgerId = shown.ledger)
+                        act { board.save(entry); added(entry) }
+                    })
                 }
-            },
-        )
-        ByCategory(shown, inRange, money)
-        SavedItemsCard(board, shown, settings.currency, ::act)
-        CategoriesCard(board, shown, ::act) { said = it }
-        AccountsCard(board, shown, settings.currency, ::act)
+                val (low, high) = MoneyRange.bounds(settings.range, today)
+                val inRange = shown.entries.filter { MoneyRange.contains(it.date, low, high) }
+                list("Entries", inRange)
+                ByCategory(shown, inRange, money)
+                SavedItemsCard(board, shown, currency, ::act)
+                CategoriesCard(board, shown, ::act) { said = it }
+                AccountsCard(board, shown, currency, ::act)
+            }
+            MoneyPage.Stats -> MoneyStatsPage(shown, today, currency)
+            MoneyPage.Calendar -> MoneyCalendarPage(shown, today, currency) { title, entries -> list(title, entries) }
+            MoneyPage.Budgets -> BudgetsPage(board, shown, today, currency, settings, onSettings, ::act)
+            MoneyPage.People -> PeoplePage(board, shown, currency, settings, onSettings, ::act) { title, entries -> list(title, entries) }
+            MoneyPage.Books -> BooksPage(board, shown, settings, onSettings, ::act)
+        }
     }
+}
+
+/** The pages inside Money. */
+internal enum class MoneyPage(val label: String) {
+    Entries("Entries"), Stats("Stats"), Calendar("Calendar"), Budgets("Budgets"), People("People and tags"), Books("Books"),
 }
 
 /** What the Money page remembers on this PC. */
@@ -129,6 +157,10 @@ data class MoneyView(
     val currency: String = DEFAULT_CURRENCY,
     val startingBalance: Double = 0.0,
     val range: RangeChoice = RangeChoice(),
+    val ledger: String = "",
+    val mainName: String = "Main",
+    val monthStartDay: Int = 1,
+    val people: List<String> = emptyList(),
 ) {
     companion object {
         const val DEFAULT_CURRENCY = "₹"
@@ -137,15 +169,23 @@ data class MoneyView(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Balance(book: MoneyBook, today: LocalDate, settings: MoneyView, onSettings: (MoneyView) -> Unit) {
+private fun Balance(
+    book: MoneyBook,
+    today: LocalDate,
+    settings: MoneyView,
+    currency: String,
+    /** The open extra book's starting money, or null in the main book. */
+    bookStart: Double?,
+    onSettings: (MoneyView) -> Unit,
+) {
     val p = LocalPaper.current
     var editing by remember { mutableStateOf(false) }
     val range = settings.range
     val (low, high) = MoneyRange.bounds(range, today)
     val totals = MoneyStats.totals(book.entries.filter { MoneyRange.contains(it.date, low, high) })
     // Money you started with counts once, so only in the all-time balance, as on the phone.
-    val balance = MoneyStats.balance(if (range.mode == RangeMode.All) settings.startingBalance else 0.0, totals)
-    fun money(value: Double) = MoneyStats.format(value, settings.currency)
+    val balance = MoneyStats.balance(if (range.mode == RangeMode.All) bookStart ?: settings.startingBalance else 0.0, totals)
+    fun money(value: Double) = MoneyStats.format(value, currency)
 
     PaperCard(Modifier.fillMaxWidth()) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -175,6 +215,7 @@ private fun Balance(book: MoneyBook, today: LocalDate, settings: MoneyView, onSe
         if (totals.paidByOthers > 0 || totals.toDecide > 0) {
             Text("Paid by others ${money(totals.paidByOthers)}  ·  To decide ${money(totals.toDecide)}", fontSize = 12.sp, color = p.ink2)
         }
+        if (bookStart != null) return@PaperCard
         Spacer(Modifier.height(8.dp))
         PaperButton(if (editing) "Close" else "Money settings", { editing = !editing }, Modifier.testTag("money-settings"), style = PaperButtonStyle.Ghost, small = true)
         if (editing) {
@@ -228,6 +269,7 @@ private fun dayName(date: String, today: LocalDate): String {
 /** The entries of the chosen stretch of time, a day at a time, with search. */
 @Composable
 private fun Entries(
+    title: String,
     book: MoneyBook,
     entries: List<MoneyEntryEntity>,
     today: LocalDate,
@@ -244,7 +286,7 @@ private fun Entries(
 
     PaperCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Entries", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
             Spacer(Modifier.weight(1f))
             Text("Search", fontSize = 13.sp, color = p.ink2)
             Field(query, "money-search", 220.dp) { query = it; limit = PAGE }
@@ -302,7 +344,7 @@ private fun Entries(
 
 /** Where the money went, and where it came from, in the chosen stretch of time. */
 @Composable
-private fun ByCategory(book: MoneyBook, entries: List<MoneyEntryEntity>, money: (Double) -> String) {
+internal fun ByCategory(book: MoneyBook, entries: List<MoneyEntryEntity>, money: (Double) -> String) {
     val p = LocalPaper.current
     val spent = MoneyStats.byCategory(entries.filter(MoneyStats::countsAgainstAllowance), KIND_EXPENSE)
     val income = MoneyStats.byCategory(entries, KIND_INCOME)
