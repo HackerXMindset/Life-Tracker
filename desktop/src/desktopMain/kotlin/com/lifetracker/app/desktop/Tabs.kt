@@ -6,7 +6,7 @@ enum class Tab(val label: String, val coming: String) {
     Focus("Focus", "A timer that blocks nothing and afterwards says what pulled you away."),
     Food("Food", "Meals, water, weight and goals, with the food database. Phase 5."),
     Habits("Habits", "Your habits, streaks and reminders, the Classic cards. Phase 5."),
-    Money("Money", "Income and spending. Phase 5."),
+    Money("Money", "Income and spending."),
     Stats("Stats", "Totals by day or range: top programs, top sites, time per category."),
     Settings("Settings", "Every switch and goal."),
 }

@@ -28,8 +28,10 @@ import androidx.room.RoomDatabase
         NutrientEntity::class,
         FoodNutrientEntity::class, SupplementEntity::class, SupplementTakenEntity::class, WeightEntity::class, FastEntity::class,
         BatchEntity::class, MealPlanEntity::class, FoodTrackerEntity::class, TrackerEventEntity::class,
+        MoneyCategoryEntity::class, MoneyItemEntity::class, MoneyEntryEntity::class, MoneyLedgerEntity::class, MoneyBudgetEntity::class,
+        MoneyAccountEntity::class, MoneyTagEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class KairosDatabase : RoomDatabase() {
@@ -40,4 +42,6 @@ abstract class KairosDatabase : RoomDatabase() {
     abstract fun foodDao(): FoodDao
 
     abstract fun foodExtrasDao(): FoodExtrasDao
+
+    abstract fun moneyDao(): MoneyDao
 }

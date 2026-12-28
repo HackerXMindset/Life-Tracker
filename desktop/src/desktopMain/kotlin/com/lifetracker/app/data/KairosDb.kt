@@ -14,8 +14,24 @@ object KairosDb {
         return Room.databaseBuilder<KairosDatabase>(name = file.absolutePath)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
-            .addMigrations(FOOD_TABLES, FOOD_EXTRA_TABLES)
+            .addMigrations(FOOD_TABLES, FOOD_EXTRA_TABLES, MONEY_TABLES)
             .build()
+    }
+
+    /** Version 4: the phone's money tables. */
+    private val MONEY_TABLES = object : Migration(3, 4) {
+        override fun migrate(connection: SQLiteConnection) {
+            listOf(
+                "CREATE TABLE IF NOT EXISTS `money_categories` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `color` INTEGER NOT NULL, `kind` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, `archived` INTEGER NOT NULL, `icon` TEXT NOT NULL, `parentId` TEXT NOT NULL, PRIMARY KEY(`id`))",
+                "CREATE TABLE IF NOT EXISTS `money_items` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `kind` INTEGER NOT NULL, `categoryId` TEXT NOT NULL, `amount` REAL NOT NULL, `type` INTEGER NOT NULL, `chargeDay` INTEGER NOT NULL, `startDate` TEXT NOT NULL, `endDate` TEXT NOT NULL, `lastPosted` TEXT NOT NULL, `archived` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, `source` INTEGER NOT NULL, `paidBy` TEXT NOT NULL, PRIMARY KEY(`id`))",
+                "CREATE TABLE IF NOT EXISTS `money_entries` (`id` TEXT NOT NULL, `date` TEXT NOT NULL, `kind` INTEGER NOT NULL, `categoryId` TEXT NOT NULL, `name` TEXT NOT NULL, `amount` REAL NOT NULL, `note` TEXT NOT NULL, `itemId` TEXT NOT NULL, `source` INTEGER NOT NULL, `paidBy` TEXT NOT NULL, `person` TEXT NOT NULL, `accountId` TEXT NOT NULL, `toAccountId` TEXT NOT NULL, `tags` TEXT NOT NULL, `excludeFromBudget` INTEGER NOT NULL, `ledgerId` TEXT NOT NULL, PRIMARY KEY(`id`))",
+                "CREATE INDEX IF NOT EXISTS `index_money_entries_date` ON `money_entries` (`date`)",
+                "CREATE TABLE IF NOT EXISTS `money_ledgers` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `currency` TEXT NOT NULL, `startBalance` REAL NOT NULL, `sortOrder` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                "CREATE TABLE IF NOT EXISTS `money_budgets` (`id` TEXT NOT NULL, `categoryId` TEXT NOT NULL, `amount` REAL NOT NULL, `createdAt` INTEGER NOT NULL, `ledgerId` TEXT NOT NULL, PRIMARY KEY(`id`))",
+                "CREATE TABLE IF NOT EXISTS `money_accounts` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `type` TEXT NOT NULL, `color` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, `archived` INTEGER NOT NULL, `startBalance` REAL NOT NULL, PRIMARY KEY(`id`))",
+                "CREATE TABLE IF NOT EXISTS `money_tags` (`name` TEXT NOT NULL, `color` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, PRIMARY KEY(`name`))",
+            ).forEach { connection.execSQL(it) }
+        }
     }
 
     /** Version 3: the phone's supplements, weigh-ins, fasts, meal prep, meal plans and food trackers. */

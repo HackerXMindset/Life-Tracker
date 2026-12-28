@@ -37,7 +37,9 @@ import androidx.compose.ui.unit.sp
 import com.lifetracker.app.data.HabitMode
 import com.lifetracker.app.browser.BrowserLink
 import com.lifetracker.app.habits.HabitBoard
+import com.lifetracker.app.data.MoneyRange
 import com.lifetracker.app.food.FoodBoard
+import com.lifetracker.app.money.MoneyBoard
 import com.lifetracker.app.timeline.CategoryRules
 import com.lifetracker.app.timeline.DayEdit
 import com.lifetracker.app.timeline.Segment
@@ -74,6 +76,7 @@ fun App(
     plan: DayPlan? = null,
     habits: HabitBoard? = null,
     food: FoodBoard? = null,
+    money: MoneyBoard? = null,
     today: () -> LocalDate = LocalDate::now,
     rules: CategoryRules = CategoryRules(),
     onCategory: (String, String) -> Unit = { _, _ -> },
@@ -91,7 +94,7 @@ fun App(
         Row(Modifier.fillMaxSize().background(p.bg)) {
             Sidebar(tab, onPick = { tab = it })
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase, focus, focusActions, habits, food)
+                Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase, focus, focusActions, habits, food, money)
             }
         }
     } }
@@ -156,6 +159,7 @@ private fun Page(
     focusActions: FocusActions,
     habits: HabitBoard?,
     food: FoodBoard?,
+    money: MoneyBoard?,
 ) {
     val p = LocalPaper.current
     Column(
@@ -232,7 +236,18 @@ private fun Page(
                 onBody = { onPrefs(prefs.copy(weightGoalKg = it.weightGoalKg, fastStartMs = it.fastStartMs, fastGoalHours = it.fastGoalHours)) },
             )
         }
-        if (tab != Tab.Timeline && tab != Tab.Stats && tab != Tab.Focus && !(tab == Tab.Habits && habits != null) && !(tab == Tab.Food && food != null)) {
+        if (tab == Tab.Money && money != null) {
+            MoneyScreen(
+                money, Modifier.widthIn(max = 760.dp).fillMaxWidth(),
+                settings = MoneyView(prefs.moneyCurrency, prefs.moneyStart, MoneyRange.parse(prefs.moneyRange, prefs.moneyFrom, prefs.moneyTo)),
+                onSettings = {
+                    onPrefs(prefs.copy(moneyCurrency = it.currency, moneyStart = it.startingBalance, moneyRange = it.range.mode.name,
+                        moneyFrom = it.range.from?.toString().orEmpty(), moneyTo = it.range.to?.toString().orEmpty()))
+                },
+            )
+        }
+        val built = (tab == Tab.Habits && habits != null) || (tab == Tab.Food && food != null) || (tab == Tab.Money && money != null)
+        if (tab != Tab.Timeline && tab != Tab.Stats && tab != Tab.Focus && !built) {
             PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
                 PaperChip("Not built yet")
                 Spacer(Modifier.height(10.dp))
