@@ -54,6 +54,7 @@ private const val PAGE = 60
 private class MoneyUndo(val words: String, val run: suspend () -> Unit)
 
 /** The Money page: the balance, adding what you spent or received, the list, and what repeats. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MoneyScreen(
     board: MoneyBoard,
