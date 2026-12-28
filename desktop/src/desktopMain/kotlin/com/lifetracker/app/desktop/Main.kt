@@ -1,5 +1,10 @@
 package com.lifetracker.app.desktop
 
+import kotlinx.coroutines.CancellationException
+import java.time.format.DateTimeFormatter
+import java.time.LocalTime
+import com.lifetracker.app.sync.SyncMemory
+import com.lifetracker.app.sync.HabitFolderSync
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -129,6 +134,28 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
         position = if (fitted.x != null && fitted.y != null) WindowPosition(fitted.x.dp, fitted.y.dp) else WindowPosition.PlatformDefault,
         placement = if (prefs.maximized) WindowPlacement.Maximized else WindowPlacement.Floating,
     )
+
+    // Habits go both ways through the folder shared with the phone, only while one is chosen.
+    val habitSync = remember { HabitFolderSync(kairosDb.habitDao(), kairosDb.planDao(), SyncMemory(File(AppDirs.base(), "sync.json"))) }
+    var syncStatus by remember { mutableStateOf<String?>(null) }
+    var syncAsked by remember { mutableStateOf(0) }
+    LaunchedEffect(prefs.syncFolder, syncAsked) {
+        if (prefs.syncFolder.isBlank()) {
+            syncStatus = null
+            return@LaunchedEffect
+        }
+        while (true) {
+            syncStatus = try {
+                val report = withContext(Dispatchers.IO) { habitSync.sync(File(prefs.syncFolder)) }
+                "${report.describe()} Last looked ${LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))}."
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                "Could not sync: ${e.message ?: e.javaClass.simpleName}"
+            }
+            delay(30_000)
+        }
+    }
 
     // Monthly money items are added on their day while Kairos keeps running, not only when the Money page is opened.
     LaunchedEffect(moneyBoard) {
@@ -261,6 +288,8 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
                 addMinute = { focusDesk.addMinute() }, advance = focusDesk::advance, end = focusDesk::end,
                 startFor = { habitId, label, minutes, rest -> focusDesk.start(label, minutes, rest, habitId) },
             ),
+            syncStatus = syncStatus,
+            onSyncNow = { syncAsked++ },
             autostart = autostartState,
             onAutostart = { want ->
                 autostartState = if (autostart.set(want)) {

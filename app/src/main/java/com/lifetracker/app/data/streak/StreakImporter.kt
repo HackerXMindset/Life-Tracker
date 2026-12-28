@@ -160,11 +160,16 @@ object StreakImporter {
 
         var completionsAdded = 0
         var focusAdded = 0
+        // A file from Kairos on your PC holds this app's own habits, whatever the habit data setting says.
+        val fromKairos = data.writer == StreakBackupWriter.KAIROS
+        val takeHabits = importHabits || fromKairos
 
         db.withTransaction {
-            if (importHabits) {
+            if (takeHabits) {
+                // A Kairos file only adds categories that are missing; the ones here stay as they are.
+                val here = if (fromKairos) habitDao.allCategories().map { it.id }.toSet() else emptySet()
                 habitDao.upsertCategories(
-                    data.categories.map { CategoryEntity(it.id, it.name, it.color, it.order) },
+                    data.categories.filter { it.id !in here }.map { CategoryEntity(it.id, it.name, it.color, it.order) },
                 )
             }
 
@@ -173,7 +178,7 @@ object StreakImporter {
             // A habit hidden or cleared here keeps that when Streak's copy is read again.
             val localHabits = habitDao.allHabits().associateBy { it.id }
             val completions = ArrayList<CompletionEntity>()
-            val habits = (if (importHabits) data.habits else emptyList()).map { h ->
+            val habits = (if (takeHabits) data.habits else emptyList()).map { h ->
                 val first = h.completions.minOfOrNull { it.date }
                 val startedOn = listOfNotNull(h.createdOn, first).minOrNull() ?: LocalDate.now()
                 for (c in h.completions) {
@@ -197,7 +202,7 @@ object StreakImporter {
                     anyAmount = h.anyAmount,
                     startMinute = h.startMinute,
                     durationMinutes = h.durationMinutes,
-                    startedOn = startedOn.toString(),
+                    startedOn = listOfNotNull(startedOn.toString(), localHabits[h.id]?.startedOn?.takeIf { fromKairos }).min(),
                     archived = h.archived,
                     sortOrder = h.order,
                     raw = h.raw,
@@ -205,7 +210,12 @@ object StreakImporter {
                     clearedAt = localHabits[h.id]?.clearedAt ?: 0L,
                 )
             }
-            habitDao.upsertHabits(habits)
+            // From Kairos, the newer change to a habit's details wins; its ticked days are merged either way.
+            val mine = if (fromKairos) sync.changes else emptyMap()
+            val mineEdited = if (fromKairos) sync.noteEdits(localHabits.values.toList()) else emptyMap()
+            val taken = if (!fromKairos) habits else habits.filter { StreakMerge.takes(it.id in localHabits, data.edited[it.id], mineEdited[it.id]) }
+            habitDao.upsertHabits(taken)
+            if (fromKairos) taken.forEach { sync.learnEdit(it, data.edited[it.id] ?: StreakMerge.BASELINE) }
             habitDao.upsertCompletions(completions)
 
             // To-dos: Streak's details win, but a to-do you ticked here stays ticked.
@@ -230,10 +240,10 @@ object StreakImporter {
                 },
             )
 
-            if (importHabits) {
+            if (takeHabits) {
                 val localNotes = planDao.allNotes().associateBy { it.id }
                 planDao.upsertNotes(
-                    data.notes.map {
+                    data.notes.filter { !fromKairos || StreakMerge.takes(it.id in localNotes, data.changes[it.id], mine[it.id]) }.map {
                         NoteEntity(
                             it.id, it.habitId, it.date?.toString() ?: "", it.type, it.text, it.minutes, it.createdAt,
                             deletedAt = localNotes[it.id]?.deletedAt ?: 0L,
@@ -312,13 +322,13 @@ object StreakImporter {
 
         return ImportResult(
             fileName = fileName,
-            habits = if (importHabits) data.habits.size else 0,
+            habits = if (takeHabits) data.habits.size else 0,
             completionsAdded = completionsAdded,
             focusAdded = focusAdded,
             todos = data.todos.size,
             datedTodos = data.todos.count { it.date != null },
-            notes = if (importHabits) data.notes.size else 0,
-            habitsSkipped = !importHabits,
+            notes = if (takeHabits) data.notes.size else 0,
+            habitsSkipped = !takeHabits,
         )
     }
 }

@@ -31,6 +31,8 @@ object StreakParser {
             todos = records(root, "todos").mapNotNull { guarded { todo(it) } },
             todoTags = records(root, "todoTags").mapNotNull { guarded { todoTag(it) } },
             device = root.optString("device"),
+            writer = root.optString("writer"),
+            edited = stamps(root, "edited"),
             deleted = stamps(root, "deleted"),
             cleared = stamps(root, "cleared"),
             changes = stamps(root, "changes"),

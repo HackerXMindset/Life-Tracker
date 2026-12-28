@@ -231,8 +231,8 @@ fun HabitsSettingsScreen(onBack: () -> Unit, vm: HabitsViewModel = androidx.life
         item { PaperSection("Send your changes to Streak", "what you changed here") }
         item {
             SetupNote(
-                "Streak can take in changes from a shared folder. This app writes a Streak backup file there holding only " +
-                    "what you changed here (new habits, edits, ticks, notes). Streak reads it the next time it checks the folder.",
+                "Streak, or Kairos on your PC, can take in changes from a shared folder. This app writes a Streak backup file there holding only " +
+                    "what you changed here (new habits, edits, ticks, notes). The other app reads it the next time it checks the folder.",
             )
         }
         item {
