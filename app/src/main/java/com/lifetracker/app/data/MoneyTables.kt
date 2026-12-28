@@ -7,7 +7,6 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
-import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 /*
@@ -374,22 +373,4 @@ object DefaultMoneyCategories {
         MoneyCategoryEntity("i-salary", "Salary", 0xFF17785AL, KIND_INCOME, 1, false, "banknote"),
         MoneyCategoryEntity("i-other", "Other income", 0xFF738078L, KIND_INCOME, 2, false, "coins"),
     )
-
-    /** Fills an empty table. Never overwrites a row that is already there. */
-    fun seed(db: SupportSQLiteDatabase) {
-        for (c in list) {
-            db.execSQL(
-                "INSERT OR IGNORE INTO `money_categories` (`id`, `name`, `color`, `kind`, `sortOrder`, `archived`, `icon`) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                arrayOf<Any?>(c.id, c.name, c.color, c.kind, c.sortOrder, if (c.archived) 1 else 0, c.icon),
-            )
-        }
-    }
-
-    /** Database 22: the starter categories get their icons. A category you already gave an icon keeps it. */
-    fun giveIcons(db: SupportSQLiteDatabase) {
-        for (c in list) {
-            db.execSQL("UPDATE `money_categories` SET `icon` = ? WHERE `id` = ? AND `icon` = ''", arrayOf<Any?>(c.icon, c.id))
-        }
-    }
 }

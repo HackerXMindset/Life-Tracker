@@ -47,6 +47,12 @@ data class DesktopPrefs(
     /** When the running fast started, or 0 when not fasting. */
     val fastStartMs: Long = 0,
     val fastGoalHours: Int = 16,
+    /** The money page: your currency sign, what you had before you began, and the stretch of time it shows. */
+    val moneyCurrency: String = "₹",
+    val moneyStart: Double = 0.0,
+    val moneyRange: String = "All",
+    val moneyFrom: String = "",
+    val moneyTo: String = "",
 ) {
     fun toJson(): String = JSONObject().apply {
         x?.let { put("x", it) }
@@ -70,6 +76,11 @@ data class DesktopPrefs(
         put("weightGoalKg", weightGoalKg)
         put("fastStartMs", fastStartMs)
         put("fastGoalHours", fastGoalHours)
+        put("moneyCurrency", moneyCurrency)
+        put("moneyStart", moneyStart)
+        put("moneyRange", moneyRange)
+        put("moneyFrom", moneyFrom)
+        put("moneyTo", moneyTo)
     }.toString(2)
 
     /** The same prefs with the window's place updated. A maximized window keeps the size it had before it was maximized. */
@@ -110,6 +121,11 @@ data class DesktopPrefs(
                 weightGoalKg = json.optDouble("weightGoalKg", 0.0).takeIf { it.isFinite() && it > 0 } ?: 0.0,
                 fastStartMs = json.optLong("fastStartMs", 0L).coerceAtLeast(0L),
                 fastGoalHours = json.optInt("fastGoalHours", 16).coerceIn(1, 72),
+                moneyCurrency = json.optString("moneyCurrency", "₹").trim().take(4).ifEmpty { "₹" },
+                moneyStart = json.optDouble("moneyStart", 0.0).takeIf { it.isFinite() } ?: 0.0,
+                moneyRange = json.optString("moneyRange", "All"),
+                moneyFrom = json.optString("moneyFrom", ""),
+                moneyTo = json.optString("moneyTo", ""),
             )
         }
     }
