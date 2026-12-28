@@ -1,7 +1,5 @@
 package com.lifetracker.app.data
 
-import android.content.Context
-import androidx.core.content.edit
 
 /**
  * One box of the new-food form, and one number the photo reader is asked for.
@@ -73,15 +71,5 @@ object FoodFields {
         val more = nutrients.filter { !it.hidden && it.id !in have && it.id !in fixedIds }.sortedBy { it.sortOrder }.map { nutrientField(it) }
         return FIXED.filter { it.id !in have } + more
     }
-
-    fun load(context: Context): List<String> =
-        decode(context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString("ids", null))
-
-    fun save(context: Context, ids: List<String>) {
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("ids", encode(ids)) }
-    }
-
-    /** The boxes as they are now, for the form and for the photo reader. */
-    suspend fun defs(context: Context): List<FieldDef> =
-        defsFor(load(context), AppDatabase.get(context).foodDao().allNutrients())
 }
+

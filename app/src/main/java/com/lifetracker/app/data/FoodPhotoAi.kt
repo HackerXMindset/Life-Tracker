@@ -9,7 +9,6 @@ import androidx.core.content.edit
 import androidx.exifinterface.media.ExifInterface
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.util.Base64
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -24,21 +23,6 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
-
-/** What a key may be used for. */
-enum class KeyUse(val id: String, val label: String) {
-    BOTH("both", "Everything"), FOOD("food", "Food only"), ASSISTANT("assistant", "Assistant only");
-
-    /** Whether a key set to this may be used for [job] (FOOD or ASSISTANT). */
-    fun allows(job: KeyUse): Boolean = this == BOTH || this == job
-
-    companion object {
-        fun of(id: String?): KeyUse = entries.firstOrNull { it.id == id } ?: BOTH
-    }
-}
-
-/** One key of the pool of a provider, with a name to tell it apart and what it may be used for. */
-data class AiKey(val key: String, val label: String = "", val use: KeyUse = KeyUse.BOTH)
 
 /**
  * The keys and models for "fill from a photo" and the assistant. Kept in a file that is left out of backups, so the keys stay on this phone.
@@ -103,7 +87,7 @@ object FoodAiSettings {
         prefs(context).getString(slot(provider, "strong"), null)?.trim().orEmpty().ifEmpty { defaultStrong(provider) }
 
     /** A model field can hold several names, separated by commas or line breaks: they are tried in order. */
-    fun modelList(text: String): List<String> = text.split(',', '\n', ';').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+    fun modelList(text: String): List<String> = FoodAiText.modelList(text)
 
     /** [text] with [id] added at the end, unless it is already there. */
     fun addModel(text: String, id: String): String {
@@ -158,88 +142,11 @@ object FoodAiSettings {
     }
 }
 
-/** One food on the plate, as the photo reader saw it. */
-data class PhotoItem(
-    val name: String,
-    val grams: Double,
-    val kcal: Double,
-    val protein: Double,
-    val carbs: Double,
-    val fat: Double,
-    /** The id of the database food the AI picked for it from the shortlist ("" for none); after [FoodGrounding] the id that was used. */
-    val dbId: String = "",
-    /** True when these numbers were taken from the food database, not guessed by the AI. */
-    val fromDb: Boolean = false,
-) {
-    fun label(): String = if (grams > 0) name + " " + Math.round(grams) + " g" else name
-}
-
-/** What the model said about one photo. Every number is for the whole serving shown ([servingGrams]), not per 100 g. */
-data class PhotoFood(
-    val name: String,
-    val servingGrams: Double,
-    val kcal: Double,
-    val protein: Double,
-    val carbs: Double,
-    val fat: Double,
-    val fiber: Double,
-    val sugar: Double,
-    val sodiumMg: Double,
-    val sat: Double,
-    val mono: Double,
-    val poly: Double,
-    val drink: Boolean,
-    val ingredients: List<String>,
-    /** True when the model gave no weight, so 100 g was assumed. */
-    val weightGuessed: Boolean,
-    /** Vitamins, minerals and your own nutrients for the whole serving, by nutrient id. Only the ones you asked for in your boxes. */
-    val micro: Map<String, Double> = emptyMap(),
-    /** The foods the photo reader saw on the plate, each with its own weight and main numbers (for the whole amount seen). */
-    val items: List<PhotoItem> = emptyList(),
-    /** Grams of cooking oil, ghee, butter, cream or dressing the reader thinks went into it. Already counted in the calories and fat. */
-    val cookingFatG: Double = 0.0,
-    /** The share (0 to 1) of the calories that came from the food database instead of the AI's own numbers. */
-    val dbShare: Double = 0.0,
-) {
-    /** True when (nearly) all of the calories come from the food database. */
-    val fromDatabase: Boolean get() = dbShare >= FoodGrounding.DATABASE_SHARE
-
-    /** True when the plate holds several foods with calories of their own, so they can be ticked one by one. */
-    val canSplit: Boolean get() = items.size >= 2 && items.sumOf { it.kcal } > 0
-
-    /** The numbers per 100 g (or 100 ml), which is how foods are kept. */
-    fun per100(): PhotoFood {
-        val k = 100.0 / servingGrams
-        return copy(
-            servingGrams = 100.0, kcal = kcal * k, protein = protein * k, carbs = carbs * k, fat = fat * k,
-            fiber = fiber * k, sugar = sugar * k, sodiumMg = sodiumMg * k, sat = sat * k, mono = mono * k, poly = poly * k,
-            micro = micro.mapValues { it.value * k },
-            items = emptyList(),
-        )
-    }
-}
-
-/** [busy] marks a model whose free allowance is used up, so the next model can be tried at once. */
-class PhotoAiException(
-    message: String,
-    val offline: Boolean = false,
-    val busy: Boolean = false,
-    /** The model did not answer in time. */
-    val slow: Boolean = false,
-    /** The provider had a problem of its own (a 5xx) that outlasted the retries. */
-    val server: Boolean = false,
-    /** The key was refused or has no credit left: the next key is tried, and this one rests for hours. */
-    val keyProblem: Boolean = false,
-    /** For a busy answer: how many milliseconds this key and model should rest (0 when not known). */
-    val coolMs: Long = 0L,
-) : IOException(message)
-
 /**
  * Asks Google's Gemini what is in a food photo. The method is the one the open-source calorie apps (Fud AI, CalorieMate) use:
  * a small JPEG goes inline with a prompt that asks for JSON only, with thinking turned down so the answer is quick,
  * and the result is shown to you to check before anything is saved.
  */
-private fun JSONObject.positive(key: String): Double = if (isNull(key)) 0.0 else optDouble(key, 0.0).takeIf { it.isFinite() && it > 0 } ?: 0.0
 
 object FoodPhotoAi {
     private const val BASE = "https://generativelanguage.googleapis.com/v1beta"
@@ -254,220 +161,38 @@ object FoodPhotoAi {
             .build()
     }
 
-    /** The JSON the model is asked to answer with: only the boxes in the form, then (for a plate) the foods on it. */
-    private fun shape(fields: List<FieldDef>, withItems: Boolean): String {
-        val fixed = fields.filter { it.fixed }.ifEmpty { listOf(FoodFields.FIXED.first()) }
-        val nutrients = fields.filter { !it.fixed }
-        val shape = StringBuilder("{\"name\":\"...\",\"serving_size_grams\":0")
-        for (f in fixed) shape.append(",\"").append(f.aiKey).append("\":").append(if (f.id == FoodFields.KCAL) "0" else "0.0")
-        if (nutrients.isNotEmpty()) {
-            shape.append(",\"nutrients\":{")
-            shape.append(nutrients.joinToString(",") { "\"" + it.aiKey + "\":0.0" })
-            shape.append("}")
-        }
-        shape.append(",\"is_drink\":false")
-        if (withItems) shape.append(",\"cooking_fat_grams\":0.0")
-        if (withItems) shape.append(",\"items\":[{\"name\":\"...\",\"grams\":0.0,\"calories\":0,\"protein\":0.0,\"carbs\":0.0,\"fat\":0.0,\"db_id\":null}]")
-        shape.append("}")
-        return shape.toString()
-    }
+    // The words of the requests and the reading of the answers live in [FoodAiText], which the PC app shares.
+    fun prompt(note: String, fields: List<FieldDef> = FoodFields.FIXED, corrections: List<Pair<String, String>> = emptyList(), database: String = ""): String =
+        FoodAiText.prompt(note, fields, corrections, database)
 
-    private fun nutrientUnits(fields: List<FieldDef>): String {
-        val nutrients = fields.filter { !it.fixed }
-        return if (nutrients.isEmpty()) "" else "In nutrients, give each amount in the unit shown: " +
-            nutrients.joinToString("; ") { it.aiKey + " = " + it.label + " in " + it.unit } + ". "
-    }
+    fun textPrompt(text: String, note: String, fields: List<FieldDef> = FoodFields.FIXED, corrections: List<Pair<String, String>> = emptyList(), database: String = ""): String =
+        FoodAiText.textPrompt(text, note, fields, corrections, database)
 
-    private const val UNITS = "Calories are an integer. Protein, carbs, fat, fiber, sugar and the fat types are grams; sodium is milligrams. "
+    fun labelPrompt(note: String, fields: List<FieldDef> = FoodFields.FIXED): String = FoodAiText.labelPrompt(note, fields)
 
-    private fun mealPrompt(
-        intro: String, fields: List<FieldDef>, hint: String, hintLead: String, seesPhoto: Boolean,
-        corrections: List<Pair<String, String>> = emptyList(),
-        database: String = "",
-    ): String = buildString {
-        append(intro + "\nRespond ONLY with JSON in this shape:\n" + shape(fields, withItems = true) + "\n")
-        append("All numbers are for the whole serving (serving_size_grams, or millilitres for a drink), not per 100 g. " + UNITS)
-        append(nutrientUnits(fields))
-        append("Give only the numbers listed in the shape above. ")
-        append(
-            "cooking_fat_grams is how many grams of cooking oil, ghee, butter, cream or dressing went into the food. It is already counted in the calories and fat, " +
-                "and it is 0 when there is none. Restaurant, delivery and street food usually has more oil than home cooking, so do not assume a little. ",
-        )
-        append(
-            if (seesPhoto) "If a nutrition label is visible, use its numbers. Otherwise estimate, including the oil and ghee used in cooking. "
-            else "Estimate, including the oil and ghee used in cooking. ",
-        )
-        append(
-            (if (seesPhoto) "Put a visible count in the name, for example \"3 rotis with dal\". " else "Put the counts in the name, for example \"3 rotis with dal\". ") +
-                "When there are several foods, name the whole meal and list each food once in items (at most 12), each with its own weight, calories, protein, carbs and fat; the items should add up to the totals. For a single food give one item. " +
-                "Use null for a number you cannot estimate.",
-        )
-        if (hint.isNotBlank()) append("\n\n$hintLead ${hint.trim()}\nUse this to improve the name, the portion size and the numbers.")
-        append(
-            " Name each item the way a food composition table would (\"Chapati\", \"Dal tadka\", \"Plain rice, cooked\", \"Chicken biryani\"), one food per item, " +
-                "and say whether it is cooked or raw; the app looks every item up in its food database and uses the database calories, so the weight in grams of each item matters most.",
-        )
-        if (database.isNotBlank()) append(database)
-        if (corrections.isNotEmpty()) {
-            append(
-                "\n\nEarlier the user corrected foods that were named wrongly. Take care with similar foods; this is a hint, not a rule: " +
-                    corrections.joinToString("; ") { "\"" + it.first + "\" was really \"" + it.second + "\"" } + ".",
-            )
-        }
-    }
+    fun thinkingLevel(model: String): String? = FoodAiText.thinkingLevel(model)
 
-    fun prompt(note: String, fields: List<FieldDef> = FoodFields.FIXED, corrections: List<Pair<String, String>> = emptyList(), database: String = ""): String = mealPrompt(
-        "Look at this food photo. Identify the food (Indian dishes are common) and estimate what is on the plate or in the glass.",
-        fields, note, "The user says about this food:", seesPhoto = true, corrections = corrections, database = database,
-    )
+    fun requestBody(jpeg: ByteArray, prompt: String, model: String): JSONObject = FoodAiText.requestBody(jpeg, prompt, model)
 
-    /** For a meal that was typed or spoken instead of photographed. */
-    fun textPrompt(text: String, note: String, fields: List<FieldDef> = FoodFields.FIXED, corrections: List<Pair<String, String>> = emptyList(), database: String = ""): String = mealPrompt(
-        "The user describes what they ate or drank: \"" + text.trim() + "\". Work out the foods (Indian dishes are common) and estimate the amounts " +
-            "from the counts and sizes they gave; use usual home portions where they gave none (a roti about 40 g, a katori of dal about 150 g, a glass about 250 ml).",
-        fields, note, "The user adds:", seesPhoto = false, corrections = corrections, database = database,
-    )
+    fun requestBodyText(prompt: String, model: String): JSONObject = FoodAiText.requestBodyText(prompt, model)
 
-    /** For a photo of the nutrition table on a pack: read it, do not estimate. */
-    fun labelPrompt(note: String, fields: List<FieldDef> = FoodFields.FIXED): String = buildString {
-        append("This is a photo of the nutrition facts table on a food package. Read the table; do not guess what is not printed.\nRespond ONLY with JSON in this shape:\n")
-        append(shape(fields, withItems = false) + "\n")
-        append(
-            "name is the product name. The numbers are PER 100 g (or per 100 ml for a drink). If the table has only a per-serving column, convert it " +
-                "to per 100 g using the serving size. serving_size_grams is the weight (or millilitres) of ONE serving as printed on the pack, or 0 if none is printed. " + UNITS +
-                "If only salt is given, sodium is the salt in grams times 400. ",
-        )
-        append(nutrientUnits(fields))
-        append("Give only the numbers listed in the shape above. Use null for a number that is not on the label.")
-        if (note.isNotBlank()) append("\n\nThe user says about this product: ${note.trim()}")
-    }
+    fun extractJson(text: String): String? = FoodAiText.extractJson(text)
 
-    /** "minimal" for the small models, "low" for newer big ones, nothing for models that do not take the setting. */
-    fun thinkingLevel(model: String): String? {
-        val id = model.trim().lowercase().substringAfterLast('/')
-        val m = Regex("""^gemini-(\d+)(?:\.(\d+))?-(.+)$""").find(id) ?: return null
-        val major = m.groupValues[1].toIntOrNull() ?: return null
-        val minor = m.groupValues[2].toIntOrNull() ?: 0
-        val variant = m.groupValues[3]
-        if (major < 3) return null
-        return when {
-            variant.startsWith("flash-lite") -> "minimal"
-            variant.startsWith("flash") && (major > 3 || minor >= 7) -> "low"
-            variant.startsWith("flash") -> "minimal"
-            else -> "low"
-        }
-    }
+    fun parse(text: String, fields: List<FieldDef> = FoodFields.FIXED): PhotoFood = FoodAiText.parse(text, fields)
 
-    /** The most a model may write in one answer: food JSON is short, but an assistant answer can be long. */
-    const val MAX_ANSWER_TOKENS = 8000
+    fun parseLabel(text: String, fields: List<FieldDef> = FoodFields.FIXED): PhotoFood = FoodAiText.parseLabel(text, fields)
 
-    fun requestBody(jpeg: ByteArray, prompt: String, model: String): JSONObject {
-        val config = JSONObject().put("maxOutputTokens", MAX_ANSWER_TOKENS).put("responseMimeType", "application/json")
-        thinkingLevel(model)?.let { config.put("thinkingConfig", JSONObject().put("thinkingLevel", it)) }
-        val parts = JSONArray()
-            .put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", Base64.getEncoder().encodeToString(jpeg))))
-            .put(JSONObject().put("text", prompt))
-        return JSONObject()
-            .put("contents", JSONArray().put(JSONObject().put("parts", parts)))
-            .put("generationConfig", config)
-    }
+    fun answerText(body: String): String = FoodAiText.answerText(body)
 
-    /** The same request without a photo, for a meal that was typed or spoken. */
-    fun requestBodyText(prompt: String, model: String): JSONObject {
-        val config = JSONObject().put("maxOutputTokens", MAX_ANSWER_TOKENS).put("responseMimeType", "application/json")
-        thinkingLevel(model)?.let { config.put("thinkingConfig", JSONObject().put("thinkingLevel", it)) }
-        return JSONObject()
-            .put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
-            .put("generationConfig", config)
-    }
+    fun answerText(provider: AiProvider, body: String): String = FoodAiText.answerText(provider, body)
 
-    /** The JSON object in the model's text, even when it came wrapped in a code fence or with words around it. */
-    fun extractJson(text: String): String? {
-        val start = text.indexOf('{')
-        val end = text.lastIndexOf('}')
-        return if (start in 0 until end) text.substring(start, end + 1) else null
-    }
+    fun failure(code: Int, body: String, model: String): PhotoAiException = FoodAiText.failure(code, body, model)
 
-    fun parse(text: String, fields: List<FieldDef> = FoodFields.FIXED): PhotoFood {
-        val json = extractJson(text)?.let { runCatching { JSONObject(it) }.getOrNull() }
-            ?: throw PhotoAiException("The answer was not readable. Try again, or type the food in.")
-        val name = json.optString("name").trim().takeIf { it.isNotEmpty() && it != "null" }
-            ?: throw PhotoAiException("The photo was not recognised as food. Try a closer, brighter photo.")
-        fun num(key: String): Double = if (json.isNull(key)) 0.0 else json.optDouble(key, 0.0).takeIf { it.isFinite() && it > 0 } ?: 0.0
-        val grams = num("serving_size_grams")
-        val kcal = num("calories")
-        if (kcal <= 0) throw PhotoAiException("No calories came back. Try again, or type the food in.")
-        val items = json.optJSONArray("items")?.let { arr ->
-            (0 until arr.length()).mapNotNull { i ->
-                val o = arr.optJSONObject(i) ?: return@mapNotNull null
-                val n = o.optString("name").trim().takeIf { it.isNotEmpty() && it != "null" } ?: return@mapNotNull null
-                PhotoItem(n, o.positive("grams"), o.positive("calories"), o.positive("protein"), o.positive("carbs"), o.positive("fat"), dbId = o.optString("db_id").trim().takeIf { it.isNotEmpty() && it != "null" }.orEmpty())
-            }
-        }.orEmpty().take(12)
-        val ingredients = if (items.isNotEmpty()) items.map { it.label() } else json.optJSONArray("ingredients")?.let { arr ->
-            (0 until arr.length()).mapNotNull { i ->
-                val item = arr.optJSONObject(i) ?: return@mapNotNull null
-                val n = item.optString("name").trim().takeIf { it.isNotEmpty() && it != "null" } ?: return@mapNotNull null
-                val g = item.optDouble("grams", 0.0).takeIf { it.isFinite() && it > 0 }
-                if (g != null) n + " " + Math.round(g) + " g" else n
-            }
-        }.orEmpty().take(12)
-        val nutrientJson = json.optJSONObject("nutrients")
-        val micro = LinkedHashMap<String, Double>()
-        if (nutrientJson != null) {
-            for (f in fields.filter { !it.fixed }) {
-                val v = if (nutrientJson.isNull(f.aiKey)) 0.0 else nutrientJson.optDouble(f.aiKey, 0.0)
-                if (v.isFinite() && v > 0) micro[f.id] = v
-            }
-        }
-        val fatTotal = num("fat")
-        return PhotoFood(
-            name = name,
-            servingGrams = if (grams > 0) grams else 100.0,
-            kcal = kcal,
-            protein = num("protein"), carbs = num("carbs"), fat = fatTotal,
-            fiber = num("fiber"), sugar = num("sugar"), sodiumMg = num("sodium"),
-            sat = num("saturated_fat"), mono = num("monounsaturated_fat"), poly = num("polyunsaturated_fat"),
-            drink = json.optBoolean("is_drink", false),
-            ingredients = ingredients,
-            weightGuessed = grams <= 0,
-            micro = micro,
-            items = items,
-            // It is part of the fat, so it cannot be more than the fat.
-            cookingFatG = num("cooking_fat_grams").coerceAtMost(fatTotal),
-        )
-    }
+    fun failure(provider: AiProvider, code: Int, body: String, model: String): PhotoAiException = FoodAiText.failure(provider, code, body, model)
 
-    /**
-     * A label answer: numbers are per 100 g and [serving_size_grams] is the printed serving. The result is one serving of the product
-     * (or 100 g, marked as guessed, when the pack prints no serving).
-     */
-    fun parseLabel(text: String, fields: List<FieldDef> = FoodFields.FIXED): PhotoFood {
-        val json = extractJson(text)?.let { runCatching { JSONObject(it) }.getOrNull() }
-            ?: throw PhotoAiException("The answer was not readable. Try again with a closer, brighter photo of the table.")
-        val serving = json.positive("serving_size_grams")
-        json.put("serving_size_grams", 100.0)
-        val per100 = parse(json.toString(), fields).copy(weightGuessed = false)
-        return if (serving > 0) per100.atGrams(serving) else per100.copy(weightGuessed = true)
-    }
+    fun shouldTryOther(e: PhotoAiException, strong: Boolean): Boolean = FoodAiText.shouldTryOther(e, strong)
 
-    /** The text of the answer, or an error that says what to do. */
-    fun answerText(body: String): String {
-        val root = runCatching { JSONObject(body) }.getOrNull() ?: throw PhotoAiException("The answer was not readable.")
-        root.optJSONObject("promptFeedback")?.optString("blockReason")?.takeIf { it.isNotEmpty() }
-            ?: return candidateText(root)
-        throw PhotoAiException("Google did not accept this photo. Try another one.")
-    }
-
-    private fun candidateText(root: JSONObject): String {
-        val candidate = root.optJSONArray("candidates")?.optJSONObject(0)
-            ?: throw PhotoAiException("Google gave no answer. Try again.")
-        if (candidate.optString("finishReason") == "MAX_TOKENS") throw PhotoAiException("The answer was cut short. Try again, or use the stronger model.")
-        val parts = candidate.optJSONObject("content")?.optJSONArray("parts")
-        val text = (0 until (parts?.length() ?: 0)).joinToString("") { parts!!.optJSONObject(it)?.optString("text").orEmpty() }
-        if (text.isBlank()) throw PhotoAiException("Google gave an empty answer. Try again.")
-        return text
-    }
+    fun modelOrder(chosen: String, other: String): List<String> = FoodAiText.modelOrder(chosen, other)
 
     /** A small, upright JPEG from a photo the camera or the gallery gave. */
     suspend fun prepare(context: Context, uri: Uri): ByteArray = withContext(Dispatchers.IO) {
@@ -543,13 +268,6 @@ object FoodPhotoAi {
      */
     suspend fun ask(context: Context, prompt: String, jpeg: ByteArray?, strong: Boolean): String =
         withContext(Dispatchers.IO) { send(context, jpeg, strong, { _, _ -> prompt }, { text, _ -> text }, withFoodNotes = false, job = KeyUse.ASSISTANT) }
-
-    /** Whether another model should be tried after [e]. A slow answer only moves a bigger model to the quicker one, never the other way round. */
-    fun shouldTryOther(e: PhotoAiException, strong: Boolean): Boolean = e.busy || e.server || (e.slow && strong)
-
-    /** The models to try, the chosen one first, then the other one (when it is a different model) in case the free allowance of the first is used up. */
-    fun modelOrder(chosen: String, other: String): List<String> =
-        listOf(chosen, other).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 
     /** One key of one provider with one model: a single try in the order the pool and the model list give. */
     internal class Attempt(val provider: AiProvider, val base: String, val key: String, val model: String)
@@ -782,34 +500,6 @@ object FoodPhotoAi {
             }.awaitAll()
         }
     }
-
-    fun failure(provider: AiProvider, code: Int, body: String, model: String): PhotoAiException = when {
-        provider.style == AiStyle.GEMINI -> failure(code, body, model)
-        provider == AiProvider.OPENROUTER -> OpenRouterAi.failure(code, body, model)
-        else -> AiWire.failure(provider, code, body, model)
-    }
-
-    fun answerText(provider: AiProvider, body: String): String =
-        if (provider.style == AiStyle.GEMINI) answerText(body) else AiWire.answerText(provider, body)
-
-    /** What went wrong with a request, said so that you know what to do. */
-    fun failure(code: Int, body: String, model: String): PhotoAiException = when (code) {
-        429 -> PhotoAiException(
-            "Gemini's free allowance is used up for now (it resets at 12:30 pm India time). Try the other model, or type the food in.",
-        )
-        400, 401, 403 -> {
-            val detail = runCatching { JSONObject(body).getJSONObject("error").optString("message") }.getOrNull().orEmpty()
-            PhotoAiException(
-                if ("API key" in detail || code == 403 || code == 401) "Google did not accept the key. Check it in the AI settings."
-                else "Google refused the request" + (if (model.isNotBlank()) " (model $model)" else "") + ". Check the model name in the AI settings.",
-            )
-        }
-        404 -> PhotoAiException("Google does not know the model $model. Change its name in the AI settings.")
-        else -> PhotoAiException("Google had a problem (error $code). Try again in a minute.")
-    }
-
-    /** The answer of [checkKey]: [ok] when both models answered, and one line for each model. */
-    data class KeyCheck(val ok: Boolean, val message: String)
 
     /** Asks each model one tiny question with the key as typed (before saving it), so a wrong key or model name shows up now and not at the first photo. */
     suspend fun checkKey(provider: AiProvider, key: String, models: List<Pair<String, String>>, base: String = provider.base): KeyCheck = when {

@@ -189,8 +189,8 @@ object OpenRouterAi {
     }
 
     /** Asks each model one tiny question with the key as typed, so a wrong key or model name shows up now and not at the first photo. */
-    suspend fun checkKey(key: String, models: List<Pair<String, String>>): FoodPhotoAi.KeyCheck = withContext(Dispatchers.IO) {
-        if (key.isBlank()) return@withContext FoodPhotoAi.KeyCheck(false, "Paste the key first.")
+    suspend fun checkKey(key: String, models: List<Pair<String, String>>): KeyCheck = withContext(Dispatchers.IO) {
+        if (key.isBlank()) return@withContext KeyCheck(false, "Paste the key first.")
         var allOk = true
         val lines = models.map { (label, model) ->
             val body = requestBody(null, "Reply with the word OK.", model, maxTokens = 32)
@@ -200,7 +200,7 @@ object OpenRouterAi {
             val (code, text) = try {
                 client.newCall(request).execute().use { it.code to it.body?.string().orEmpty() }
             } catch (e: java.io.IOException) {
-                return@withContext FoodPhotoAi.KeyCheck(false, "Could not reach OpenRouter. Check the internet and test again.")
+                return@withContext KeyCheck(false, "Could not reach OpenRouter. Check the internet and test again.")
             }
             val inBody = runCatching { JSONObject(text).optJSONObject("error") }.getOrNull()
             when {
@@ -209,7 +209,7 @@ object OpenRouterAi {
                 else -> { allOk = false; "$label model ($model): " + failure(if (code in 400..599) code else inBody?.optInt("code", 500) ?: 500, text, model).message }
             }
         }
-        FoodPhotoAi.KeyCheck(allOk, lines.joinToString("\n"))
+        KeyCheck(allOk, lines.joinToString("\n"))
     }
 
     /** Whether a model name looks like OpenRouter's "maker/model" form. */

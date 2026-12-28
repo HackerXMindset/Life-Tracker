@@ -47,6 +47,8 @@ kotlin {
                 implementation("androidx.sqlite:sqlite-bundled:2.5.2")
                 // The phone has org.json built in; the PC needs the library.
                 implementation("org.json:json:20240303")
+                // The same web client as the phone, so the AI requests are the phone's own files.
+                implementation("com.squareup.okhttp3:okhttp:4.12.0")
                 // Windows calls: which window is in front, and how long since the last key or mouse move.
                 implementation("net.java.dev.jna:jna:5.15.0")
                 implementation("net.java.dev.jna:jna-platform:5.15.0")
