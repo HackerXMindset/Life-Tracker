@@ -239,10 +239,14 @@ private fun Page(
         if (tab == Tab.Money && money != null) {
             MoneyScreen(
                 money, Modifier.widthIn(max = 760.dp).fillMaxWidth(),
-                settings = MoneyView(prefs.moneyCurrency, prefs.moneyStart, MoneyRange.parse(prefs.moneyRange, prefs.moneyFrom, prefs.moneyTo)),
+                settings = MoneyView(
+                    prefs.moneyCurrency, prefs.moneyStart, MoneyRange.parse(prefs.moneyRange, prefs.moneyFrom, prefs.moneyTo),
+                    prefs.moneyLedger, prefs.moneyMainName, prefs.moneyStartDay, prefs.moneyPeople,
+                ),
                 onSettings = {
                     onPrefs(prefs.copy(moneyCurrency = it.currency, moneyStart = it.startingBalance, moneyRange = it.range.mode.name,
-                        moneyFrom = it.range.from?.toString().orEmpty(), moneyTo = it.range.to?.toString().orEmpty()))
+                        moneyFrom = it.range.from?.toString().orEmpty(), moneyTo = it.range.to?.toString().orEmpty(),
+                        moneyLedger = it.ledger, moneyMainName = it.mainName, moneyStartDay = it.monthStartDay, moneyPeople = it.people))
                 },
             )
         }

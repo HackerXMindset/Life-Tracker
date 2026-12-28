@@ -95,7 +95,7 @@ internal fun EntryForm(
         problem = built.problem
         val entry = built.entry ?: return
         save(entry)
-        if (before == null) draft = draft.copy(amount = "", name = "", note = "", tags = "", person = "", paidBy = "", source = SOURCE_MINE)
+        if (before == null) draft = draft.copy(amount = "", name = "", note = "", tags = "", person = "", paidBy = "", source = SOURCE_MINE, excludeFromBudget = false)
     }
 
     fun change(next: EntryDraft) {
@@ -164,6 +164,8 @@ internal fun EntryForm(
             }
             Text(MoneyStats.sourceHelp(draft.source), fontSize = 12.sp, color = p.ink2)
             if (draft.source == SOURCE_OTHER) FormRow("Who paid") { Field(draft.paidBy, "$tag-paid-by", 200.dp) { change(draft.copy(paidBy = it)) } }
+            Spacer(Modifier.height(6.dp))
+            PaperPill("Leave out of budgets", draft.excludeFromBudget, { change(draft.copy(excludeFromBudget = !draft.excludeFromBudget)) })
         }
         Spacer(Modifier.height(8.dp))
         if (draft.kind == KIND_INCOME || (draft.kind == KIND_EXPENSE && draft.source == SOURCE_MINE)) {

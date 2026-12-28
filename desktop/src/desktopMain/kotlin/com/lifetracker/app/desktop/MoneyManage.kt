@@ -59,12 +59,12 @@ internal fun SavedItemsCard(board: MoneyBoard, book: MoneyBook, currency: String
             PaperPill("New monthly", adding == MoneyItemEntity.MONTHLY, { adding = if (adding == MoneyItemEntity.MONTHLY) null else MoneyItemEntity.MONTHLY }, Modifier.testTag("item-new-monthly"))
             PaperPill("New quick button", adding == MoneyItemEntity.OFTEN, { adding = if (adding == MoneyItemEntity.OFTEN) null else MoneyItemEntity.OFTEN }, Modifier.testTag("item-new-quick"))
         }
-        Text("Monthly ones are added when Kairos is running, or the next time it starts.", fontSize = 12.sp, color = p.ink2)
+        Text("Monthly ones are added to the main book when Kairos is running, or the next time it starts.", fontSize = 12.sp, color = p.ink2)
         adding?.let { type ->
             Spacer(Modifier.height(8.dp))
             ItemForm(null, type, book, board.today(), currency) { item, logNow ->
                 adding = null
-                act { board.saveItem(item, logNow) }
+                act { board.saveItem(item, logNow, book.ledger) }
             }
         }
         book.items.forEach { item ->
@@ -286,7 +286,7 @@ internal fun AccountsCard(board: MoneyBoard, book: MoneyBook, currency: String, 
                     Text(a.name, fontSize = 14.sp, color = p.ink)
                     Text(MoneyAccountTypes.label(a.type), fontSize = 12.sp, color = p.ink2)
                 }
-                val balance = MoneyStats.accountBalance(a, book.entries)
+                val balance = MoneyStats.accountBalance(a, book.everyEntry)
                 Text(MoneyStats.format(balance, currency), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (balance < 0) p.bad else p.ink, modifier = Modifier.testTag("account-balance-${a.name}"))
                 PaperButton("Change", { editing = a; making = false; asked = null }, style = PaperButtonStyle.Ghost, small = true)
                 PaperButton(
