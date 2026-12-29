@@ -194,6 +194,8 @@ class PhoneBackup(
             }
         }
         if (habitSync == null) merge() else habitSync.bringingIn { merge() }
+        // Rows are removed with plain SQL, which does not tell open screens on its own.
+        db.invalidationTracker.refreshAsync()
         if (newer) {
             dir.mkdirs()
             val part = File(dir, "phone-backup.json.part")

@@ -13,7 +13,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -65,6 +69,17 @@ class PhoneBackupTest {
         assertEquals(0, again.removed)
         assertEquals(listOf("Dal", "Dal and rice", "Roti", "Written on the PC"), titles())
         assertEquals(900, db.foodDao().allWater().single().ml)
+    }
+
+    @Test
+    fun anOpenScreenSeesAnEntryThePhoneRemoved() = runBlocking<Unit> {
+        backup.open(file(20, listOf(lunch(1, "Dal"), lunch(2, "Tea")), water = 500))
+        val shown = MutableStateFlow(-1)
+        val watching = launch { db.entryDao().forDate("2026-12-29").collect { shown.value = it.size } }
+        withTimeout(5_000) { shown.first { it == 2 } }
+        backup.open(file(21, listOf(lunch(1, "Dal")), water = 500))
+        withTimeout(5_000) { shown.first { it == 1 } }
+        watching.cancel()
     }
 
     @Test
