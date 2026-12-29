@@ -59,6 +59,29 @@ class HabitFolderSync(
         SyncReport(read, wrote, unreadable)
     }
 
+    /**
+     * Runs [block], which brings in another device's rows (a backup). What was changed here before it is stamped as this
+     * PC's; what it brings is not.
+     */
+    suspend fun <T> bringingIn(block: suspend () -> T): T = lock.withLock {
+        if (!memory.started) return@withLock block()
+        noticeLocal()
+        val result = block()
+        val days = dao.allCompletions().groupBy { it.habitId }
+        dao.allHabits().forEach {
+            memory.marks[it.id] = mark(it, days[it.id].orEmpty())
+            memory.editMarks[it.id] = StreakMerge.details(it)
+            memory.edited.putIfAbsent(it.id, StreakMerge.BASELINE)
+            if (it.deletedAt != 0L) memory.deleted[it.id] = it.deletedAt else memory.deleted.remove(it.id)
+        }
+        planDao.allNotes().forEach {
+            memory.marks[it.id] = mark(it)
+            if (it.deletedAt != 0L) memory.deleted[it.id] = it.deletedAt else memory.deleted.remove(it.id)
+        }
+        memory.save()
+        result
+    }
+
     // ---- what changed here ----
 
     private fun mark(habit: HabitEntity, days: List<CompletionEntity>): String =

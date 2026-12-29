@@ -24,10 +24,10 @@ import java.io.File
 import javax.swing.JFileChooser
 
 /** Asks for a folder with the system's own chooser; null when it is closed without one. */
-internal fun pickFolder(): String? {
+internal fun pickFolder(title: String = "Choose the folder Syncthing shares"): String? {
     val chooser = JFileChooser().apply {
         fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
-        dialogTitle = "Choose the folder Syncthing shares"
+        dialogTitle = title
     }
     return if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) chooser.selectedFile.absolutePath else null
 }
@@ -41,7 +41,7 @@ internal fun SyncCard(
     onFolder: (String) -> Unit,
     onSyncNow: () -> Unit,
     modifier: Modifier = Modifier,
-    pick: () -> String? = ::pickFolder,
+    pick: () -> String? = { pickFolder() },
 ) {
     val p = LocalPaper.current
     var problem by remember { mutableStateOf<String?>(null) }
