@@ -25,6 +25,9 @@ import org.json.JSONObject
  * are never overwritten by an older copy.
  */
 object StreakBackupWriter {
+    /** Marks a file as written by Kairos, so another Kairos takes it as its own habits and lets the newer change win. */
+    const val KAIROS = "kairos"
+
     private val STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")
     private val EXPORTED = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSSSS")
 
@@ -71,6 +74,7 @@ object StreakBackupWriter {
         changes: Map<String, Long>,
         deleted: Map<String, Long> = emptyMap(),
         focus: List<FocusSessionEntity> = emptyList(),
+        edited: Map<String, Long> = emptyMap(),
     ): String? {
         // A deleted habit or note is sent only as a deletion, never as a habit or note.
         val changedHabits = habits.filter { it.id in changes && it.deletedAt == 0L }
@@ -113,7 +117,9 @@ object StreakBackupWriter {
             .put("version", 2)
             .put("exportedAt", now.format(EXPORTED))
             .put("device", device)
+            .put("writer", KAIROS)
             .put("changes", stamps)
+            .put("edited", JSONObject().also { o -> changedHabits.forEach { h -> edited[h.id]?.let { o.put(h.id, it) } } })
             .put("deleted", JSONObject().also { o -> deleted.forEach { (id, at) -> o.put(id, at) } })
             .put("cleared", cleared)
             .put("habits", habitArray)

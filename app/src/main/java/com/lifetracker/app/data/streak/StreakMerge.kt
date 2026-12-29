@@ -1,9 +1,11 @@
 package com.lifetracker.app.data.streak
 
 import com.lifetracker.app.data.CompletionEntity
+import com.lifetracker.app.data.HabitEntity
 import com.lifetracker.app.data.HabitSteps
 import com.lifetracker.app.data.HabitTicks
 import com.lifetracker.app.data.HabitTombstones
+import java.security.MessageDigest
 
 /**
  * What a Streak backup file says about deleting, bringing back and clearing (Habits H6c), worked out from the file and
@@ -36,6 +38,36 @@ object StreakMerge {
             )
         }
         return null
+    }
+
+    /**
+     * The stamp of something nobody has changed since syncing was switched on. It is only taken by a device that does
+     * not have the item at all.
+     */
+    const val BASELINE = 1L
+
+    /**
+     * Whether the details of a habit or note in a Kairos file should be written here: it is new here, or it was changed
+     * there ([theirs]) after the last change made here ([mine]).
+     */
+    fun takes(known: Boolean, theirs: Long?, mine: Long?): Boolean = !known || (theirs ?: 0L) > maxOf(mine ?: 0L, BASELINE)
+
+    /** What a habit looks like apart from its ticked days and whether it is deleted: what "the newer change wins" is about. */
+    fun details(habit: HabitEntity): String =
+        MessageDigest.getInstance("SHA-256").digest(habit.copy(deletedAt = 0L, clearedAt = 0L).toString().toByteArray())
+            .joinToString("") { "%02x".format(it) }
+
+    /**
+     * Moves [edited] on for every habit whose details are not what [marks] last saw. Ticking a day is not an edit, so it
+     * never makes an old name or schedule win over a newer one from another device.
+     */
+    fun noteEdits(habits: List<HabitEntity>, marks: MutableMap<String, String>, edited: MutableMap<String, Long>, at: (String) -> Long) {
+        for (habit in habits) {
+            val mark = details(habit)
+            if (marks[habit.id] == mark) continue
+            edited[habit.id] = maxOf(edited[habit.id] ?: 0L, at(habit.id))
+            marks[habit.id] = mark
+        }
     }
 
     class LocalHabit(val id: String, val deletedAt: Long, val clearedAt: Long)

@@ -87,6 +87,8 @@ fun App(
     onErase: suspend (LocalDate, LocalDate) -> Int = { _, _ -> 0 },
     focus: FocusDesk.State = FocusDesk.State(),
     focusActions: FocusActions = FocusActions(),
+    syncStatus: String? = null,
+    onSyncNow: () -> Unit = {},
 ) {
     var tab by remember { mutableStateOf(Tab.Timeline) }
     CompositionLocalProvider(LocalDayPlan provides plan) { KairosTheme(prefs.theme) {
@@ -94,7 +96,7 @@ fun App(
         Row(Modifier.fillMaxSize().background(p.bg)) {
             Sidebar(tab, onPick = { tab = it })
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase, focus, focusActions, habits, food, money)
+                Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase, focus, focusActions, habits, food, money, syncStatus, onSyncNow)
             }
         }
     } }
@@ -160,6 +162,8 @@ private fun Page(
     habits: HabitBoard?,
     food: FoodBoard?,
     money: MoneyBoard?,
+    syncStatus: String?,
+    onSyncNow: () -> Unit,
 ) {
     val p = LocalPaper.current
     Column(
@@ -183,6 +187,7 @@ private fun Page(
             BrowserSettingsCard(browser, onRenewCode, Modifier.widthIn(max = 560.dp).fillMaxWidth())
             ExtensionCard(extensionFolder, onOpenExtensionFolder, Modifier.widthIn(max = 560.dp).fillMaxWidth())
             AutostartCard(autostart, onAutostart, Modifier.widthIn(max = 560.dp).fillMaxWidth())
+            SyncCard(prefs.syncFolder, syncStatus, dataFolder, { onPrefs(prefs.copy(syncFolder = it)) }, onSyncNow, Modifier.widthIn(max = 560.dp).fillMaxWidth())
             UpdateCard(Modifier.widthIn(max = 560.dp).fillMaxWidth())
             PrivacyCard(prefs.recordTitles, dataFolder, onErase, Modifier.widthIn(max = 560.dp).fillMaxWidth(), today = today)
             PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {

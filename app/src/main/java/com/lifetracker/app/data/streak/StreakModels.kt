@@ -14,6 +14,10 @@ data class StreakData(
     val todoTags: List<StreakTodoTag>,
     /** Which of Streak's devices wrote the file (empty for a file made by hand). */
     val device: String = "",
+    /** [StreakBackupWriter.KAIROS] when the file was written by Kairos on another device, empty for Streak's own. */
+    val writer: String = "",
+    /** In a Kairos file: when each habit's details (not its ticked days) were last changed, id to milliseconds. */
+    val edited: Map<String, Long> = emptyMap(),
     /** What was deleted, id to milliseconds (Streak 2.4 and later). */
     val deleted: Map<String, Long> = emptyMap(),
     /** Habits whose progress was cleared, id to milliseconds (Streak 2.4 and later). */

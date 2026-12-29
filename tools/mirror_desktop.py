@@ -57,6 +57,11 @@ MIRRORED = [(f"{KOTLIN}/data/{n}", f"{s}/{PKG}/data/{n}") for n, s in {
     "MoneyViews.kt": "desktopMain",
     "MoneyBudgets.kt": "desktopMain",
     "MoneyCalendar.kt": "desktopMain",
+    "FocusSessions.kt": "desktopMain",
+    "streak/StreakModels.kt": "desktopMain",
+    "streak/StreakParser.kt": "desktopMain",
+    "streak/StreakBackupWriter.kt": "desktopMain",
+    "streak/StreakMerge.kt": "desktopMain",
 }.items()] + [(f"{KOTLIN}/ui/theme/{n}", f"desktopMain/{PKG}/ui/theme/{n}") for n in (
     "PaperColors.kt",
     "ThemeMode.kt",

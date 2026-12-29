@@ -55,7 +55,8 @@ object StreakFolderWriter {
 
             val deleted = sync.deleted
             val focus = db.focusDao().all()
-            fun make(at: LocalDateTime) = StreakBackupWriter.build(device, at, habits, completions, notes, categories, changes, deleted, focus)
+            val edited = sync.noteEdits(habits)
+            fun make(at: LocalDateTime) = StreakBackupWriter.build(device, at, habits, completions, notes, categories, changes, deleted, focus, edited)
 
             val fingerprint = make(LocalDateTime.of(2000, 1, 1, 0, 0))
                 ?: return@withContext SendResult("Nothing to send yet: nothing has been changed here.", false)

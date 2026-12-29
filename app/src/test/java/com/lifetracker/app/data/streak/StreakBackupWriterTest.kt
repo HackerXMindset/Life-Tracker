@@ -236,4 +236,27 @@ class StreakBackupWriterTest {
             StreakBackupWriter.build("ab12cd34", now, listOf(read), emptyList(), emptyList(), emptyList(), emptyMap(), focus = listOf(mine)),
         )
     }
+
+    @Test
+    fun aKairosFileSaysSoAndOnlyANewerChangeReplacesAHabit() {
+        val text = build(mapOf(read.id to 5L))!!
+        assertEquals(StreakBackupWriter.KAIROS, StreakParser.parse(text).writer)
+        assertTrue(StreakMerge.takes(known = false, theirs = null, mine = null))
+        assertTrue(StreakMerge.takes(known = true, theirs = 20L, mine = 10L))
+        assertFalse(StreakMerge.takes(known = true, theirs = 10L, mine = 20L))
+        assertFalse(StreakMerge.takes(known = true, theirs = StreakMerge.BASELINE, mine = null))
+        assertFalse(StreakMerge.takes(known = true, theirs = null, mine = null))
+    }
+
+    @Test
+    fun onlyAChangeToAHabitsDetailsCountsAsAnEdit() {
+        val marks = HashMap<String, String>()
+        val edited = HashMap<String, Long>()
+        StreakMerge.noteEdits(listOf(read), marks, edited) { 10L }
+        // Seen again unchanged, or only deleted, is no edit.
+        StreakMerge.noteEdits(listOf(read.copy(deletedAt = 5L)), marks, edited) { 20L }
+        assertEquals(10L, edited[read.id])
+        StreakMerge.noteEdits(listOf(read.copy(name = "Read more")), marks, edited) { 30L }
+        assertEquals(30L, edited[read.id])
+    }
 }

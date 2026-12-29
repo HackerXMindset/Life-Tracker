@@ -3,6 +3,7 @@ package com.lifetracker.app.data
 import android.content.Context
 import androidx.core.content.edit
 import com.lifetracker.app.data.streak.StreakBackupWriter
+import com.lifetracker.app.data.streak.StreakMerge
 import org.json.JSONObject
 
 /** The "what changed here, and when" list (Habits H5b), kept apart from Android so it can be tested. */
@@ -118,6 +119,51 @@ class HabitSyncState(context: Context) {
         synchronized(LOCK) {
             val state = read()
             write(HabitTombstones.State(state.changes, state.deleted - id), System.currentTimeMillis())
+        }
+    }
+
+    /** When each habit's details were last changed, here or on the device the current version came from. */
+    val edited: Map<String, Long>
+        get() = synchronized(LOCK) { HabitChanges.parse(prefs.getString("edited", null)) }
+
+    /**
+     * Looks for habits whose details changed here since the last look, and returns when each habit's details date from.
+     * Called before sending a file and before reading one from Kairos on another device.
+     */
+    fun noteEdits(habits: List<HabitEntity>, now: Long = System.currentTimeMillis()): Map<String, Long> = synchronized(LOCK) {
+        val marks = words("edit_marks")
+        val edited = LinkedHashMap(HabitChanges.parse(prefs.getString("edited", null)))
+        val started = prefs.getBoolean("edits_started", false)
+        val changes = HabitChanges.parse(prefs.getString("changes", null))
+        // The first time, everything here counts as old as can be.
+        StreakMerge.noteEdits(habits, marks, edited) { id -> if (started) changes[id] ?: now else StreakMerge.BASELINE }
+        saveEdits(marks, edited)
+        edited
+    }
+
+    /** A habit was just taken from another device: its details are from [at] there, not a change made here. */
+    fun learnEdit(habit: HabitEntity, at: Long) {
+        synchronized(LOCK) {
+            val marks = words("edit_marks")
+            val edited = LinkedHashMap(HabitChanges.parse(prefs.getString("edited", null)))
+            marks[habit.id] = StreakMerge.details(habit)
+            edited[habit.id] = at
+            saveEdits(marks, edited)
+        }
+    }
+
+    private fun words(key: String): LinkedHashMap<String, String> {
+        val o = runCatching { JSONObject(prefs.getString(key, null) ?: "{}") }.getOrDefault(JSONObject())
+        val out = LinkedHashMap<String, String>()
+        for (id in o.keys()) out[id] = o.optString(id)
+        return out
+    }
+
+    private fun saveEdits(marks: Map<String, String>, edited: Map<String, Long>) {
+        prefs.edit {
+            putString("edit_marks", JSONObject().also { o -> marks.forEach { (id, m) -> o.put(id, m) } }.toString())
+            putString("edited", HabitChanges.toJson(edited))
+            putBoolean("edits_started", true)
         }
     }
 
