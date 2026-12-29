@@ -5,6 +5,7 @@ import java.time.format.DateTimeFormatter
 import java.time.LocalTime
 import com.lifetracker.app.sync.SyncMemory
 import com.lifetracker.app.sync.HabitFolderSync
+import com.lifetracker.app.sync.PhoneBackup
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -137,6 +138,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
 
     // Habits go both ways through the folder shared with the phone, only while one is chosen.
     val habitSync = remember { HabitFolderSync(kairosDb.habitDao(), kairosDb.planDao(), SyncMemory(File(AppDirs.base(), "sync.json"))) }
+    val phoneBackup = remember { PhoneBackup(kairosDb, AppDirs.base(), habitSync) }
     var syncStatus by remember { mutableStateOf<String?>(null) }
     var syncAsked by remember { mutableStateOf(0) }
     LaunchedEffect(prefs.syncFolder, syncAsked) {
@@ -288,6 +290,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
                 addMinute = { focusDesk.addMinute() }, advance = focusDesk::advance, end = focusDesk::end,
                 startFor = { habitId, label, minutes, rest -> focusDesk.start(label, minutes, rest, habitId) },
             ),
+            backup = phoneBackup,
             syncStatus = syncStatus,
             onSyncNow = { syncAsked++ },
             autostart = autostartState,

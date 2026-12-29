@@ -57,6 +57,7 @@ MIRRORED = [(f"{KOTLIN}/data/{n}", f"{s}/{PKG}/data/{n}") for n, s in {
     "MoneyViews.kt": "desktopMain",
     "MoneyBudgets.kt": "desktopMain",
     "MoneyCalendar.kt": "desktopMain",
+    "BackupRows.kt": "desktopMain",
     "FocusSessions.kt": "desktopMain",
     "streak/StreakModels.kt": "desktopMain",
     "streak/StreakParser.kt": "desktopMain",
