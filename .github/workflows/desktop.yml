@@ -1,3 +1,4 @@
+# Run the Windows package build alongside release-workflow maintenance.
 name: Windows app
 
 on:

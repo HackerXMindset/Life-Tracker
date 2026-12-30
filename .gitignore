@@ -5,3 +5,6 @@ local.properties
 *.iml
 captures/
 .DS_Store
+
+# Android signing material must stay in GitHub Actions secrets, never in Git.
+keystore/*.p12

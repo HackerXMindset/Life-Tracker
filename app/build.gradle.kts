@@ -9,6 +9,14 @@ plugins {
 // than the last, which lets a new APK install over the old one.
 val buildNumber: Int = (project.findProperty("versionCodeOverride") as String?)?.toIntOrNull() ?: 1
 
+val releaseStoreFile = System.getenv("ANDROID_KEYSTORE_FILE")
+val releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+val hasReleaseSigning = listOf(
+    releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword
+).all { !it.isNullOrBlank() }
+
 android {
     namespace = "com.lifetracker.app"
     compileSdk = 36
@@ -24,21 +32,25 @@ android {
         manifestPlaceholders["MAPS_API_KEY"] = System.getenv("MAPS_API_KEY") ?: ""
     }
 
-    signingConfigs {
-        // One fixed key for every build, so updates install over the old app
-        // and keep your data. The repository is private; see README.
-        create("release") {
-            storeFile = rootProject.file("keystore/lifetracker.p12")
-            storePassword = "lifetracker"
-            keyAlias = "lifetracker"
-            keyPassword = "lifetracker"
+    if (hasReleaseSigning) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(requireNotNull(releaseStoreFile))
+                storePassword = requireNotNull(releaseStorePassword)
+                keyAlias = requireNotNull(releaseKeyAlias)
+                keyPassword = requireNotNull(releaseKeyPassword)
+            }
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+            // CI supplies the long-lived signing key through GitHub Actions secrets.
+            // A local build without secrets remains possible, but produces an unsigned APK.
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

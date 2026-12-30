@@ -215,7 +215,14 @@ Android may show a Play Protect warning because this APK is distributed outside 
 
 ## Build
 
-GitHub Actions runs the repository's **Build APK** workflow. The workflow runs tests and builds a signed APK; releases and their notes are published on GitHub.
+GitHub Actions runs the repository's **Build APK** workflow. It runs tests and signs the release APK using repository Actions secrets (never a keystore committed to Git). Configure these four repository secrets before running the workflow:
+
+- `ANDROID_KEYSTORE_BASE64`: the signing keystore file encoded as one-line Base64.
+- `ANDROID_KEYSTORE_PASSWORD`: keystore password.
+- `ANDROID_KEY_ALIAS`: signing-key alias.
+- `ANDROID_KEY_PASSWORD`: signing-key password.
+
+The workflow validates the keystore, password and alias before building. If any secret is missing or invalid, it stops rather than publishing an unsigned or wrongly signed APK.
 
 - [Build workflow](https://github.com/HackerXMindset/Life-Tracker/actions/workflows/build.yml)
 - [All releases](https://github.com/HackerXMindset/Life-Tracker/releases)
