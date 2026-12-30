@@ -32,7 +32,7 @@ internal fun pickFolder(title: String = "Choose the folder Syncthing shares"): S
     return if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) chooser.selectedFile.absolutePath else null
 }
 
-/** The shared folder that carries habits between this PC and the phone. Off until a folder is chosen. */
+/** The shared folder that carries everything between this PC and the phone. Off until a folder is chosen. */
 @Composable
 internal fun SyncCard(
     folder: String,
@@ -46,11 +46,12 @@ internal fun SyncCard(
     val p = LocalPaper.current
     var problem by remember { mutableStateOf<String?>(null) }
     PaperCard(modifier) {
-        Text("Sync habits with your phone", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
+        Text("Sync with your phone", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
         Spacer(Modifier.height(4.dp))
         Text(
             "Share one empty folder between this PC and your phone with Syncthing, then choose it here. On the phone: Habits settings, " +
-                "\"Send your changes to Streak\", choose the same folder and turn on \"Send automatically\".",
+                "choose the same folder under \"Send your changes to Streak\" and turn on \"Send automatically\" (habits and notes). " +
+                "Then in Backup, turn on \"Sync with Kairos on your PC\" (Timeline, to-dos, food and money).",
             fontSize = 13.sp, color = p.ink2,
         )
         Spacer(Modifier.height(10.dp))
