@@ -6,7 +6,7 @@ Status: both sides are built. The steps below have not been tried in a real Brav
 
 ## 1. Get the extension
 
-Best: open the Kairos app, Settings, **Extension updates**, and press **Open folder** (or copy the path, usually `%APPDATA%\Kairos\extension`). Load that folder in step 2. The extension then updates itself whenever Kairos updates.
+Best: open the Kairos app, Settings, Tracking, **Extension updates**, and press **Open folder** (or copy the path, usually `%APPDATA%\Kairos\extension`). Load that folder in step 2. The extension then updates itself whenever Kairos updates.
 
 If you loaded a copy from somewhere else before, remove it on `brave://extensions` first. The new one needs the pairing code again.
 
@@ -23,7 +23,7 @@ Brave may show a "developer mode extensions" notice at startup. That is normal f
 
 ## 3. Pair it
 
-1. In the Kairos app open Settings, Browser, and copy the pairing code.
+1. In the Kairos app open Settings, Tracking, and copy the pairing code.
 2. In Brave click the extension icon, then **Settings**.
 3. Paste the code and press **Save**, then **Test the connection**.
 

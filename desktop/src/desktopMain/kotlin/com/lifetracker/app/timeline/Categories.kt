@@ -46,6 +46,9 @@ data class CategoryRules(val own: Map<String, String> = emptyMap()) {
     /** A copy with [key] set to [categoryId]; an empty id means "Not sorted", even against a built-in rule. */
     fun with(key: String, categoryId: String): CategoryRules = CategoryRules(own + (key to categoryId))
 
+    /** A copy without your own choice for [key], so the built-in list decides again. */
+    fun without(key: String): CategoryRules = CategoryRules(own - key)
+
     private fun chain(key: String): List<String> {
         if (!key.startsWith(SITE)) return listOf(key)
         val parts = key.removePrefix(SITE).split('.')

@@ -60,6 +60,8 @@ data class DesktopPrefs(
     val moneyPeople: List<String> = emptyList(),
     /** The folder shared with the phone, or "" when syncing is off. */
     val syncFolder: String = "",
+    /** Ids of the parts switched off ([Part]). */
+    val offParts: Set<String> = emptySet(),
 ) {
     fun toJson(): String = JSONObject().apply {
         x?.let { put("x", it) }
@@ -93,6 +95,7 @@ data class DesktopPrefs(
         put("moneyStartDay", moneyStartDay)
         put("moneyPeople", org.json.JSONArray(moneyPeople))
         put("syncFolder", syncFolder)
+        put("offParts", org.json.JSONArray(offParts.sorted()))
     }.toString(2)
 
     /** The same prefs with the window's place updated. A maximized window keeps the size it had before it was maximized. */
@@ -142,6 +145,9 @@ data class DesktopPrefs(
                 moneyMainName = json.optString("moneyMainName", "Main").trim().take(24).ifEmpty { "Main" },
                 moneyStartDay = json.optInt("moneyStartDay", 1).coerceIn(1, 28),
                 syncFolder = json.optString("syncFolder", ""),
+                offParts = json.optJSONArray("offParts")?.let { a ->
+                    (0 until a.length()).map { a.optString(it, "") }.filter { id -> Part.entries.any { it.id == id } }.toSet()
+                } ?: emptySet(),
                 moneyPeople = json.optJSONArray("moneyPeople")?.let { a ->
                     (0 until a.length()).mapNotNull { a.optString(it, "").trim().takeIf { s -> s.isNotEmpty() } }
                 } ?: emptyList(),
