@@ -14,6 +14,7 @@ import java.io.IOException
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -129,6 +130,17 @@ object RowSyncPhone {
             save(context, memory)
         }
 
+        // What the phone recorded by itself goes the other way only. Trouble with it does not undo the rest.
+        val days = try {
+            PhoneDaysSync.send(context, dir, memory.device) { name, days -> write(context, dir, name, days) }
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.e("PcSync", "Could not send the recorded Timeline", e)
+            " The recorded Timeline was not sent: ${e.message ?: "something went wrong"}"
+        }
+
         val r = run.result
         return buildString {
             append(
@@ -140,6 +152,7 @@ object RowSyncPhone {
             )
             if (r.skipped > 0) append(" Left out ${r.skipped} rows that could not be read; update Kairos on both.")
             if (unreadable > 0) append(" Could not read $unreadable file(s).")
+            days?.let { append(it) }
         }
     }
 

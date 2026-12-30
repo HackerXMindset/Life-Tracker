@@ -316,4 +316,23 @@ class AppTest {
         onNodeWithTag("set-month-day").performScrollTo().performTextReplacement("15")
         assertEquals(15, latest.moneyStartDay)
     }
+
+    @Test
+    fun theTimelineShowsWhatThePhoneRecorded() = runComposeUiTest {
+        val today = java.time.LocalDate.now()
+        val at = System.currentTimeMillis()
+        val rows = (1..10).map { com.lifetracker.app.data.PhoneRow(at, at + 60_000L, "app", "App $it") }
+        setContent { App(phoneDays = mapOf(today.toString() to com.lifetracker.app.data.PhoneDay(today.toString(), 4321, 90, rows))) }
+        onNodeWithTag("phone-totals").assertTextContains("4321 steps", substring = true)
+        onNodeWithText("App 8").assertExists()
+        onNodeWithText("App 9").assertDoesNotExist()
+        onNodeWithTag("phone-more").performScrollTo().performClick()
+        onNodeWithText("App 10").assertExists()
+    }
+
+    @Test
+    fun withoutAPhoneThereIsNoPhoneCard() = runComposeUiTest {
+        setContent { App() }
+        onNodeWithTag("phone-day").assertDoesNotExist()
+    }
 }

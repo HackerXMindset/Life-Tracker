@@ -152,6 +152,7 @@ object PrivacyText {
         if (recordTitles) "With the Brave extension: the website, and the page and title if the extension is set to send them." else "With the Brave extension: the website only.",
         "Changes you make on Timeline, your category choices and these settings.",
         "Focus sessions: when the timer ran and the label you gave it.",
+        "With sync on, what your phone sends: apps, places, trips, calls, sleep, steps and charging. Delete records removes those days too.",
     )
 
     fun deleted(count: Int): String = when (count) {

@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifetracker.app.data.HabitMode
+import com.lifetracker.app.data.PhoneDay
 import com.lifetracker.app.browser.BrowserLink
 import com.lifetracker.app.habits.HabitBoard
 import com.lifetracker.app.data.MoneyRange
@@ -88,9 +89,10 @@ fun App(
     syncStatus: String? = null,
     onSyncNow: () -> Unit = {},
     backup: PhoneBackup? = null,
+    phoneDays: Map<String, PhoneDay>? = null,
 ) {
     var tab by remember { mutableStateOf(Tab.Timeline) }
-    CompositionLocalProvider(LocalDayPlan provides plan) { KairosTheme(prefs.theme) {
+    CompositionLocalProvider(LocalDayPlan provides plan, LocalPhoneDays provides phoneDays) { KairosTheme(prefs.theme) {
         val p = LocalPaper.current
         val showing = Parts.tabs(prefs)
         val shown = Parts.landing(tab, showing)
