@@ -141,8 +141,13 @@ class RowFolderSyncTest {
         phone.log("Dal")
         phone.log("Tea")
         val store = object : RowStore {
-            override suspend fun inTransaction(block: suspend () -> Unit) = block()
-            override suspend fun delete(table: SyncTable<*>, row: JSONObject) = error("Nothing is deleted here")
+            override suspend fun inTransaction(block: suspend () -> Unit) {
+                block()
+            }
+
+            override suspend fun delete(table: SyncTable<*>, row: JSONObject) {
+                error("Nothing is deleted here")
+            }
         }
         val engine = RowSync(phone.db, store, phone = true, now = { clock })
         val memory = RowMemory("a")
