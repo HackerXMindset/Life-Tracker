@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import com.lifetracker.app.data.RowSyncWorker
 import com.lifetracker.app.data.AgentNav
 import com.lifetracker.app.data.AgentProactive
 import com.lifetracker.app.data.ComickAuth
@@ -33,6 +34,12 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    /** Leaving the app is when what you just logged is sent to the PC. */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) runCatching { RowSyncWorker.schedule(applicationContext) }
     }
 
     override fun onNewIntent(intent: Intent) {

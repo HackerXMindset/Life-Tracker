@@ -50,6 +50,10 @@ import com.lifetracker.app.ui.theme.PaperToggle
 import com.lifetracker.app.data.BackupManager.BackupFile
 import com.lifetracker.app.data.DataSources.Slot
 import com.lifetracker.app.data.FoundFile
+import kotlinx.coroutines.launch
+import com.lifetracker.app.data.RowSyncPhone
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
 
 /** A hint that makes Android's folder picker open near where the folder usually is. */
 private fun startHint(folderName: String): Uri =
@@ -152,6 +156,9 @@ fun DataSourcesScreen(onBack: () -> Unit, vm: DataSourcesViewModel = viewModel()
                         }
                     }
                 }
+
+                item { PaperSection("Sync with Kairos on your PC", "through a folder Syncthing shares") }
+                item { PcSyncCard(state.streakFolder) { pickStreak.launch(startHint("Documents")) } }
 
                 item { PaperSection("Restore", "pick one to see what is in it first") }
                 if (state.backups.isEmpty()) {
@@ -393,5 +400,48 @@ private fun NewestFile(file: FoundFile?, emptyText: String) {
     } else {
         KvRow("Newest file found", file.name)
         KvRow("Modified", formatDateTime(file.modified))
+    }
+}
+
+/** The switch for [RowSyncPhone]. The folder is the one the Streak files go to. */
+@Composable
+private fun PcSyncCard(folder: String?, onChooseFolder: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var on by remember { mutableStateOf(RowSyncPhone.isOn(context)) }
+    var busy by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf(RowSyncPhone.lastNote(context)) }
+    fun sync() {
+        if (busy) return
+        busy = true
+        scope.launch {
+            RowSyncPhone.run(context)
+            note = RowSyncPhone.lastNote(context)
+            busy = false
+        }
+    }
+    SetCard {
+        ToggleRow(
+            label = "Sync Timeline, to-dos, food and money",
+            checked = on,
+            onChange = {
+                on = it
+                RowSyncPhone.setOn(context, it)
+                if (it) sync()
+            },
+            hint = "When you open the app and when you leave it. Choose the same folder in Kairos on the PC. " +
+                "Habits and notes are switched on in Habits settings, \"Send your changes to Streak\".",
+            first = true,
+        )
+        KvRow("Shared folder", folder ?: "not chosen yet")
+        note?.let { KvRow("Last sync", it) }
+        Row(modifier = Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PaperButtonBox(onClick = onChooseFolder, style = PaperButtonStyle.Ghost, small = true) {
+                Text(if (folder == null) "Choose folder" else "Change folder")
+            }
+            if (on && folder != null) {
+                PaperButtonBox(onClick = { sync() }, small = true, enabled = !busy) { Text(if (busy) "Syncing..." else "Sync now") }
+            }
+        }
     }
 }

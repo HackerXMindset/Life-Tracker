@@ -24,7 +24,7 @@ import org.json.JSONObject
 class PhoneBackupTest {
     private val root = Files.createTempDirectory("backup").toFile()
     private val db: KairosDatabase = KairosDb.open(File(root, "pc.db"))
-    private val backup = PhoneBackup(db, File(root, "app")) { LocalDateTime.of(2026, 12, 29, 12, 0) }
+    private val backup = PhoneBackup(db, File(root, "app"), now = { LocalDateTime.of(2026, 12, 29, 12, 0) })
     private var files = 0
 
     @AfterTest

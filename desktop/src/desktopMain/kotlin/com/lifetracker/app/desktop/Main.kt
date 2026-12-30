@@ -6,6 +6,7 @@ import java.time.LocalTime
 import com.lifetracker.app.sync.SyncMemory
 import com.lifetracker.app.sync.HabitFolderSync
 import com.lifetracker.app.sync.PhoneBackup
+import com.lifetracker.app.sync.RowFolderSync
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -138,7 +139,8 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
 
     // Habits go both ways through the folder shared with the phone, only while one is chosen.
     val habitSync = remember { HabitFolderSync(kairosDb.habitDao(), kairosDb.planDao(), SyncMemory(File(AppDirs.base(), "sync.json"))) }
-    val phoneBackup = remember { PhoneBackup(kairosDb, AppDirs.base(), habitSync) }
+    val rowSync = remember { RowFolderSync(kairosDb, AppDirs.base()) }
+    val phoneBackup = remember { PhoneBackup(kairosDb, AppDirs.base(), habitSync, rowSync) }
     var syncStatus by remember { mutableStateOf<String?>(null) }
     var syncAsked by remember { mutableStateOf(0) }
     LaunchedEffect(prefs.syncFolder, syncAsked) {
@@ -146,10 +148,14 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
             syncStatus = null
             return@LaunchedEffect
         }
+        var round = 0
+        var rows = ""
         while (true) {
             syncStatus = try {
                 val report = withContext(Dispatchers.IO) { habitSync.sync(File(prefs.syncFolder)) }
-                "${report.describe()} Last looked ${LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))}."
+                // The bigger tables are read whole, so they are looked at less often than habits.
+                if (round++ % 4 == 0) rows = withContext(Dispatchers.IO) { rowSync.sync(File(prefs.syncFolder)) }.describe()
+                "${report.describe()} $rows".trim() + " Last looked ${LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))}."
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -26,6 +26,9 @@ object BackupManager {
     const val KEEP_BACKUPS = 5
     const val KEEP_SAFETY = 3
 
+    /** Copies made before the PC sync changes anything, kept apart so they never push out the ones made before a restore. */
+    private const val SYNC_PREFIX = SAFETY_PREFIX + "sync_"
+
     private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")
 
     data class BackupFile(val name: String, val uri: Uri, val modified: Long) {
@@ -84,7 +87,7 @@ object BackupManager {
         val inApp = safetyDir(context).listFiles().orEmpty()
             .filter { it.isFile && it.name.startsWith(SAFETY_PREFIX) && it.name.endsWith(".json") }
             .map { BackupFile(it.name, Uri.fromFile(it), it.lastModified()) }
-        (inFolder + inApp).sortedByDescending { it.name.substringAfter('_') }
+        (inFolder + inApp).sortedByDescending { it.name.substringAfter('_').removePrefix("sync_") }
     }
 
     /** What a restore did: how many settings were put back (the app restarts to use them). */
@@ -112,6 +115,7 @@ object BackupManager {
         saveSafetyCopy(context)
         replaceAll(db, data)
         val settings = if (data.version >= 33) SettingsBackup.apply(context, data.settings) else 0
+        runCatching { RowSyncPhone.restored(context) }.onFailure { AppLog.e("Backup", "PC sync did not note the restore", it) }
         AppLog.w("Backup", "Restored everything from $label ($settings settings)")
         // Let the next open import the newest Streak backup again, to catch up on anything newer.
         DataSources(context).apply {
@@ -132,6 +136,21 @@ object BackupManager {
 
     private fun safetyDir(context: Context): File = File(context.filesDir, "safety-copies").also { it.mkdirs() }
 
+    /** The first change from the PC each day is preceded by a copy inside the app, shown with the other safety copies. */
+    suspend fun copyBeforeSync(context: Context) {
+        val dir = safetyDir(context)
+        val today = SYNC_PREFIX + LocalDate.now()
+        if (dir.listFiles().orEmpty().any { it.name.startsWith(today) }) return
+        val data = snapshot(AppDatabase.get(context), context)
+        if (data.isEmpty) return
+        val base = SYNC_PREFIX + STAMP.format(LocalDateTime.now())
+        val part = File(dir, "$base.json.part")
+        part.writeText(BackupCodec.encode(data), Charsets.UTF_8)
+        if (!part.renameTo(File(dir, "$base.json"))) throw IOException("Could not save a copy before syncing.")
+        dir.listFiles().orEmpty().filter { it.name.startsWith(SYNC_PREFIX) && it.name.endsWith(".json") }
+            .sortedByDescending { it.name }.drop(KEEP_SAFETY).forEach { runCatching { it.delete() } }
+    }
+
     private suspend fun writeInApp(context: Context) {
         val dir = safetyDir(context)
         val text = BackupCodec.encode(snapshot(AppDatabase.get(context), context))
@@ -140,7 +159,8 @@ object BackupManager {
         part.writeText(text, Charsets.UTF_8)
         if (!part.renameTo(File(dir, "$base.json"))) throw IOException("Could not save the safety copy.")
         dir.listFiles().orEmpty().filter { it.name.endsWith(".part") }.forEach { runCatching { it.delete() } }
-        dir.listFiles().orEmpty().filter { it.name.endsWith(".json") }.sortedByDescending { it.name }.drop(KEEP_SAFETY).forEach { runCatching { it.delete() } }
+        dir.listFiles().orEmpty().filter { it.name.endsWith(".json") && !it.name.startsWith(SYNC_PREFIX) }
+            .sortedByDescending { it.name }.drop(KEEP_SAFETY).forEach { runCatching { it.delete() } }
     }
 
     /** Saves the one backup file to a place you picked (a file Android made for you). Returns what it holds. */

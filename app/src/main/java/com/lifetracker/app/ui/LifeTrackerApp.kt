@@ -145,6 +145,8 @@ fun LifeTrackerApp() {
         runCatching { if (HabitSyncState(context).autoSend) StreakSendWorker.schedule(context, delaySeconds = 0) }
         // Add the monthly items (rent, subscriptions, salary) whose day has come.
         runCatching { MoneyPoster.postDue(context) }
+        // Timeline, to-dos, food and money to and from the PC, if that is switched on.
+        runCatching { com.lifetracker.app.data.RowSyncWorker.schedule(context) }
         // Copy the latest app usage history, and keep copying it every few hours in the background.
         runCatching { UsageCollector.sync(context) }
         runCatching { UsageSyncWorker.schedule(context) }
