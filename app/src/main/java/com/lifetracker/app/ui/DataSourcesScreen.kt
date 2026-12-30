@@ -430,6 +430,7 @@ private fun PcSyncCard(folder: String?, onChooseFolder: () -> Unit) {
                 if (it) sync()
             },
             hint = "When you open the app and when you leave it. Choose the same folder in Kairos on the PC. " +
+                "The PC also gets what this phone recorded on the Timeline (apps, places, trips, calls, sleep, charging; last 90 days). " +
                 "Habits and notes are switched on in Habits settings, \"Send your changes to Streak\".",
             first = true,
         )

@@ -112,6 +112,7 @@ fun TimelinePage(
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         DayPicker(date, todayDate, ::go)
+        PhoneDayCard(date, zone)
 
         val day = loaded?.takeIf { it.date == date }
         if (day == null) return@Column

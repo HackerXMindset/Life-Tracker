@@ -7,6 +7,7 @@ import com.lifetracker.app.sync.SyncMemory
 import com.lifetracker.app.sync.HabitFolderSync
 import com.lifetracker.app.sync.PhoneBackup
 import com.lifetracker.app.sync.RowFolderSync
+import com.lifetracker.app.sync.PhoneDayStore
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -139,6 +140,8 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     // Habits go both ways through the folder shared with the phone, only while one is chosen.
     val habitSync = remember { HabitFolderSync(kairosDb.habitDao(), kairosDb.planDao(), SyncMemory(File(AppDirs.base(), "sync.json"))) }
     val rowSync = remember { RowFolderSync(kairosDb, AppDirs.base()) }
+    val phoneDayStore = remember { PhoneDayStore(AppDirs.base()) }
+    val phoneDays by phoneDayStore.days.collectAsState()
     val phoneBackup = remember { PhoneBackup(kairosDb, AppDirs.base(), habitSync, rowSync) }
     var syncStatus by remember { mutableStateOf<String?>(null) }
     var syncAsked by remember { mutableStateOf(0) }
@@ -150,12 +153,15 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
         }
         var round = 0
         var rows = ""
+        var phoneLine = ""
         while (true) {
             syncStatus = try {
                 val habitLine = if (habitsOn) withContext(Dispatchers.IO) { habitSync.sync(File(prefs.syncFolder)) }.describe() else "Habits are off."
                 // The bigger tables are read whole, so they are looked at less often than habits.
                 if (round++ % 4 == 0) rows = withContext(Dispatchers.IO) { rowSync.sync(File(prefs.syncFolder)) }.describe()
-                "$habitLine $rows".trim() + " Last looked ${LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))}."
+                val unread = withContext(Dispatchers.IO) { phoneDayStore.take(File(prefs.syncFolder)) }
+                if (unread.isNotEmpty()) phoneLine = "Could not read ${unread.joinToString()}." else phoneLine = ""
+                "$habitLine $rows $phoneLine".trim() + " Last looked ${LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))}."
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -300,9 +306,10 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
                     tracker.holdStill { browserLink.holdStill { Eraser(activityDb.activityDao()).erase(range.first, range.last + 1) } }
                 }
                 focusDesk.erase(range)
+                val fromPhone = withContext(Dispatchers.IO) { phoneDayStore.erase(from, to) }
                 // Changes made on those days name programs and sites, so they go too.
                 edits = (edits - DayEdits.onDay(edits, range).toSet()).also(editStore::save)
-                count
+                count + fromPhone
             },
             browser = browserState, onRenewCode = { browserLink.renewCode() },
             extensionFolder = extension.dir.path,
@@ -314,6 +321,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
                 startFor = { habitId, label, minutes, rest -> focusDesk.start(label, minutes, rest, habitId) },
             ),
             backup = phoneBackup,
+            phoneDays = phoneDays.takeIf { it.isNotEmpty() || prefs.syncFolder.isNotBlank() },
             syncStatus = syncStatus,
             onSyncNow = { syncAsked++ },
             autostart = autostartState,
