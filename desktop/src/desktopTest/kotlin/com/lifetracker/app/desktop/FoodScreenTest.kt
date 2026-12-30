@@ -1,5 +1,11 @@
 package com.lifetracker.app.desktop
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.performTextReplacement
+import kotlin.test.assertEquals
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -140,6 +146,55 @@ class FoodScreenTest {
                 click("plan-save")
                 click("plan-log-Usual")
                 appears("plan-said")
+            }
+        } finally {
+            db.close()
+            file.delete()
+        }
+    }
+
+    @Test
+    fun foodGoalsCanBeSetOnTheSettingsPage() {
+        val file = File.createTempFile("foodsettings", ".db")
+        val db = KairosDb.open(file)
+        try {
+            val board = FoodBoard(db.foodDao(), db.foodExtrasDao()) { LocalDateTime.of(2026, 12, 23, 13, 0) }
+            var latest = DesktopPrefs()
+            runComposeUiTest {
+                setContent {
+                    var prefs by remember { mutableStateOf(DesktopPrefs()) }
+                    App(prefs, { prefs = it; latest = it }, food = board)
+                }
+                onNodeWithTag("tab-Settings").performClick()
+                onNodeWithTag("settings-Goals").performClick()
+                appears("set-food-save")
+                onNodeWithTag("set-kcal").performScrollTo().performTextInput("2100")
+                onNodeWithTag("set-water").performScrollTo().performTextReplacement("2500")
+                onNodeWithTag("set-food-save").performScrollTo().performClick()
+                waitUntil(timeoutMillis = 20_000) { runBlocking { board.watchDay(board.today()).first().goal?.kcal } == 2100.0 }
+            }
+            assertEquals(2500, latest.waterGoalMl)
+        } finally {
+            db.close()
+            file.delete()
+        }
+    }
+
+    @Test
+    fun withTheAiSwitchedOffThereIsNothingToDescribeWith() {
+        val file = File.createTempFile("foodnoai", ".db")
+        val db = KairosDb.open(file)
+        try {
+            val board = FoodBoard(db.foodDao(), db.foodExtrasDao()) { LocalDateTime.of(2026, 12, 23, 13, 0) }
+            runComposeUiTest {
+                setContent {
+                    KairosTheme(ThemeMode.Light) {
+                        Column(Modifier.verticalScroll(rememberScrollState())) { FoodScreen(board, aiOn = false) }
+                    }
+                }
+                says("food-kcal", "0 kcal")
+                onNodeWithTag("food-quick").assertExists()
+                onNodeWithTag("food-describe").assertDoesNotExist()
             }
         } finally {
             db.close()

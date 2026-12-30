@@ -57,6 +57,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 
 private fun screenBounds(): List<Bounds> = runCatching {
@@ -104,9 +105,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     var rules by remember { mutableStateOf(categoryStore.load()) }
     val editStore = remember { EditStore(File(AppDirs.base(), "edits.json")) }
     var edits by remember { mutableStateOf(editStore.load()) }
-    val browserLink = remember {
-        BrowserLink(activityDb.activityDao(), File(AppDirs.base(), "pairing.txt")).also { it.start() }
-    }
+    val browserLink = remember { BrowserLink(activityDb.activityDao(), File(AppDirs.base(), "pairing.txt")) }
     val browserState by browserLink.state.collectAsState()
     val extension = remember { ExtensionFolder(File(AppDirs.base(), "extension"), AppInfo.VERSION) }
     // A session kept for a habit ticks it or adds its minutes.
@@ -143,7 +142,8 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     val phoneBackup = remember { PhoneBackup(kairosDb, AppDirs.base(), habitSync, rowSync) }
     var syncStatus by remember { mutableStateOf<String?>(null) }
     var syncAsked by remember { mutableStateOf(0) }
-    LaunchedEffect(prefs.syncFolder, syncAsked) {
+    val habitsOn = Parts.isOn(prefs, Part.Habits)
+    LaunchedEffect(prefs.syncFolder, syncAsked, habitsOn) {
         if (prefs.syncFolder.isBlank()) {
             syncStatus = null
             return@LaunchedEffect
@@ -152,10 +152,10 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
         var rows = ""
         while (true) {
             syncStatus = try {
-                val report = withContext(Dispatchers.IO) { habitSync.sync(File(prefs.syncFolder)) }
+                val habitLine = if (habitsOn) withContext(Dispatchers.IO) { habitSync.sync(File(prefs.syncFolder)) }.describe() else "Habits are off."
                 // The bigger tables are read whole, so they are looked at less often than habits.
                 if (round++ % 4 == 0) rows = withContext(Dispatchers.IO) { rowSync.sync(File(prefs.syncFolder)) }.describe()
-                "${report.describe()} $rows".trim() + " Last looked ${LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))}."
+                "$habitLine $rows".trim() + " Last looked ${LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))}."
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -166,8 +166,9 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     }
 
     // Monthly money items are added on their day while Kairos keeps running, not only when the Money page is opened.
-    LaunchedEffect(moneyBoard) {
-        while (true) {
+    val moneyOn = Parts.isOn(prefs, Part.Money)
+    LaunchedEffect(moneyBoard, moneyOn) {
+        while (moneyOn) {
             runCatching { moneyBoard.postDue() }
             delay(3_600_000)
         }
@@ -218,11 +219,26 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     // Habit reminders, also with the window hidden in the tray. A failed look is tried again at the next one.
     LaunchedEffect(Unit) {
         while (true) {
-            val nudges = withContext(Dispatchers.IO) { runCatching { reminderClock.due(prefs.habitReminders) }.getOrDefault(emptyList()) }
+            val nudges = withContext(Dispatchers.IO) { runCatching { reminderClock.due(prefs.habitReminders && Parts.isOn(prefs, Part.Habits)) }.getOrDefault(emptyList()) }
             nudges.forEach { trayState.sendNotification(Notification(it.title, it.text, Notification.Type.Info)) }
             delay(15_000)
         }
     }
+    // Off means off: the port is closed while Websites is off. One at a time, so a quick off and on cannot cross.
+    LaunchedEffect(Unit) {
+        snapshotFlow { Parts.isOn(prefs, Part.Websites) }.distinctUntilChanged().collect { on ->
+            withContext(Dispatchers.Default) {
+                if (on) {
+                    browserLink.apply(BrowserLink.Settings(prefs.trackingPaused, prefs.recordTitles))
+                    browserLink.start()
+                } else {
+                    browserLink.stop()
+                }
+            }
+        }
+    }
+    val focusOn = Parts.isOn(prefs, Part.Focus)
+    LaunchedEffect(focusOn) { if (!focusOn) focusDesk.end() }
     // Program tracking: runs for as long as the app does (also while the window is hidden in the tray).
     // Both run off the window's thread: quitting waits on that thread for the last save, so a save that needed it would hang the app.
     LaunchedEffect(Unit) {
@@ -273,6 +289,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
             habits = habitBoard, food = foodBoard, money = moneyBoard,
             rules = rules,
             onCategory = { key, id -> rules = rules.with(key, id).also { categoryStore.save(it) } },
+            onForgetCategory = { key -> rules = rules.without(key).also { categoryStore.save(it) } },
             edits = edits,
             onEdit = { edits = DayEdits.add(edits, it, System.currentTimeMillis()).also(editStore::save) },
             onUndo = { edits = DayEdits.remove(edits, it).also(editStore::save) },

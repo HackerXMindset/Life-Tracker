@@ -91,6 +91,7 @@ fun FoodScreen(
     online: OnlineFood = remember { OnlineFood() },
     ai: FoodAi = remember { FoodAi(AiKeyStore(File(AppDirs.base(), "ai-keys.bin"))) },
     pickPhoto: () -> File? = FoodPhoto::pick,
+    aiOn: Boolean = true,
 ) {
     val p = LocalPaper.current
     val scope = rememberCoroutineScope()
@@ -135,7 +136,7 @@ fun FoodScreen(
                 PaperButton("Undo", { undo = null; act(u.run) }, Modifier.testTag("food-undo"), style = PaperButtonStyle.Ghost, small = true)
             }
         }
-        AddFood(board, online, ai, pickPhoto, library, shelf, date, ::act, ::added)
+        AddFood(board, online, ai.takeIf { aiOn }, pickPhoto, library, shelf, date, ::act, ::added)
         Meals(shown.meals, board, ::act) { meal ->
             act {
                 board.delete(meal)
@@ -245,7 +246,7 @@ private fun Totals(
 private fun AddFood(
     board: FoodBoard,
     online: OnlineFood,
-    ai: FoodAi,
+    ai: FoodAi?,
     pickPhoto: () -> File?,
     library: FoodLibraryData?,
     shelf: FoodShelf,
@@ -271,7 +272,7 @@ private fun AddFood(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Add food", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
             Spacer(Modifier.weight(1f))
-            PaperPill("Describe or photo", described, { described = !described; packaged = false; quick = false; picked = null }, Modifier.testTag("food-describe"))
+            if (ai != null) PaperPill("Describe or photo", described, { described = !described; packaged = false; quick = false; picked = null }, Modifier.testTag("food-describe"))
             PaperPill("Packaged food", packaged, { packaged = !packaged; described = false; quick = false; picked = null }, Modifier.testTag("food-packaged"))
             PaperPill("Quick add", quick, { quick = !quick; described = false; packaged = false; picked = null }, Modifier.testTag("food-quick"))
         }
@@ -280,7 +281,7 @@ private fun AddFood(
             FoodLogic.MEAL_TYPES.forEach { type -> PaperPill(mealName(type), type == mealType, { mealType = type }, Modifier.testTag("food-type-$type")) }
         }
         Spacer(Modifier.height(10.dp))
-        if (described) {
+        if (described && ai != null) {
             DescribeFoodForm(board, ai, library, pickPhoto) { food, name, grams, kind ->
                 val type = mealType
                 act { added(listOf(board.logRead(food, name, grams, type, date, kind))) }

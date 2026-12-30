@@ -25,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
@@ -51,9 +50,6 @@ import com.lifetracker.app.ui.theme.KairosTheme
 import com.lifetracker.app.ui.theme.LocalPaper
 import com.lifetracker.app.ui.theme.PaperCard
 import com.lifetracker.app.ui.theme.PaperChip
-import com.lifetracker.app.ui.theme.PaperSegmented
-import com.lifetracker.app.ui.theme.PaperToggle
-import com.lifetracker.app.ui.theme.ThemeMode
 import com.lifetracker.app.ui.theme.Wobble
 import com.lifetracker.app.focus.FocusDesk
 import com.lifetracker.app.plan.DayPlan
@@ -81,6 +77,7 @@ fun App(
     today: () -> LocalDate = LocalDate::now,
     rules: CategoryRules = CategoryRules(),
     onCategory: (String, String) -> Unit = { _, _ -> },
+    onForgetCategory: (String) -> Unit = {},
     edits: List<DayEdit> = emptyList(),
     onEdit: (DayEdit) -> Unit = {},
     onUndo: (Long) -> Unit = {},
@@ -95,17 +92,19 @@ fun App(
     var tab by remember { mutableStateOf(Tab.Timeline) }
     CompositionLocalProvider(LocalDayPlan provides plan) { KairosTheme(prefs.theme) {
         val p = LocalPaper.current
+        val showing = Parts.tabs(prefs)
+        val shown = Parts.landing(tab, showing)
         Row(Modifier.fillMaxSize().background(p.bg)) {
-            Sidebar(tab, onPick = { tab = it })
+            Sidebar(showing, shown, onPick = { tab = it })
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                Page(tab, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase, focus, focusActions, habits, food, money, syncStatus, onSyncNow, backup)
+                Page(shown, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase, focus, focusActions, habits, food, money, syncStatus, onSyncNow, backup, onForgetCategory)
             }
         }
     } }
 }
 
 @Composable
-private fun Sidebar(selected: Tab, onPick: (Tab) -> Unit) {
+private fun Sidebar(showing: List<Tab>, selected: Tab, onPick: (Tab) -> Unit) {
     val p = LocalPaper.current
     Column(
         Modifier
@@ -117,7 +116,7 @@ private fun Sidebar(selected: Tab, onPick: (Tab) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         HighlightedHeading(AppInfo.NAME, fontSize = 24f, modifier = Modifier.padding(start = 4.dp, bottom = 14.dp))
-        Tab.entries.forEach { t ->
+        showing.forEach { t ->
             val on = t == selected
             Box(
                 Modifier
@@ -167,6 +166,7 @@ private fun Page(
     syncStatus: String?,
     onSyncNow: () -> Unit,
     backup: PhoneBackup?,
+    onForgetCategory: (String) -> Unit,
 ) {
     val p = LocalPaper.current
     Column(
@@ -186,39 +186,8 @@ private fun Page(
             StatsPage(loadDay, tracker.now, Modifier.widthIn(max = 760.dp).fillMaxWidth(), rules = rules, edits = edits, today = today)
         }
         if (tab == Tab.Settings) {
-            TrackingSettingsCard(prefs, onPrefs, Modifier.widthIn(max = 560.dp).fillMaxWidth())
-            BrowserSettingsCard(browser, onRenewCode, Modifier.widthIn(max = 560.dp).fillMaxWidth())
-            ExtensionCard(extensionFolder, onOpenExtensionFolder, Modifier.widthIn(max = 560.dp).fillMaxWidth())
-            AutostartCard(autostart, onAutostart, Modifier.widthIn(max = 560.dp).fillMaxWidth())
-            SyncCard(prefs.syncFolder, syncStatus, dataFolder, { onPrefs(prefs.copy(syncFolder = it)) }, onSyncNow, Modifier.widthIn(max = 560.dp).fillMaxWidth())
-            if (backup != null) BackupCard(backup, Modifier.widthIn(max = 560.dp).fillMaxWidth())
-            UpdateCard(Modifier.widthIn(max = 560.dp).fillMaxWidth())
-            PrivacyCard(prefs.recordTitles, dataFolder, onErase, Modifier.widthIn(max = 560.dp).fillMaxWidth(), today = today)
-            PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
-                Text("Theme", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
-                Spacer(Modifier.height(4.dp))
-                Text("System follows the Windows light or dark setting.", fontSize = 13.sp, color = p.ink2)
-                Spacer(Modifier.height(12.dp))
-                PaperSegmented(
-                    options = ThemeMode.entries.map { it.label },
-                    selected = prefs.theme.ordinal,
-                    onSelect = { onPrefs(prefs.copy(theme = ThemeMode.entries[it])) },
-                )
-            }
-            PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
-                Text("Window", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    if (trayAvailable) "The window remembers its size and place." else "The tray is not available on this computer.",
-                    fontSize = 13.sp, color = p.ink2,
-                )
-                if (trayAvailable) {
-                    Spacer(Modifier.height(12.dp))
-                    ToggleRow("Start hidden in the tray", prefs.startInTray, "toggle-start-in-tray") { onPrefs(prefs.copy(startInTray = it)) }
-                    Spacer(Modifier.height(8.dp))
-                    ToggleRow("Closing the window keeps Kairos running", prefs.closeToTray, "toggle-close-to-tray") { onPrefs(prefs.copy(closeToTray = it)) }
-                }
-            }
+            SettingsPage(prefs, onPrefs, trayAvailable, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart,
+                dataFolder, onErase, today, rules, onForgetCategory, food, syncStatus, onSyncNow, backup)
         }
         if (tab == Tab.Habits && habits != null) {
             HabitsScreen(
@@ -227,7 +196,7 @@ private fun Page(
                 mode = HabitMode.entries.firstOrNull { it.label == prefs.habitView } ?: HabitMode.Month,
                 onMode = { onPrefs(prefs.copy(habitView = it.label)) },
                 weigh = prefs.weighByDifficulty, onWeigh = { onPrefs(prefs.copy(weighByDifficulty = it)) },
-                onFocus = { habit, minutes, rest ->
+                onFocus = if (!Parts.isOn(prefs, Part.Focus)) null else { habit, minutes, rest ->
                     if (focus.running != null) {
                         "A focus session is already running. See the Focus tab."
                     } else {
@@ -243,6 +212,7 @@ private fun Page(
                 onWater = { goal, glass -> onPrefs(prefs.copy(waterGoalMl = goal, glassMl = glass)) },
                 body = FoodBody(prefs.weightGoalKg, prefs.fastStartMs, prefs.fastGoalHours),
                 onBody = { onPrefs(prefs.copy(weightGoalKg = it.weightGoalKg, fastStartMs = it.fastStartMs, fastGoalHours = it.fastGoalHours)) },
+                aiOn = Parts.isOn(prefs, Part.Ai),
             )
         }
         if (tab == Tab.Money && money != null) {
@@ -260,21 +230,12 @@ private fun Page(
             )
         }
         val built = (tab == Tab.Habits && habits != null) || (tab == Tab.Food && food != null) || (tab == Tab.Money && money != null)
-        if (tab != Tab.Timeline && tab != Tab.Stats && tab != Tab.Focus && !built) {
+        if (tab != Tab.Timeline && tab != Tab.Stats && tab != Tab.Focus && tab != Tab.Settings && !built) {
             PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
                 PaperChip("Not built yet")
                 Spacer(Modifier.height(10.dp))
                 Text(tab.coming, fontSize = 14.sp, color = p.ink)
             }
         }
-    }
-}
-
-@Composable
-private fun ToggleRow(label: String, checked: Boolean, tag: String, onChange: (Boolean) -> Unit) {
-    val p = LocalPaper.current
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, fontSize = 14.sp, color = p.ink, modifier = Modifier.weight(1f))
-        PaperToggle(checked, onChange, Modifier.testTag(tag))
     }
 }

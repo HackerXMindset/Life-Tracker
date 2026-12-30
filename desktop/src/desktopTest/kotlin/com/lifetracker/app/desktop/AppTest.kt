@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import kotlin.test.Test
@@ -121,6 +122,7 @@ class AppTest {
             App(prefs, { prefs = it; latest = it })
         }
         onNodeWithTag("tab-Settings").performClick()
+        onNodeWithTag("settings-Tracking").performClick()
         onNodeWithTag("toggle-pause").performScrollTo().performClick()
         assertEquals(true, latest.trackingPaused)
         onNodeWithTag("toggle-titles").performScrollTo().performClick()
@@ -135,6 +137,7 @@ class AppTest {
             App(prefs, { prefs = it; latest = it })
         }
         onNodeWithTag("tab-Settings").performClick()
+        onNodeWithTag("settings-Tracking").performClick()
         onNodeWithTag("ignore-input").performScrollTo().performTextInput("KeePass.exe")
         onNodeWithTag("ignore-add").performScrollTo().performClick()
         assertEquals(listOf("KeePass.exe"), latest.ignoredPrograms)
@@ -153,6 +156,7 @@ class AppTest {
         val state = com.lifetracker.app.browser.BrowserLink.State(listening = true, port = 47821, code = "0123456789abcdef0123456789abcdef")
         setContent { App(browser = state, onRenewCode = { renewed++ }) }
         onNodeWithTag("tab-Settings").performClick()
+        onNodeWithTag("settings-Tracking").performClick()
         onNodeWithTag("pairing-code").assertTextEquals("0123456789abcdef0123456789abcdef")
         onNodeWithTag("browser-status").assertTextContains("port 47821", substring = true)
         onNodeWithTag("renew-code").performScrollTo().performClick()
@@ -163,6 +167,7 @@ class AppTest {
     fun aBusyPortIsSaidPlainly() = runComposeUiTest {
         setContent { App(browser = com.lifetracker.app.browser.BrowserLink.State(listening = false, port = 47821)) }
         onNodeWithTag("tab-Settings").performClick()
+        onNodeWithTag("settings-Tracking").performClick()
         onNodeWithTag("browser-status").assertTextContains("used by another program", substring = true)
     }
 
@@ -252,5 +257,63 @@ class AppTest {
         onNodeWithTag("category-Study").assertExists()
         onNodeWithTag("pick-Study").assertDoesNotExist()
         assertEquals("Study", rules.own["site:github.com"])
+    }
+
+    @Test
+    fun switchingAPartOffRemovesItsTabAndSwitchingItOnBringsItBack() = runComposeUiTest {
+        var latest = DesktopPrefs()
+        setContent {
+            var prefs by remember { mutableStateOf(DesktopPrefs()) }
+            App(prefs, { prefs = it; latest = it })
+        }
+        onNodeWithTag("tab-Settings").performClick()
+        onNodeWithTag("part-money").performScrollTo().performClick()
+        assertEquals(setOf("money"), latest.offParts)
+        onNodeWithTag("tab-Money").assertDoesNotExist()
+        onNodeWithTag("part-money").performScrollTo().performClick()
+        onNodeWithTag("tab-Money").assertExists()
+    }
+
+    @Test
+    fun aTimelineThatIsOffIsNotTheFirstPage() = runComposeUiTest {
+        setContent { App(DesktopPrefs(offParts = setOf("timeline"))) }
+        onNodeWithTag("tab-Timeline").assertDoesNotExist()
+        onNodeWithTag("page-title").assertTextEquals("Focus")
+    }
+
+    @Test
+    fun websitesOffHidesTheExtensionSettings() = runComposeUiTest {
+        setContent { App(DesktopPrefs(offParts = setOf("websites"))) }
+        onNodeWithTag("tab-Settings").performClick()
+        onNodeWithTag("settings-Tracking").performClick()
+        onNodeWithTag("toggle-pause").assertExists()
+        onNodeWithTag("pairing-code").assertDoesNotExist()
+    }
+
+    @Test
+    fun yourCategoryRulesAreListedAndCanBeRemoved() = runComposeUiTest {
+        var forgot: String? = null
+        val key = com.lifetracker.app.timeline.CategoryRules.siteKey("github.com")
+        setContent { App(rules = com.lifetracker.app.timeline.CategoryRules().with(key, "Friends"), onForgetCategory = { forgot = it }) }
+        onNodeWithTag("tab-Settings").performClick()
+        onNodeWithTag("settings-Goals").performClick()
+        onNodeWithTag("rule-$key").assertTextEquals("github.com: Friends")
+        onNodeWithTag("forget-$key").performScrollTo().performClick()
+        assertEquals(key, forgot)
+    }
+
+    @Test
+    fun habitRemindersAndTheMonthStartAreSetOnSettings() = runComposeUiTest {
+        var latest = DesktopPrefs()
+        setContent {
+            var prefs by remember { mutableStateOf(DesktopPrefs()) }
+            App(prefs, { prefs = it; latest = it })
+        }
+        onNodeWithTag("tab-Settings").performClick()
+        onNodeWithTag("settings-Goals").performClick()
+        onNodeWithTag("set-habit-reminders").performScrollTo().performClick()
+        assertEquals(false, latest.habitReminders)
+        onNodeWithTag("set-month-day").performScrollTo().performTextReplacement("15")
+        assertEquals(15, latest.moneyStartDay)
     }
 }
