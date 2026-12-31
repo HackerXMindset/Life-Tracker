@@ -75,6 +75,7 @@ object StreakBackupWriter {
         deleted: Map<String, Long> = emptyMap(),
         focus: List<FocusSessionEntity> = emptyList(),
         edited: Map<String, Long> = emptyMap(),
+        dayTimes: Map<String, Map<LocalDate, Long>> = emptyMap(),
     ): String? {
         // A deleted habit or note is sent only as a deletion, never as a habit or note.
         val changedHabits = habits.filter { it.id in changes && it.deletedAt == 0L }
@@ -86,11 +87,19 @@ object StreakBackupWriter {
         val byHabit = completions.groupBy { it.habitId }
         val habitArray = JSONArray()
         val cleared = JSONObject()
+        val days = JSONObject()
         for (habit in changedHabits) {
             val o = runCatching { JSONObject(habit.raw) }.getOrNull() ?: continue
             o.put("id", habit.id)
             // Days from before "clear all progress" are not sent, or Streak would bring them back.
-            o.put("completions", completionMap(HabitClears.visible(byHabit[habit.id].orEmpty(), habit.clearedAt)))
+            val all = byHabit[habit.id].orEmpty()
+            val visible = HabitClears.visible(all, habit.clearedAt)
+            o.put("completions", completionMap(visible))
+            // A day that is only hidden here must not read as un-ticked there.
+            val hidden = all.map { it.date }.toSet() - visible.map { it.date }.toSet()
+            val times = JSONObject()
+            dayTimes[habit.id]?.forEach { (date, at) -> if (date.toString() !in hidden) times.put(dayKey(date), at) }
+            if (times.length() > 0) days.put(habit.id, times)
             habitArray.put(o)
             if (habit.clearedAt > 0L) cleared.put(habit.id, habit.clearedAt)
         }
@@ -112,7 +121,7 @@ object StreakBackupWriter {
         changes.filterKeys { id -> changedHabits.any { it.id == id } || changedNotes.any { it.id == id } || changedFocus.any { it.id == id } }
             .forEach { (id, at) -> stamps.put(id, at) }
 
-        return JSONObject()
+        val out = JSONObject()
             .put("app", "streak")
             .put("version", 2)
             .put("exportedAt", now.format(EXPORTED))
@@ -129,7 +138,8 @@ object StreakBackupWriter {
             .put("todos", JSONArray())
             .put("todoTags", JSONArray())
             .put("settings", JSONObject())
-            .toString(2)
+        if (days.length() > 0) out.put("kairosDays", days)
+        return out.toString(2)
     }
 
     private val STARTED = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS")

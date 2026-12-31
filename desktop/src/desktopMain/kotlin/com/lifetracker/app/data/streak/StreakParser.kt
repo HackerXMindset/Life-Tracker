@@ -36,7 +36,24 @@ object StreakParser {
             deleted = stamps(root, "deleted"),
             cleared = stamps(root, "cleared"),
             changes = stamps(root, "changes"),
+            dayTimes = dayTimes(root),
         )
+    }
+
+    private fun dayTimes(root: JSONObject): Map<String, Map<LocalDate, Long>> {
+        val o = root.optJSONObject("kairosDays") ?: return emptyMap()
+        val out = LinkedHashMap<String, Map<LocalDate, Long>>()
+        for (id in o.keys()) {
+            val days = o.optJSONObject(id) ?: continue
+            val times = LinkedHashMap<LocalDate, Long>()
+            for (key in days.keys()) {
+                val date = dayKey(key) ?: continue
+                val at = days.optLong(key, -1L)
+                if (at > 0L) times[date] = at
+            }
+            out[id] = times
+        }
+        return out
     }
 
     /** A list of id to time in milliseconds. Anything else in it is ignored. */

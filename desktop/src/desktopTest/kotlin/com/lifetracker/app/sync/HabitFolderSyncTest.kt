@@ -86,6 +86,37 @@ class HabitFolderSyncTest {
     }
 
     @Test
+    fun unTickingADayTravelsAndTheOlderTickStaysGone() = runBlocking<Unit> {
+        val pc = Device("pc")
+        val phone = Device("phone")
+        phone.add("h1", "Read")
+        phone.look()
+        pc.look()
+        phone.tick("h1")
+        phone.look()
+        pc.look()
+        assertEquals(1, pc.db.habitDao().allCompletions().size)
+
+        pc.db.habitDao().deleteCompletion("h1", today.toString())
+        repeat(2) {
+            pc.look()
+            phone.look()
+        }
+        assertTrue(phone.db.habitDao().allCompletions().isEmpty())
+        assertTrue(pc.db.habitDao().allCompletions().isEmpty())
+
+        // Ticked again on the phone, and lowered on the PC: the newer change wins each time.
+        phone.tick("h1", 3.0)
+        phone.look()
+        pc.look()
+        assertEquals(3.0, pc.db.habitDao().allCompletions().single().count)
+        pc.tick("h1", 1.0)
+        pc.look()
+        phone.look()
+        assertEquals(1.0, phone.db.habitDao().allCompletions().single().count)
+    }
+
+    @Test
     fun whatWasJustTakenInIsNotSentBackAndNothingIsWrittenTwice() = runBlocking {
         val pc = Device("pc")
         val phone = Device("phone")

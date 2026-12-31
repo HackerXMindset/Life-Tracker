@@ -67,7 +67,9 @@ class HabitFolderSync(
         if (!memory.started) return@withLock block()
         noticeLocal()
         val result = block()
-        val days = dao.allCompletions().groupBy { it.habitId }
+        val all = dao.allCompletions()
+        memory.days.accept(all)
+        val days = all.groupBy { it.habitId }
         dao.allHabits().forEach {
             memory.marks[it.id] = mark(it, days[it.id].orEmpty())
             memory.editMarks[it.id] = StreakMerge.details(it)
@@ -105,7 +107,9 @@ class HabitFolderSync(
             }
             memory.marks[id] = mark
         }
-        val days = dao.allCompletions().groupBy { it.habitId }
+        val ticked = dao.allCompletions()
+        memory.days.notice(ticked) { millis() }
+        val days = ticked.groupBy { it.habitId }
         val all = dao.allHabits()
         all.forEach { notice(it.id, it.deletedAt, mark(it, days[it.id].orEmpty())) }
         StreakMerge.noteEdits(all, memory.editMarks, memory.edited) { at }
@@ -209,11 +213,21 @@ class HabitFolderSync(
 
         val known = local.keys + habits.map { it.id }
         val existing = dao.allCompletions().associateBy { it.habitId to it.date }
-        dao.upsertCompletions(
-            data.habits.filter { it.id in known }.flatMap { h ->
-                h.completions.mapNotNull { c -> StreakMerge.day(existing[h.id to c.date.toString()], h.id, c) }
-            },
-        )
+        if (data.writer == StreakBackupWriter.KAIROS) {
+            // From Kairos the newer change to a day wins, so un-ticking arrives too.
+            val mineDays = existing.values.groupBy { it.habitId }.mapValues { (_, list) -> list.associateBy { it.date } }
+            for (h in data.habits.filter { it.id in known }) {
+                val changes = memory.days.merge(h.id, h.completions, data.dayTimes[h.id].orEmpty(), mineDays[h.id].orEmpty())
+                dao.upsertCompletions(changes.write)
+                for ((habitId, date) in changes.remove) dao.deleteCompletion(habitId, date)
+            }
+        } else {
+            dao.upsertCompletions(
+                data.habits.filter { it.id in known }.flatMap { h ->
+                    h.completions.mapNotNull { c -> StreakMerge.day(existing[h.id to c.date.toString()], h.id, c) }
+                },
+            )
+        }
 
         val notes = planDao.allNotes().associateBy { it.id }
         planDao.upsertNotes(
@@ -262,7 +276,7 @@ class HabitFolderSync(
         val notes = planDao.allNotes()
         val categories = dao.allCategories()
         fun build(at: LocalDateTime) =
-            StreakBackupWriter.build(memory.device, at, habits, days, notes, categories, memory.changes, memory.deleted, edited = memory.edited)
+            StreakBackupWriter.build(memory.device, at, habits, days, notes, categories, memory.changes, memory.deleted, edited = memory.edited, dayTimes = memory.days.times())
 
         val content = build(LocalDateTime.of(2000, 1, 1, 0, 0)) ?: return false
         val fingerprint = digest(content)

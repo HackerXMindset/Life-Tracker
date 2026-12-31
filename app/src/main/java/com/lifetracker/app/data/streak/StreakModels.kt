@@ -24,6 +24,8 @@ data class StreakData(
     val cleared: Map<String, Long> = emptyMap(),
     /** When each habit or note was last changed in Streak, id to milliseconds (Streak 2.4 and later). */
     val changes: Map<String, Long> = emptyMap(),
+    /** In a Kairos file: when each habit day was last ticked or un-ticked, habit id to date to milliseconds. */
+    val dayTimes: Map<String, Map<LocalDate, Long>> = emptyMap(),
 ) {
     val isEmpty: Boolean
         get() = habits.isEmpty() && notes.isEmpty() && focus.isEmpty() && todos.isEmpty() && deleted.isEmpty() && cleared.isEmpty()
