@@ -1,5 +1,7 @@
 package com.lifetracker.app.ui
 
+import androidx.compose.runtime.remember
+import com.lifetracker.app.data.PhoneDaysSync
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -81,6 +83,8 @@ fun StatsScreen(
     val dayEndMs = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
     val dayPlaces = PlaceRules.totals(placeVisits, dayStartMs, dayEndMs, System.currentTimeMillis())
     val usageAccess = UsageCollector.hasAccess(context)
+    val pcDays by remember { PhoneDaysSync.pcDays(context) }.collectAsState()
+    val pcMinutes = pcDays[date.toString()]?.activeMinutes?.takeIf { it > 0 }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -98,11 +102,38 @@ fun StatsScreen(
             if (usageAccess) PhoneSummary(usageDay, onClick = onOpenPhone)
             else SetupNote("Phone usage is not switched on yet. Allow it in the Settings tab to see your app time here.")
         }
+        pcMinutes?.let { minutes ->
+            item(key = "computer") { ComputerSummary(minutes, if (featureOn(Feature.PHONE_USAGE) && usageAccess) (usageDay.totalMs / 60_000L).toInt() else 0) }
+        }
         if (featureOn(Feature.STEPS_SLEEP)) item(key = "steps") { HealthSummary(steps, sleep, onClick = onOpenSteps) }
         if (featureOn(Feature.PLACES)) item(key = "places") { PlacesSummary(dayPlaces, placeNames, trips, onClick = onOpenPlaces) }
         if (featureOn(Feature.PLACES)) item(key = "trips") { TripsSummaryCard(trips, onClick = onOpenTrips) }
         if (featureOn(Feature.CALLS)) item(key = "calls") { CallsSummary(calls, onClick = onOpenCalls) }
         if (featureOn(Feature.CHARGING)) item(key = "charging") { ChargingSummary(charges, onClick = onOpenCharging) }
+    }
+}
+
+/** Time on the PC that day, and with the phone's added. */
+@Composable
+private fun ComputerSummary(pcMinutes: Int, phoneMinutes: Int) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                MonoLabel("On your computer")
+                Text(formatDuration(pcMinutes), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+            }
+            if (phoneMinutes > 0) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Phone and computer together", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(formatDuration(phoneMinutes + pcMinutes), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
     }
 }
 

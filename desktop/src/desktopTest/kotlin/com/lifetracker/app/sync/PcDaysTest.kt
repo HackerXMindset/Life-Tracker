@@ -44,6 +44,7 @@ class PcDaysTest {
         assertEquals("Work · long.kt", day.rows.first().detail)
         // 10 min + 29 min 30 s + 30 s + 5 min
         assertEquals(45, day.activeMinutes)
+        assertEquals(44, day.byActivity["Work"])
     }
 
     @Test

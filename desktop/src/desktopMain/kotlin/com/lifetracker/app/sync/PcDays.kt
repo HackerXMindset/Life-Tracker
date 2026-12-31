@@ -53,7 +53,12 @@ object PcDays {
             DayRow(it.startedAtMillis, it.startedAtMillis + it.seconds * 1000L, "focus", it.label.ifBlank { "Focus session" }, "${it.seconds / 60} min")
         }
         val minutes = (segments.sumOf { it.durationMs } / 60_000L).toInt()
-        return DeviceDay(date.toString(), 0, minutes, rows.sortedWith(compareBy({ it.startMs }, { it.endMs }, { it.title })))
+        val byActivity = segments.groupBy { rules.of(it) }
+            .filterKeys { it != Categories.NOT_SORTED }
+            .map { (category, list) -> category.id to (list.sumOf { it.durationMs } / 60_000L).toInt() }
+            .filter { it.second > 0 }
+            .toMap()
+        return DeviceDay(date.toString(), 0, minutes, rows.sortedWith(compareBy({ it.startMs }, { it.endMs }, { it.title })), byActivity)
     }
 }
 

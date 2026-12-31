@@ -12,14 +12,19 @@ import org.json.JSONObject
 /** One recorded thing. [kind] is app, place, trip, call, sleep, nap, workout, charge, focus, program or site. */
 data class DayRow(val startMs: Long, val endMs: Long, val kind: String, val title: String, val detail: String = "")
 
-/** A day as one device saw it. [date] is ISO (2026-12-31). [activeMinutes] is the time on that device. */
-data class DeviceDay(val date: String, val steps: Int, val activeMinutes: Int, val rows: List<DayRow>) {
+/**
+ * A day as one device saw it. [date] is ISO (2026-12-31). [activeMinutes] is the time on that device, and [byActivity]
+ * the part of it that counts as each activity, by the activity's id (only the PC says this).
+ */
+data class DeviceDay(val date: String, val steps: Int, val activeMinutes: Int, val rows: List<DayRow>, val byActivity: Map<String, Int> = emptyMap()) {
     val isEmpty: Boolean get() = rows.isEmpty() && steps == 0 && activeMinutes == 0
 
     fun toJson(): JSONObject {
         val list = JSONArray()
         for (r in rows) list.put(JSONObject().put("s", r.startMs).put("e", r.endMs).put("k", r.kind).put("t", r.title).put("d", r.detail))
-        return JSONObject().put("steps", steps).put("phone", activeMinutes).put("rows", list)
+        val out = JSONObject().put("steps", steps).put("phone", activeMinutes).put("rows", list)
+        if (byActivity.isNotEmpty()) out.put("by", JSONObject().also { by -> byActivity.forEach { (id, minutes) -> by.put(id, minutes) } })
+        return out
     }
 
     companion object {
@@ -30,7 +35,9 @@ data class DeviceDay(val date: String, val steps: Int, val activeMinutes: Int, v
                 val start = r.optLong("s")
                 if (start <= 0L) null else DayRow(start, maxOf(r.optLong("e"), start), r.optString("k"), r.optString("t"), r.optString("d"))
             }
-            return DeviceDay(date, o.optInt("steps"), o.optInt("phone"), rows)
+            val by = o.optJSONObject("by")
+            val activities = by?.keys()?.asSequence()?.toList()?.associateWith { by.optInt(it) }.orEmpty()
+            return DeviceDay(date, o.optInt("steps"), o.optInt("phone"), rows, activities)
         }
     }
 }
