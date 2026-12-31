@@ -78,7 +78,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun importDao(): ImportDao
     abstract fun foodDao(): FoodDao
     abstract fun foodExtrasDao(): FoodExtrasDao
-    abstract fun activityDao(): ActivityDao
+    abstract fun activityDao(): ActivityTypeDao
     abstract fun moneyDao(): MoneyDao
     abstract fun usageDao(): UsageDao
     abstract fun callDao(): CallDao

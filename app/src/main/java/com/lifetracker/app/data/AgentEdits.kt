@@ -120,7 +120,7 @@ object AgentEdits {
     private suspend fun supplementFor(dao: FoodExtrasDao, name: String): SupplementEntity =
         AgentRules.match(dao.allSupplements(), name) { it.name } ?: throw AgentException("There is no supplement called \"$name\".")
 
-    private suspend fun activityFor(dao: ActivityDao, name: String, archived: Boolean): ActivityTypeEntity {
+    private suspend fun activityFor(dao: ActivityTypeDao, name: String, archived: Boolean): ActivityTypeEntity {
         val pool = dao.all().filter { it.archived == archived }
         return AgentRules.match(pool, name) { it.name } ?: AgentRules.match(pool, name) { it.id }
             ?: throw AgentException("There is no ${if (archived) "archived " else ""}activity called \"$name\".")

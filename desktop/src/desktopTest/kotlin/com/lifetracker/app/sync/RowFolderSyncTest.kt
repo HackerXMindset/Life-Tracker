@@ -1,5 +1,6 @@
 package com.lifetracker.app.sync
 
+import com.lifetracker.app.data.ActivityTypeEntity
 import com.lifetracker.app.data.EntryEntity
 import com.lifetracker.app.data.KairosDb
 import com.lifetracker.app.data.RowLook
@@ -51,6 +52,23 @@ class RowFolderSyncTest {
     fun close() {
         devices.forEach { it.db.close() }
         root.deleteRecursively()
+    }
+
+    @Test
+    fun anActivityMadeOnThePhoneReachesThePc() = runBlocking<Unit> {
+        val phone = device("phone", phone = true)
+        val pc = device("pc")
+        pc.sync()
+        phone.db.activityDao().upsert(ActivityTypeEntity("a1", "Gardening", 0xFF2E7D32L, 30, 0, false, 200))
+        phone.sync()
+        pc.sync()
+        assertEquals(listOf("Gardening"), pc.db.activityDao().all().map { it.name })
+        assertEquals(30, pc.db.activityDao().all().single().goalMinutes)
+
+        phone.db.activityDao().upsert(ActivityTypeEntity("a1", "Garden", 0xFF2E7D32L, 45, 0, true, 200))
+        phone.sync()
+        pc.sync()
+        assertEquals("Garden" to true, pc.db.activityDao().all().single().let { it.name to it.archived })
     }
 
     @Test

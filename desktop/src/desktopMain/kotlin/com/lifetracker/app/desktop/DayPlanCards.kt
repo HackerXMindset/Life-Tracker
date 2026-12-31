@@ -126,11 +126,11 @@ private fun LogCard(plan: DayPlan, day: PlannedDay, act: (suspend () -> Unit) ->
         Spacer(Modifier.height(8.dp))
         day.entries.forEach { e ->
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.width(10.dp).height(10.dp).background(Color(Activities.byId(e.category).argb)))
+                Box(Modifier.width(10.dp).height(10.dp).background(Color(Activities.byId(e.category, day.activities).argb)))
                 Column(Modifier.weight(1f)) {
                     val time = ClockText.format(e.startMinute) + (e.endMinute?.let { " to ${ClockText.format(it)}" } ?: "")
                     Text("$time  ${e.title}", fontSize = 13.sp, color = p.ink, modifier = Modifier.testTag("entry-${e.title}"))
-                    val under = listOf(Activities.byId(e.category).name, e.note).filter { it.isNotEmpty() }.joinToString(" · ")
+                    val under = listOf(Activities.byId(e.category, day.activities).name, e.note).filter { it.isNotEmpty() }.joinToString(" · ")
                     Text(under, fontSize = 11.sp, color = p.ink2)
                 }
                 PaperButton(
@@ -164,7 +164,8 @@ private fun LogCard(plan: DayPlan, day: PlannedDay, act: (suspend () -> Unit) ->
         }
         Spacer(Modifier.height(8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Activities.ALL.forEach { a ->
+            // An archived activity is offered only to the entry that already has it.
+            day.activities.filter { !it.archived || it.id == draft.category }.forEach { a ->
                 PaperPill(a.name, draft.category == a.id, { set(draft.copy(category = a.id)) }, Modifier.testTag("entry-activity-${a.id}"), dot = Color(a.argb))
             }
         }

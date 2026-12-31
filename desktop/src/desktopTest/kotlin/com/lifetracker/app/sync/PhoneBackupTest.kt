@@ -1,5 +1,7 @@
 package com.lifetracker.app.sync
 
+import androidx.room.useWriterConnection
+import com.lifetracker.app.data.ActivityTypeEntity
 import com.lifetracker.app.data.BackupRows
 import com.lifetracker.app.data.EntryEntity
 import com.lifetracker.app.data.KairosDatabase
@@ -69,6 +71,19 @@ class PhoneBackupTest {
         assertEquals(0, again.removed)
         assertEquals(listOf("Dal", "Dal and rice", "Roti", "Written on the PC"), titles())
         assertEquals(900, db.foodDao().allWater().single().ml)
+    }
+
+    @Test
+    fun aSavedBackupNeverDropsThePhonesActivities() = runBlocking<Unit> {
+        val mine = ActivityTypeEntity("a1", "Gardening", 0xFF2E7D32L, 30, 0, false, 200)
+        val first = file(20, listOf(lunch(1, "Dal")), water = 500)
+        first.writeText(JSONObject(first.readText()).put("activityTypes", JSONArray(listOf(BackupRows.activityJson(mine)))).toString())
+        backup.open(first)
+        assertEquals(listOf("Gardening"), db.activityDao().all().map { it.name })
+        // A PC database from before activities were kept here has none.
+        db.useWriterConnection { connection -> connection.usePrepared("DELETE FROM activity_types") { it.step() } }
+        val saved = JSONObject(backup.save(root).readText())
+        assertEquals("Gardening", saved.getJSONArray("activityTypes").getJSONObject(0).getString("name"))
     }
 
     @Test

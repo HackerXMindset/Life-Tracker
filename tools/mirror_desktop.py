@@ -20,6 +20,7 @@ MIRRORED = [(f"{KOTLIN}/data/{n}", f"{s}/{PKG}/data/{n}") for n, s in {
     "Entries.kt": "commonMain",
     "FoodTables.kt": "commonMain",
     "Nutrients.kt": "commonMain",
+    "ActivityTable.kt": "desktopMain",
     "FoodExtras.kt": "desktopMain",
     "SavedMealItems.kt": "desktopMain",
     "HabitNotes.kt": "desktopMain",

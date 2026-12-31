@@ -1,13 +1,6 @@
 package com.lifetracker.app.data
 
-import androidx.room.Dao
-import androidx.room.Entity
-import androidx.room.PrimaryKey
-import androidx.room.Query
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.sqlite.db.SupportSQLiteDatabase
-import kotlinx.coroutines.flow.Flow
 
 /*
  * Added in database version 4: the kinds of activity you log on the Timeline,
@@ -20,50 +13,6 @@ import kotlinx.coroutines.flow.Flow
  * IMPORTANT: if any column here changes, the database version must go up and a
  * Migration must be added. See MIGRATION_3_4 in Database.kt.
  */
-
-/**
- * One kind of activity. [color] is an ARGB value. [goalMinutes] is 0 for no goal;
- * [goalKind] says whether the goal is a minimum to reach or a limit to stay under.
- * Archived activities no longer appear when logging, but old entries keep their look.
- */
-@Entity(tableName = "activity_types")
-data class ActivityTypeEntity(
-    @PrimaryKey val id: String,
-    val name: String,
-    val color: Long,
-    val goalMinutes: Int,
-    val goalKind: Int,
-    val archived: Boolean,
-    val sortOrder: Int,
-    /** A picture name or emoji (see IconCatalog); empty for none. Added in database version 19. */
-    val icon: String = "",
-) {
-    companion object {
-        const val GOAL_AT_LEAST = 0
-        const val GOAL_AT_MOST = 1
-    }
-}
-
-@Dao
-interface ActivityDao {
-    @Query("SELECT * FROM activity_types ORDER BY sortOrder, name")
-    fun observeAll(): Flow<List<ActivityTypeEntity>>
-
-    @Query("SELECT * FROM activity_types ORDER BY sortOrder, name")
-    suspend fun all(): List<ActivityTypeEntity>
-
-    @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM activity_types")
-    suspend fun maxSortOrder(): Int
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(type: ActivityTypeEntity)
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsertAll(types: List<ActivityTypeEntity>)
-
-    @Query("DELETE FROM activity_types")
-    suspend fun deleteAll()
-}
 
 /** The eight activities the app has had since Step 2, with the old 8 hour study goal kept as a goal on Study. */
 object DefaultActivities {
