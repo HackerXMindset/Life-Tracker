@@ -1,10 +1,9 @@
-package com.lifetracker.app.sync
+package com.lifetracker.app.data
 
-import com.lifetracker.app.data.PhoneDay
-import com.lifetracker.app.data.PhoneDayFile
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,27 +11,29 @@ import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONObject
 
 /**
- * The phone's recorded days on this PC, in `phone-days.json`. Taken from the shared folder; days once received stay, even
- * after the phone stops sending them. Days deleted here are not brought back.
+ * The other device's recorded days, kept in [file]. Taken from the shared folder; days once received stay, even after the
+ * sender stops sending them. Days deleted here are not brought back.
  */
-class PhoneDayStore(
-    dir: File,
+class DayStore(
+    private val file: File,
+    private val format: DayFiles,
     private val now: () -> Long = System::currentTimeMillis,
     private val zone: ZoneId = ZoneId.systemDefault(),
 ) {
-    private val file = File(dir, "phone-days.json")
+    /** A file in the shared folder, however this device reads it. */
+    class Incoming(val name: String, val length: Long, val read: () -> String)
 
-    /** The last file taken in from each phone. */
+    /** The last file taken in from each device. */
     private val read = LinkedHashMap<String, String>()
 
     /** Date deleted here to the time it was deleted: nothing older than that comes back. */
     private val erased = LinkedHashMap<String, Long>()
 
-    /** Which phone a kept day came from. */
+    /** Which device a kept day came from. */
     private val from = HashMap<String, String>()
 
-    private val _days = MutableStateFlow<Map<String, PhoneDay>>(emptyMap())
-    val days: StateFlow<Map<String, PhoneDay>> = _days
+    private val _days = MutableStateFlow<Map<String, DeviceDay>>(emptyMap())
+    val days: StateFlow<Map<String, DeviceDay>> = _days
 
     init {
         runCatching {
@@ -43,31 +44,34 @@ class PhoneDayStore(
             _days.value = kept.keys().asSequence().toList().associateWith { date ->
                 val o = kept.getJSONObject(date)
                 from[date] = o.optString("device")
-                PhoneDay.fromJson(date, o)
+                DeviceDay.fromJson(date, o)
             }
         }
     }
 
     /** Takes in what is new in [folder]. Returns the names of files that could not be read. */
+    fun take(folder: File): List<String> =
+        take(folder.listFiles().orEmpty().filter { it.isFile }.map { f -> Incoming(f.name, f.length()) { f.readText() } })
+
     @Synchronized
-    fun take(folder: File): List<String> {
-        val files = folder.listFiles().orEmpty().filter { it.isFile }.associateBy { it.name }
+    fun take(incoming: List<Incoming>): List<String> {
+        val files = incoming.associateBy { it.name }
         val unreadable = ArrayList<String>()
         val next = LinkedHashMap(_days.value)
         var changed = false
-        for (name in PhoneDayFile.newest(files.keys.toList())) {
+        for (name in format.newest(files.keys.toList())) {
             val source = files.getValue(name)
-            val device = PhoneDayFile.deviceOf(name)!!
-            val stamp = "$name ${source.length()}"
+            val device = format.deviceOf(name)!!
+            val stamp = "$name ${source.length}"
             if (read[device] == stamp) continue
-            val parsed = if (source.length() > PhoneDayFile.MAX_BYTES) null else runCatching { PhoneDayFile.parse(source.readText()) }.getOrNull()
+            val parsed = if (source.length > DayFiles.MAX_BYTES) null else runCatching { format.parse(source.read()) }.getOrNull()
             if (parsed == null) {
                 unreadable += name
                 continue
             }
             for (sent in parsed.days) {
                 val day = allowed(sent)
-                // An empty day clears what the same phone sent before; from a new or reset phone it clears nothing.
+                // An empty day clears what the same device sent before; from a new or reset one it clears nothing.
                 if (day.isEmpty && from[day.date] != device) continue
                 if (day.isEmpty) {
                     next.remove(day.date)
@@ -94,7 +98,7 @@ class PhoneDayStore(
         var count = 0
         val next = LinkedHashMap(_days.value)
         var date = first
-        val latest = minOf(last, LocalDate.ofInstant(java.time.Instant.ofEpochMilli(time), zone))
+        val latest = minOf(last, Instant.ofEpochMilli(time).atZone(zone).toLocalDate())
         while (!date.isAfter(latest)) {
             val key = date.toString()
             erased[key] = time
@@ -107,10 +111,10 @@ class PhoneDayStore(
         return count
     }
 
-    private fun allowed(day: PhoneDay): PhoneDay {
+    private fun allowed(day: DeviceDay): DeviceDay {
         val cut = erased[day.date] ?: return day
         // The day's totals cannot be split, so a deleted day has none.
-        return day.copy(steps = 0, phoneMinutes = 0, rows = day.rows.filter { it.startMs >= cut })
+        return day.copy(steps = 0, activeMinutes = 0, rows = day.rows.filter { it.startMs >= cut })
     }
 
     private fun save() {

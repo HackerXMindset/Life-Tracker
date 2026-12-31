@@ -50,7 +50,7 @@ fun PrivacyCard(
         PrivacyText.recorded(recordTitles).forEach { Text("• $it", fontSize = 13.sp, color = p.ink) }
         Spacer(Modifier.height(10.dp))
         Text("Not recorded: what you type in other programs, the screen, files, or programs that are not in front.", fontSize = 13.sp, color = p.ink2)
-        Text("Nothing is sent anywhere. The one exception is updating: Check for a new version and Install now ask GitHub when you press them.", fontSize = 13.sp, color = p.ink2)
+        Text("Nothing is sent anywhere, with two exceptions: what you share with your phone through the folder you choose, and updating, when you press Check for a new version or Install now.", fontSize = 13.sp, color = p.ink2)
         Spacer(Modifier.height(10.dp))
         Text("Kept in this folder on this computer:", fontSize = 13.sp, color = p.ink)
         SelectionContainer { Text(folder, fontSize = 13.sp, color = p.ink, modifier = Modifier.testTag("data-folder")) }
@@ -152,7 +152,7 @@ object PrivacyText {
         if (recordTitles) "With the Brave extension: the website, and the page and title if the extension is set to send them." else "With the Brave extension: the website only.",
         "Changes you make on Timeline, your category choices and these settings.",
         "Focus sessions: when the timer ran and the label you gave it.",
-        "With sync on, what your phone sends: apps, places, trips, calls, sleep, steps and charging. Delete records removes those days too.",
+        "With sync on, what your phone sends: apps, places, trips, calls, sleep, steps and charging. Your phone also gets this computer's programs, websites, window titles and focus sessions. Delete records removes them from both.",
     )
 
     fun deleted(count: Int): String = when (count) {

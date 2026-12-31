@@ -51,7 +51,7 @@ internal fun SyncCard(
         Text(
             "Share one empty folder between this PC and your phone with Syncthing, then choose it here. On the phone: Habits settings, " +
                 "choose the same folder under \"Send your changes to Streak\" and turn on \"Send automatically\" (habits and notes). " +
-                "Then in Backup, turn on \"Sync with Kairos on your PC\" (Timeline, to-dos, food and money, and the apps, places, calls and sleep the phone records).",
+                "Then in Backup, turn on \"Sync with Kairos on your PC\" (Timeline, to-dos, food and money, and what each device records: the phone's apps, places, calls and sleep, and this computer's programs, websites and focus sessions).",
             fontSize = 13.sp, color = p.ink2,
         )
         Spacer(Modifier.height(10.dp))

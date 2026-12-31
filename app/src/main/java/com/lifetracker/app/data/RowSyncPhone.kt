@@ -130,15 +130,16 @@ object RowSyncPhone {
             save(context, memory)
         }
 
-        // What the phone recorded by itself goes the other way only. Trouble with it does not undo the rest.
+        // What each device recorded by itself only goes one way. Trouble with it does not undo the rest.
         val days = try {
-            PhoneDaysSync.send(context, dir, memory.device) { name, days -> write(context, dir, name, days) }
-            null
+            PhoneDaysSync.send(context, dir) { name, text -> write(context, dir, name, text) }
+            val unread = PhoneDaysSync.receive(context, dir)
+            if (unread.isEmpty()) null else " Could not read ${unread.joinToString()}."
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            AppLog.e("PcSync", "Could not send the recorded Timeline", e)
-            " The recorded Timeline was not sent: ${e.message ?: "something went wrong"}"
+            AppLog.e("PcSync", "Could not exchange the recorded Timeline", e)
+            " The recorded Timeline was not exchanged: ${e.message ?: "something went wrong"}"
         }
 
         val r = run.result

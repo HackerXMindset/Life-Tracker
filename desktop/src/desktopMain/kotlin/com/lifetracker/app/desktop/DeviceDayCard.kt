@@ -19,8 +19,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lifetracker.app.data.PhoneDay
-import com.lifetracker.app.data.PhoneRow
+import com.lifetracker.app.data.DeviceDay
+import com.lifetracker.app.data.DayRow
 import com.lifetracker.app.timeline.DayModel
 import com.lifetracker.app.ui.theme.LocalPaper
 import com.lifetracker.app.ui.theme.PaperButton
@@ -30,14 +30,14 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** The phone's recorded days by ISO date. Null (no shared folder and nothing received) leaves the card out. */
-val LocalPhoneDays = compositionLocalOf<Map<String, PhoneDay>?> { null }
+val LocalPhoneDays = compositionLocalOf<Map<String, DeviceDay>?> { null }
 
 /** Rows shown before "Show all". */
 private const val SHORT_LIST = 8
 
 private val KINDS = mapOf(
     "app" to "App", "place" to "Place", "trip" to "Trip", "call" to "Call",
-    "sleep" to "Sleep", "nap" to "Nap", "workout" to "Workout", "charge" to "Charging",
+    "sleep" to "Sleep", "nap" to "Nap", "workout" to "Workout", "charge" to "Charging", "focus" to "Focus",
 )
 
 /** "From your phone": what the phone recorded on [date]. Read only. */
@@ -59,14 +59,14 @@ internal fun PhoneDayCard(date: LocalDate, zone: ZoneId) {
             return@PaperCard
         }
         val totals = listOfNotNull(
-            day.phoneMinutes.takeIf { it > 0 }?.let { "On the phone ${TrackingText.duration(it * 60_000L)}" },
+            day.activeMinutes.takeIf { it > 0 }?.let { "On the phone ${TrackingText.duration(it * 60_000L)}" },
             day.steps.takeIf { it > 0 }?.let { "$it steps" },
         )
         if (totals.isNotEmpty()) Text(totals.joinToString("  ·  "), fontSize = 13.sp, color = p.ink, modifier = Modifier.testTag("phone-totals"))
         val rows = if (everything) day.rows else day.rows.take(SHORT_LIST)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Spacer(Modifier.height(2.dp))
-            rows.forEach { PhoneRowLine(it, zone) }
+            rows.forEach { DayRowLine(it, zone) }
         }
         if (day.rows.size > SHORT_LIST) {
             Spacer(Modifier.height(10.dp))
@@ -80,7 +80,7 @@ internal fun PhoneDayCard(date: LocalDate, zone: ZoneId) {
 }
 
 @Composable
-private fun PhoneRowLine(row: PhoneRow, zone: ZoneId) {
+private fun DayRowLine(row: DayRow, zone: ZoneId) {
     val p = LocalPaper.current
     Row(Modifier.fillMaxWidth()) {
         Text("${DayModel.clock(row.startMs, zone)} – ${DayModel.clock(row.endMs, zone)}", fontSize = 12.sp, color = p.ink2, modifier = Modifier.width(120.dp))

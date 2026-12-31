@@ -1,7 +1,10 @@
 package com.lifetracker.app.data
 
+import java.io.File
+import java.nio.file.Files
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -33,7 +36,7 @@ class PhoneDaysTest {
         val day = build()
         assertEquals("2026-12-30", day.date)
         assertEquals(4321, day.steps)
-        assertEquals(21, day.phoneMinutes)
+        assertEquals(21, day.activeMinutes)
         assertEquals(listOf("Home", "Reader", "Clock", "Call with Sam"), day.rows.map { it.title })
         // A stay that began the evening before starts at midnight.
         assertEquals(start, day.rows.first().startMs)
@@ -66,12 +69,52 @@ class PhoneDaysTest {
 
     @Test
     fun theFileCarriesTheDaysToThePc() {
-        val text = PhoneDayFile.write(listOf(build()), "abcd1234")
-        val parsed = PhoneDayFile.parse(text)!!
+        val text = DayFiles.PHONE.write(listOf(build()), "abcd1234")
+        val parsed = DayFiles.PHONE.parse(text)!!
         assertEquals("abcd1234", parsed.device)
         assertEquals(listOf(build()), parsed.days)
-        assertNull(PhoneDayFile.parse("""{"app":"kairos-rows","format":1}"""))
-        assertEquals("abcd1234", PhoneDayFile.deviceOf(PhoneDayFile.fileName("2026-12-30_10-00-00-000", "abcd1234")))
-        assertNull(RowSync.deviceOf(PhoneDayFile.fileName("2026-12-30_10-00-00-000", "abcd1234")))
+        assertNull(DayFiles.PHONE.parse("""{"app":"kairos-rows","format":1}"""))
+        assertEquals("abcd1234", DayFiles.PHONE.deviceOf(DayFiles.PHONE.fileName("2026-12-30_10-00-00-000", "abcd1234")))
+        assertNull(RowSync.deviceOf(DayFiles.PHONE.fileName("2026-12-30_10-00-00-000", "abcd1234")))
+    }
+
+    @Test
+    fun focusSessionsAreSentToo() {
+        val focus = FocusSessionEntity("f1", "h1", 25, 1500, true, at(14), label = "Maths")
+        val row = build(PhoneDays.Records(focus = listOf(focus))).rows.single()
+        assertEquals("focus", row.kind)
+        assertEquals("Maths", row.title)
+        assertEquals("25 min", row.detail)
+        assertEquals(at(14, 25), row.endMs)
+    }
+
+    @Test
+    fun aFileIsOnlyNewWhenADayChangedAndDeletedDaysKeepBeingSent() = runBlocking {
+        val dir = Files.createTempDirectory("outbox").toFile()
+        try {
+            val outbox = DayOutbox(File(dir, "sent.json"), DayFiles.PC)
+            val made = ArrayList<LocalDate>()
+            suspend fun prepare() = outbox.prepare(date, "stamp", "same") { d ->
+                made += d
+                DeviceDay(d.toString(), 0, 0, emptyList())
+            }
+            val first = prepare()
+            assertEquals(true, first.changed)
+            assertEquals(DayOutbox.DAYS, made.size)
+            outbox.done(first)
+            made.clear()
+            val again = prepare()
+            assertEquals(false, again.changed)
+            assertEquals(DayOutbox.FRESH, made.size)
+            val old = date.minusDays(200)
+            outbox.deleted(old, old)
+            made.clear()
+            val after = prepare()
+            assertEquals(true, after.changed)
+            assertEquals(true, old in made)
+            assertEquals(true, DayFiles.PC.parse(after.text)!!.days.any { it.date == old.toString() })
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 }

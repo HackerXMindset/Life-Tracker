@@ -3,57 +3,56 @@ package com.lifetracker.app.data
 import android.content.Context
 import androidx.documentfile.provider.DocumentFile
 import java.io.File
-import java.security.MessageDigest
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import org.json.JSONObject
+import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Puts the phone's recorded days in the shared folder. The last [DAYS] days are worked out once a day (and when a Timeline
- * setting changes); the last [FRESH] every time. The PC keeps what it has received, so older days stay there.
+ * The recorded days that cross between this phone and the PC through the shared folder: the phone's own go out, and the
+ * PC's come in and are kept here for the Timeline.
  */
-internal object PhoneDaysSync {
-    private const val DAYS = 90
-    private const val FRESH = 3
+object PhoneDaysSync {
     private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss-SSS")
 
-    private fun cacheFile(context: Context) = File(context.applicationContext.filesDir, "phone-days.json")
+    @Volatile private var pcStore: DayStore? = null
 
-    /** True when a new file went out. [write] puts a whole file in the folder. */
-    suspend fun send(context: Context, dir: DocumentFile, device: String, write: (String, String) -> Unit): Boolean {
+    private fun pc(context: Context): DayStore = pcStore ?: synchronized(this) {
+        pcStore ?: DayStore(File(context.applicationContext.filesDir, "pc-days.json"), DayFiles.PC).also { pcStore = it }
+    }
+
+    /** What the PC sent, by ISO date. */
+    fun pcDays(context: Context): StateFlow<Map<String, DeviceDay>> = pc(context).days
+
+    /** Writes this phone's days. [write] puts a whole file in the folder. */
+    internal suspend fun send(context: Context, dir: DocumentFile, write: (String, String) -> Unit) {
         val zone = ZoneId.systemDefault()
-        val today = LocalDate.now(zone)
         val now = System.currentTimeMillis()
         val show = PhoneDays.show(context)
-
-        val file = cacheFile(context)
-        val cache = runCatching { JSONObject(file.readText()) }.getOrNull() ?: JSONObject()
-        val kept = cache.optJSONObject("days") ?: JSONObject()
-        val everything = cache.optString("full") != today.toString() || cache.optString("show") != show.toString()
         val db = AppDatabase.get(context)
-        val days = (0 until DAYS).map { today.minusDays(it.toLong()) }.map { date ->
-            val old = kept.optJSONObject(date.toString())
-            if (old != null && !everything && date.isBefore(today.minusDays(FRESH - 1L))) {
-                PhoneDay.fromJson(date.toString(), old)
-            } else {
-                PhoneDays.build(date, zone, PhoneDays.read(db, date, zone, show, now), show, now)
-            }
+        val outbox = DayOutbox(File(context.applicationContext.filesDir, "phone-days.json"), DayFiles.PHONE)
+        val ready = outbox.prepare(LocalDate.now(zone), LocalDateTime.now().format(STAMP), show.toString()) { date ->
+            PhoneDays.build(date, zone, PhoneDays.read(db, date, zone, show, now), show, now)
         }
-
-        val text = PhoneDayFile.write(days, device)
-        val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
-        fun own() = dir.listFiles().filter { f -> f.isFile && f.name?.let { PhoneDayFile.deviceOf(it) == device } == true }
-        val wrote = digest != cache.optString("sent") || own().isEmpty()
-        if (wrote) {
-            write(PhoneDayFile.fileName(LocalDateTime.now().format(STAMP), device), text)
+        fun own() = dir.listFiles().filter { f -> f.isFile && f.name?.let { DayFiles.PHONE.deviceOf(it) == ready.device } == true }
+        if (ready.changed || own().isEmpty()) {
+            write(ready.name, ready.text)
             // Only the newest is needed: it holds all the days.
             own().sortedByDescending { it.name }.drop(1).forEach { runCatching { it.delete() } }
         }
-        val all = JSONObject()
-        days.forEach { all.put(it.date, it.toJson()) }
-        file.writeText(JSONObject().put("full", today.toString()).put("show", show.toString()).put("sent", digest).put("days", all).toString())
-        return wrote
+        outbox.done(ready)
+    }
+
+    /** Takes in the PC's days. Returns the names of files that could not be read. */
+    internal fun receive(context: Context, dir: DocumentFile): List<String> {
+        val incoming = dir.listFiles().filter { it.isFile }.mapNotNull { f ->
+            val name = f.name ?: return@mapNotNull null
+            if (DayFiles.PC.deviceOf(name) == null) return@mapNotNull null
+            DayStore.Incoming(name, f.length()) {
+                context.contentResolver.openInputStream(f.uri)?.use { it.reader().readText() } ?: error("Could not open $name")
+            }
+        }
+        return pc(context).take(incoming)
     }
 }

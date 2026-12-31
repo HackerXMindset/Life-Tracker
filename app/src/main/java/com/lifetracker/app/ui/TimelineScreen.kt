@@ -1,5 +1,6 @@
 package com.lifetracker.app.ui
 
+import com.lifetracker.app.data.PhoneDaysSync
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -519,6 +520,10 @@ fun TimelineScreen(
     val anyTimeNotes = notes.filter { it.minutes == null }
     val plannedMinutes = todos.filter { !it.done }.sumOf { it.estimate ?: 0 }
 
+    val pcContext = LocalContext.current
+    val pcDays by remember { PhoneDaysSync.pcDays(pcContext) }.collectAsState()
+    val pcDay = pcDays[date.toString()]?.takeIf { !it.isEmpty }
+
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -535,6 +540,7 @@ fun TimelineScreen(
                 item(key = "on-the-move") { OnTheMoveRow(live!!, onOpenLive) }
             }
             if (date == java.time.LocalDate.now()) item(key = "goal-rings") { GoalStrip(onOpenGoals) }
+            if (pcDay != null) item(key = "from-pc") { PcDayCard(pcDay) }
             item(key = "view-switch") {
                 PaperSegmented(listOf("Timeline", "Pie"), if (pie) 1 else 0, { pie = it == 1 })
             }

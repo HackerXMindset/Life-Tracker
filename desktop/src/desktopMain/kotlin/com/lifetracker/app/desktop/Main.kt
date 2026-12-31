@@ -2,12 +2,16 @@ package com.lifetracker.app.desktop
 
 import kotlinx.coroutines.CancellationException
 import java.time.format.DateTimeFormatter
+import java.time.LocalDate
 import java.time.LocalTime
 import com.lifetracker.app.sync.SyncMemory
 import com.lifetracker.app.sync.HabitFolderSync
 import com.lifetracker.app.sync.PhoneBackup
 import com.lifetracker.app.sync.RowFolderSync
-import com.lifetracker.app.sync.PhoneDayStore
+import com.lifetracker.app.sync.PcDays
+import com.lifetracker.app.sync.PcDaysSend
+import com.lifetracker.app.data.DayFiles
+import com.lifetracker.app.data.DayStore
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -140,7 +144,8 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     // Habits go both ways through the folder shared with the phone, only while one is chosen.
     val habitSync = remember { HabitFolderSync(kairosDb.habitDao(), kairosDb.planDao(), SyncMemory(File(AppDirs.base(), "sync.json"))) }
     val rowSync = remember { RowFolderSync(kairosDb, AppDirs.base()) }
-    val phoneDayStore = remember { PhoneDayStore(AppDirs.base()) }
+    val phoneDayStore = remember { DayStore(File(AppDirs.base(), "phone-days.json"), DayFiles.PHONE) }
+    val pcDaysSend = remember { PcDaysSend(AppDirs.base()) }
     val phoneDays by phoneDayStore.days.collectAsState()
     val phoneBackup = remember { PhoneBackup(kairosDb, AppDirs.base(), habitSync, rowSync) }
     var syncStatus by remember { mutableStateOf<String?>(null) }
@@ -152,6 +157,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
             return@LaunchedEffect
         }
         var round = 0
+        var sending = 0
         var rows = ""
         var phoneLine = ""
         while (true) {
@@ -160,7 +166,18 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
                 // The bigger tables are read whole, so they are looked at less often than habits.
                 if (round++ % 4 == 0) rows = withContext(Dispatchers.IO) { rowSync.sync(File(prefs.syncFolder)) }.describe()
                 val unread = withContext(Dispatchers.IO) { phoneDayStore.take(File(prefs.syncFolder)) }
-                if (unread.isNotEmpty()) phoneLine = "Could not read ${unread.joinToString()}." else phoneLine = ""
+                phoneLine = if (unread.isEmpty()) "" else "Could not read ${unread.joinToString()}."
+                // This computer's days go to the phone every ten minutes; today changes all the time.
+                if (sending++ % 20 == 0) {
+                    withContext(Dispatchers.IO) {
+                        val focus = FocusStore(AppDirs.base()).loadKept().map { it.session }
+                        val zone = ZoneId.systemDefault()
+                        pcDaysSend.send(File(prefs.syncFolder), LocalDate.now(zone), "${edits.hashCode()} ${rules.own.hashCode()}") { date ->
+                            val range = DayView.dayRange(date, zone)
+                            PcDays.build(date, DayEdits.apply(days.load(date, null), edits), rules, focus.filter { it.startedAtMillis in range })
+                        }
+                    }
+                }
                 "$habitLine $rows $phoneLine".trim() + " Last looked ${LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))}."
             } catch (e: CancellationException) {
                 throw e
@@ -306,7 +323,11 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
                     tracker.holdStill { browserLink.holdStill { Eraser(activityDb.activityDao()).erase(range.first, range.last + 1) } }
                 }
                 focusDesk.erase(range)
-                val fromPhone = withContext(Dispatchers.IO) { phoneDayStore.erase(from, to) }
+                val fromPhone = withContext(Dispatchers.IO) {
+                    pcDaysSend.erased(from, to)
+                    phoneDayStore.erase(from, to)
+                }
+                syncAsked++
                 // Changes made on those days name programs and sites, so they go too.
                 edits = (edits - DayEdits.onDay(edits, range).toSet()).also(editStore::save)
                 count + fromPhone

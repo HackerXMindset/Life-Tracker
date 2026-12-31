@@ -6,7 +6,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.flow.first
 
 /**
- * Works out a day of [PhoneDay] the way the Timeline does: your changes (moved, hidden, joined) are applied, and what you
+ * Works out a day of [DeviceDay] the way the Timeline does: your changes (moved, hidden, joined) are applied, and what you
  * keep off the Timeline or switched off is left out. What you log by hand is not here: it travels with [RowSync].
  */
 object PhoneDays {
@@ -36,6 +36,7 @@ object PhoneDays {
         val naps: List<HcTimeline.Nap> = emptyList(),
         val workouts: List<HcTimeline.Workout> = emptyList(),
         val steps: Int = 0,
+        val focus: List<FocusSessionEntity> = emptyList(),
         val edits: Map<String, TimelineEditEntity> = emptyMap(),
         val activityNames: Map<String, String> = emptyMap(),
     )
@@ -83,15 +84,16 @@ object PhoneDays {
             naps = if (health == null || "SleepSessionRecord" !in kinds) emptyList() else HcTimeline.napsBetween(health, start, end),
             workouts = if (health == null || "ExerciseSessionRecord" !in kinds) emptyList() else HcTimeline.workoutsBetween(health, start, end),
             steps = if (health == null) 0 else db.stepDao().observeDay(date.toString()).first()?.steps ?: 0,
+            focus = db.focusDao().observeAll().first().filter { it.startedAtMs in start until end },
             edits = db.timelineEditDao().observeAll().first().associateBy { it.key },
             activityNames = db.activityDao().observeAll().first().associate { it.id to it.name },
         )
     }
 
-    fun build(date: LocalDate, zone: ZoneId, r: Records, show: Show, nowMs: Long): PhoneDay {
+    fun build(date: LocalDate, zone: ZoneId, r: Records, show: Show, nowMs: Long): DeviceDay {
         val dayStart = date.atStartOfDay(zone).toInstant().toEpochMilli()
         val dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        val rows = ArrayList<PhoneRow>()
+        val rows = ArrayList<DayRow>()
 
         // What you changed is laid over the record; what you hid is not sent. A row is cut to the day.
         fun add(kind: String, editKind: String?, ref: String, from: Long, to: Long, title: String, detail: String) {
@@ -102,7 +104,7 @@ object PhoneDays {
             val end = minOf(e, dayEnd)
             if (start >= dayEnd || end < start) return
             val category = TimelineEdits.category(edit)?.let { r.activityNames[it] }
-            rows += PhoneRow(start, end, kind, title, listOfNotNull(category, detail.takeIf { it.isNotBlank() }).joinToString(" · "))
+            rows += DayRow(start, end, kind, title, listOfNotNull(category, detail.takeIf { it.isNotBlank() }).joinToString(" · "))
         }
 
         if (show.places) for (v in r.visits) {
@@ -127,6 +129,9 @@ object PhoneDays {
             for (w in overlay.shown) {
                 add("workout", null, "", w.startMs, w.endMs, w.title, w.distanceM?.let { TripRules.distanceText(it.toInt()) }.orEmpty())
             }
+        }
+        for (f in r.focus) {
+            add("focus", null, "", f.startedAtMs, f.startedAtMs + f.seconds * 1000L, f.label.ifBlank { "Focus session" }, "${f.seconds / 60} min")
         }
         var usageShown = 0L
         if (show.usage) {
@@ -155,6 +160,6 @@ object PhoneDays {
             }
         }
         rows.sortWith(compareBy({ it.startMs }, { it.endMs }, { it.kind }, { it.title }))
-        return PhoneDay(date.toString(), if (show.health) r.steps else 0, (usageShown / 60_000L).toInt(), rows)
+        return DeviceDay(date.toString(), if (show.health) r.steps else 0, (usageShown / 60_000L).toInt(), rows)
     }
 }
