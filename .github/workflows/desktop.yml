@@ -121,6 +121,7 @@ jobs:
           $ws = [math]::Round(($all | Measure-Object WorkingSet64 -Sum).Sum / 1MB)
           $private = [math]::Round(($all | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB)
           Write-Host "::notice title=Idle memory::working set $ws MB, private $private MB, after 60 seconds in the tray"
+          if ($ws -gt 220) { Write-Error "Idle memory is $ws MB, over the budget of 220 MB"; $all | Stop-Process -Force; exit 1 }
           $all | Stop-Process -Force
           Start-Sleep -Seconds 3
 

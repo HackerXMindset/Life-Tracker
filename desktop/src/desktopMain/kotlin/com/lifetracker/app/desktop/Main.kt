@@ -49,6 +49,8 @@ import com.lifetracker.app.browser.BrowserLink
 import com.lifetracker.app.browser.ExtensionFolder
 import com.lifetracker.app.browser.PageHistory
 import com.lifetracker.app.update.Updater
+import com.lifetracker.app.update.UpdateCheck
+import com.lifetracker.app.update.UpdateWatch
 import com.lifetracker.app.data.ActivityDb
 import com.lifetracker.app.data.KairosDb
 import com.lifetracker.app.focus.FocusDesk
@@ -272,6 +274,19 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
         while (true) {
             FocusAlert.of(focusDesk.tick())?.let { trayState.sendNotification(it) }
             delay(1_000)
+        }
+    }
+    // A new version is only said, once; installing stays a button in Settings.
+    LaunchedEffect(prefs.lookForUpdates) {
+        if (!prefs.lookForUpdates) return@LaunchedEffect
+        delay(UpdateWatch.FIRST_MS)
+        while (true) {
+            val result = withContext(Dispatchers.IO) { UpdateCheck.check(AppInfo.VERSION) }
+            UpdateWatch.toAnnounce(result, prefs.updateSeen)?.let { version ->
+                trayState.sendNotification(Notification(AppInfo.NAME, UpdateWatch.words(version), Notification.Type.Info))
+                prefs = prefs.copy(updateSeen = version)
+            }
+            delay(UpdateWatch.EVERY_MS)
         }
     }
     // Habit reminders, also with the window hidden in the tray. A failed look is tried again at the next one.

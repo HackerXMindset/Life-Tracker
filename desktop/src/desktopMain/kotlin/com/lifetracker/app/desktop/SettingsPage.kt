@@ -75,7 +75,7 @@ internal fun SettingsPage(
             ThemeCard(prefs, onPrefs, card)
             WindowCard(prefs, onPrefs, trayAvailable, card)
             AutostartCard(autostart, onAutostart, card)
-            UpdateCard(card)
+            UpdateCard(card, daily = prefs.lookForUpdates, onDaily = { onPrefs(prefs.copy(lookForUpdates = it)) })
         }
         SettingsSection.Tracking -> {
             TrackingSettingsCard(prefs, onPrefs, card)
