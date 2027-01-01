@@ -11,6 +11,14 @@ import com.lifetracker.app.sync.RowFolderSync
 import com.lifetracker.app.sync.PcDays
 import com.lifetracker.app.sync.PcDaysSend
 import com.lifetracker.app.sync.PcSettings
+import com.lifetracker.app.search.HitKind
+import com.lifetracker.app.search.Searcher
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import com.lifetracker.app.data.DayFiles
 import com.lifetracker.app.data.DayStore
 import androidx.compose.runtime.LaunchedEffect
@@ -107,6 +115,11 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     }
     val trackerState by tracker.state.collectAsState()
     val days = remember { DayLoader(activityDb.activityDao()) }
+    val nav = remember { Nav() }
+    val searcher = remember {
+        Searcher(kairosDb.entryDao(), kairosDb.planDao(), kairosDb.foodDao(), kairosDb.moneyDao(), kairosDb.habitDao(),
+            activityDb.activityDao(), days, activityTypes = kairosDb.activityDao())
+    }
     val categoryStore = remember { CategoryStore(File(AppDirs.base(), "categories.json")) }
     var rules by remember { mutableStateOf(categoryStore.load()) }
     val editStore = remember { EditStore(File(AppDirs.base(), "edits.json")) }
@@ -307,10 +320,21 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
         visible = visible,
         title = AppInfo.WINDOW_TITLE,
         state = state,
+        onPreviewKeyEvent = { event ->
+            val command = if (event.type != KeyEventType.KeyDown) null
+            else Shortcuts.of(event.key, event.isCtrlPressed, event.isAltPressed, event.isShiftPressed)
+            command != null && nav.handle(command, Parts.tabs(prefs), LocalDate.now())
+        },
     ) {
         window.minimumSize = Dimension(DesktopPrefs.MIN_WIDTH, DesktopPrefs.MIN_HEIGHT)
         LaunchedEffect(asked) { if (asked > 0) window.toFront() }
         App(prefs = prefs, onPrefs = { prefs = it }, trayAvailable = trayOk, tracker = trackerState,
+            nav = nav,
+            // Switched-off parts are not searched either.
+            search = { query ->
+                val showing = Parts.tabs(prefs)
+                searcher.find(query, HitKind.entries.filter { it.tab in showing }.toSet(), edits, prefs.moneyCurrency)
+            },
             loadDay = days::load,
             plan = dayPlan,
             habits = habitBoard, food = foodBoard, money = moneyBoard,

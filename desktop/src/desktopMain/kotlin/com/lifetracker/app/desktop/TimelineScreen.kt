@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -88,10 +89,11 @@ fun TimelinePage(
     onEdit: (DayEdit) -> Unit = {},
     onUndo: (Long) -> Unit = {},
     plan: DayPlan? = LocalDayPlan.current,
+    shownDay: MutableState<LocalDate?> = remember { mutableStateOf<LocalDate?>(null) },
 ) {
     val p = LocalPaper.current
     // Null follows "today", so a window left open over midnight moves on by itself.
-    var picked by remember { mutableStateOf<LocalDate?>(null) }
+    var picked by shownDay
     val todayDate = today()
     val date = picked ?: todayDate
     fun go(to: LocalDate) { picked = to.takeIf { it != todayDate } }
