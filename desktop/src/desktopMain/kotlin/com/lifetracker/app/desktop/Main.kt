@@ -44,6 +44,7 @@ import java.awt.Dimension
 import java.awt.GraphicsEnvironment
 import com.lifetracker.app.browser.BrowserLink
 import com.lifetracker.app.browser.ExtensionFolder
+import com.lifetracker.app.browser.PageHistory
 import com.lifetracker.app.update.Updater
 import com.lifetracker.app.data.ActivityDb
 import com.lifetracker.app.data.KairosDb
@@ -330,6 +331,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
         LaunchedEffect(asked) { if (asked > 0) window.toFront() }
         App(prefs = prefs, onPrefs = { prefs = it }, trayAvailable = trayOk, tracker = trackerState,
             nav = nav,
+            history = { date -> withContext(Dispatchers.IO) { PageHistory.forDay(date) } },
             // Switched-off parts are not searched either.
             search = { query ->
                 val showing = Parts.tabs(prefs)

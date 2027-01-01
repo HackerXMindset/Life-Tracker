@@ -6,8 +6,11 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
+import com.lifetracker.app.browser.HistoryVisit
+import com.lifetracker.app.browser.Pages
 import com.lifetracker.app.search.Found
 import com.lifetracker.app.search.Hit
 import com.lifetracker.app.search.HitKind
@@ -88,5 +91,21 @@ class SearchAndKeysTest {
         onNodeWithTag("page-title").assertTextEquals("Timeline")
         onNodeWithTag("day-subtitle").assertTextEquals("Friday, 18 December 2026")
         assertTrue("polity" in asked)
+    }
+
+    @Test
+    fun theBrowsersHistoryIsReadOnlyWhenAskedFor() = runComposeUiTest {
+        var reads = 0
+        setContent {
+            App(today = { today }, history = {
+                reads++
+                Pages(listOf(HistoryVisit(0L, "example.com", "https://example.com/", "Example", 0)), browsersFound = true)
+            })
+        }
+        waitForIdle()
+        assertEquals(0, reads)
+        onNodeWithTag("history-read").performScrollTo().performClick()
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithTag("history-0").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(1, reads)
     }
 }

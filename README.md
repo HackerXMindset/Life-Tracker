@@ -194,7 +194,30 @@ The Android app is actively developed. The database is currently at **version 43
 
 ### Windows (early builds)
 
-A Windows version is being built in six phases: app foundations, tracking desktop programs, a Brave browser extension, PC Timeline and Stats, the remaining app areas, and polish. **So far it records which programs you use (and, with the [Brave extension](docs/brave-extension-install.md), which websites), and shows each day on a Timeline (strip, pie and top lists). Time is sorted into categories you can change, and Stats shows totals for any range of days. The phone's other areas are not built yet.** There is an installer and a portable zip under Releases ("Kairos for Windows"). The files are unsigned, so Windows SmartScreen asks you to click "More info", then "Run anyway". The PC keeps its own data; the plan is to sync with the phone through a Syncthing folder, the same way Streak does, which is not built yet.
+Kairos for Windows records which programs you use (and, with the Brave extension, which websites) and has the phone app's Timeline log, to-dos, notes, Food, Habits, Money, Stats and a focus timer. It has not been tried much on real PCs, so expect rough edges. The AI helper is not in it yet.
+
+**Install**
+
+1. Open [Releases](https://github.com/HackerXMindset/Life-Tracker/releases), "Kairos for Windows (latest)".
+2. Run `Kairos-Windows-Setup.exe` (no administrator needed). There is also a portable zip.
+3. The files are unsigned, so if Windows SmartScreen warns, click **More info**, then **Run anyway**.
+
+Kairos starts with Windows and stays in the tray. Settings can pause tracking, never record chosen programs, switch whole parts off, and check for a new version.
+
+**Websites:** follow [the Brave extension guide](docs/brave-extension-install.md).
+
+**Sync with the phone** (optional, no server):
+
+1. Install [Syncthing](https://syncthing.net/) on the PC and Syncthing-Fork on the phone, and share one new, empty folder between them. Do not share Kairos's own data folder.
+2. In Kairos on the PC: Settings, Sync, choose that folder.
+3. On the phone: Settings, **Backup, export and import**. In the card **Sync Timeline, to-dos, food and money**, choose the same folder and switch it on.
+4. For habits and notes, also switch on **Send your changes to Streak** in Habits settings.
+
+The two catch up when both are on and can reach each other.
+
+**Keys:** Ctrl+F searches everything, Ctrl+1 to 7 open the tabs, Alt+Left and Alt+Right move a day on the Timeline.
+
+Your records stay in `%APPDATA%\Kairos`. A [ten step test sheet](docs/windows-test.md) says what to check.
 
 See [the Windows plan](docs/windows-plan.md).
 
