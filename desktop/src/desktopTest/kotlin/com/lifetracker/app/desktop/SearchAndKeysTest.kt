@@ -105,7 +105,7 @@ class SearchAndKeysTest {
         waitForIdle()
         assertEquals(0, reads)
         onNodeWithTag("history-read").performScrollTo().performClick()
-        waitUntil(5_000) { onAllNodesWithTag("history-0").fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithTag("history-0").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(1, reads)
     }
 }
