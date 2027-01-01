@@ -80,7 +80,7 @@ fun AskPage(state: AskState, desk: AskDesk, allowed: List<AskPart>, scope: Corou
     }
     val parts = state.parts.filter { it in allowed }.toSet()
 
-    fun run(block: suspend () -> Unit) {
+    fun start(block: suspend () -> Unit) {
         if (state.busy) return
         state.busy = true
         state.error = null
@@ -149,7 +149,7 @@ fun AskPage(state: AskState, desk: AskDesk, allowed: List<AskPart>, scope: Corou
                         val question = state.question.trim()
                         val chosen = parts
                         val days = state.days
-                        run {
+                        start {
                             val records = desk.gather(chosen, days)
                             val answer = desk.send(com.lifetracker.app.ask.AskData.prompt(question, records, desk.today()))
                             state.answers = listOf(Asked(question, answer.text, "${answer.provider.company}, ${answer.model}")) + state.answers
@@ -167,7 +167,7 @@ fun AskPage(state: AskState, desk: AskDesk, allowed: List<AskPart>, scope: Corou
                         } else {
                             val chosen = parts
                             val days = state.days
-                            run { state.preview = desk.gather(chosen, days).ifBlank { "Nothing is recorded for these days." } }
+                            start { state.preview = desk.gather(chosen, days).ifBlank { "Nothing is recorded for these days." } }
                         }
                     },
                     style = PaperButtonStyle.Ghost, small = true, modifier = Modifier.testTag("ask-preview"),
