@@ -43,6 +43,7 @@ import com.lifetracker.app.timeline.CategoryRules
 import com.lifetracker.app.timeline.DayEdit
 import com.lifetracker.app.timeline.Segment
 import com.lifetracker.app.search.Found
+import com.lifetracker.app.browser.Pages
 import com.lifetracker.app.tracking.Block
 import com.lifetracker.app.tracking.TrackerService
 import com.lifetracker.app.ui.theme.HighlightedHeading
@@ -91,8 +92,12 @@ fun App(
     phoneDays: Map<String, DeviceDay>? = null,
     nav: Nav = remember { Nav() },
     search: (suspend (String) -> Found)? = null,
+    history: (suspend (LocalDate) -> Pages)? = null,
 ) {
-    CompositionLocalProvider(LocalDayPlan provides plan, LocalPhoneDays provides phoneDays) { KairosTheme(prefs.theme) {
+    CompositionLocalProvider(
+        LocalDayPlan provides plan, LocalPhoneDays provides phoneDays,
+        LocalPageHistory provides history.takeIf { Parts.isOn(prefs, Part.Websites) },
+    ) { KairosTheme(prefs.theme) {
         val p = LocalPaper.current
         val showing = Parts.tabs(prefs)
         val shown = Parts.landing(nav.tab, showing)

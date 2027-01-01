@@ -94,6 +94,7 @@ fun TimelinePage(
     val p = LocalPaper.current
     // Null follows "today", so a window left open over midnight moves on by itself.
     var picked by shownDay
+    val history = LocalPageHistory.current
     val todayDate = today()
     val date = picked ?: todayDate
     fun go(to: LocalDate) { picked = to.takeIf { it != todayDate } }
@@ -127,6 +128,7 @@ fun TimelinePage(
                 Text(words, fontSize = 13.sp, color = p.ink2, modifier = Modifier.testTag("day-empty"))
             }
             if (changes.isNotEmpty()) ChangesCard(changes, zone, onUndo)
+            history?.let { PageHistoryCard(date, zone, changes, it) }
             plan?.let { DayPlanSection(it, date, todayDate) }
             return@Column
         }
@@ -172,7 +174,11 @@ fun TimelinePage(
             if (DayView.isBrowser(it)) "Other pages: " else ""
         }
         val sites = DayView.siteTotals(segments)
-        if (sites.isNotEmpty()) TotalsCard("Websites", sites, total, "site", rules, CategoryRules::siteKey, onCategory) { "" }
+        if (sites.isNotEmpty()) {
+            TotalsCard("Websites", sites, total, "site", rules, CategoryRules::siteKey, onCategory) { "" }
+        } else {
+            history?.let { PageHistoryCard(date, zone, changes, it) }
+        }
 
         InOrder(segments, zone, rules, onEdit)
         if (changes.isNotEmpty()) ChangesCard(changes, zone, onUndo)
