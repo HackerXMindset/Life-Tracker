@@ -86,7 +86,7 @@ class SearchAndKeysTest {
         onNodeWithTag("page-title").assertTextEquals("Search")
         onNodeWithTag("search-help").assertExists()
         onNodeWithTag("search-box").performTextInput("polity")
-        waitUntil(5_000) { onAllNodesWithTag("hit-Log-0").fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithTag("hit-Log-0").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag("hit-Log-0").performClick()
         onNodeWithTag("page-title").assertTextEquals("Timeline")
         onNodeWithTag("day-subtitle").assertTextEquals("Friday, 18 December 2026")
@@ -105,7 +105,7 @@ class SearchAndKeysTest {
         waitForIdle()
         assertEquals(0, reads)
         onNodeWithTag("history-read").performScrollTo().performClick()
-        waitUntil(5_000) { onAllNodesWithTag("history-0").fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithTag("history-0").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(1, reads)
     }
 }
