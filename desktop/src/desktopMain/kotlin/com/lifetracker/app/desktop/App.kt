@@ -21,10 +21,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
@@ -44,6 +42,7 @@ import com.lifetracker.app.money.MoneyBoard
 import com.lifetracker.app.timeline.CategoryRules
 import com.lifetracker.app.timeline.DayEdit
 import com.lifetracker.app.timeline.Segment
+import com.lifetracker.app.search.Found
 import com.lifetracker.app.tracking.Block
 import com.lifetracker.app.tracking.TrackerService
 import com.lifetracker.app.ui.theme.HighlightedHeading
@@ -90,23 +89,35 @@ fun App(
     onSyncNow: () -> Unit = {},
     backup: PhoneBackup? = null,
     phoneDays: Map<String, DeviceDay>? = null,
+    nav: Nav = remember { Nav() },
+    search: (suspend (String) -> Found)? = null,
 ) {
-    var tab by remember { mutableStateOf(Tab.Timeline) }
     CompositionLocalProvider(LocalDayPlan provides plan, LocalPhoneDays provides phoneDays) { KairosTheme(prefs.theme) {
         val p = LocalPaper.current
         val showing = Parts.tabs(prefs)
-        val shown = Parts.landing(tab, showing)
+        val shown = Parts.landing(nav.tab, showing)
         Row(Modifier.fillMaxSize().background(p.bg)) {
-            Sidebar(showing, shown, onPick = { tab = it })
+            val searching = nav.searching && search != null
+            Sidebar(showing, shown.takeUnless { searching }, onPick = { nav.open(it) }, onSearch = search?.let { { nav.searching = true } })
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                Page(shown, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase, focus, focusActions, habits, food, money, syncStatus, onSyncNow, backup, onForgetCategory)
+                if (searching) {
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
+                    ) {
+                        HighlightedHeading("Search", fontSize = 28f, modifier = Modifier.testTag("page-title"))
+                        SearchPage(search!!, onOpen = { nav.show(it, today()) }, Modifier.widthIn(max = 760.dp).fillMaxWidth())
+                    }
+                } else {
+                Page(shown, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase, focus, focusActions, habits, food, money, syncStatus, onSyncNow, backup, onForgetCategory, nav.day)
+                }
             }
         }
     } }
 }
 
 @Composable
-private fun Sidebar(showing: List<Tab>, selected: Tab, onPick: (Tab) -> Unit) {
+private fun Sidebar(showing: List<Tab>, selected: Tab?, onPick: (Tab) -> Unit, onSearch: (() -> Unit)?) {
     val p = LocalPaper.current
     Column(
         Modifier
@@ -118,6 +129,14 @@ private fun Sidebar(showing: List<Tab>, selected: Tab, onPick: (Tab) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         HighlightedHeading(AppInfo.NAME, fontSize = 24f, modifier = Modifier.padding(start = 4.dp, bottom = 14.dp))
+        if (onSearch != null) {
+            Box(
+                Modifier.fillMaxWidth().border(1.5.dp, p.pen, Wobble.Small).clip(Wobble.Small)
+                    .clickable(role = Role.Button, onClick = onSearch).padding(horizontal = 14.dp, vertical = 9.dp).testTag("open-search"),
+            ) {
+                Text("Search  Ctrl+F", color = p.ink2, fontSize = 13.sp)
+            }
+        }
         showing.forEach { t ->
             val on = t == selected
             Box(
@@ -169,6 +188,7 @@ private fun Page(
     onSyncNow: () -> Unit,
     backup: PhoneBackup?,
     onForgetCategory: (String) -> Unit,
+    timelineDay: MutableState<LocalDate?>,
 ) {
     val p = LocalPaper.current
     Column(
@@ -179,7 +199,7 @@ private fun Page(
         if (tab == Tab.Timeline) {
             RightNowCard(tracker, Modifier.widthIn(max = 760.dp).fillMaxWidth(), site = browser.currentSite)
             TimelinePage(loadDay, tracker.now, browser.currentSite, Modifier.widthIn(max = 760.dp).fillMaxWidth(), today = today, rules = rules, onCategory = onCategory,
-                edits = edits, onEdit = onEdit, onUndo = onUndo)
+                edits = edits, onEdit = onEdit, onUndo = onUndo, shownDay = timelineDay)
         }
         if (tab == Tab.Focus) {
             FocusPage(focus, focusActions, loadDay, tracker.now, Modifier.widthIn(max = 760.dp).fillMaxWidth(), rules = rules, edits = edits)

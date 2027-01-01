@@ -90,6 +90,13 @@ interface ActivityDao {
 
     @Query("DELETE FROM site_visit WHERE endMs < :beforeMs")
     suspend fun deleteVisitsBefore(beforeMs: Long)
+
+    /** When the newest records whose program or window title is [like] started, for search. */
+    @Query("SELECT startMs FROM program_block WHERE process LIKE :like ESCAPE '\\' OR title LIKE :like ESCAPE '\\' ORDER BY startMs DESC LIMIT :limit")
+    suspend fun programStartsLike(like: String, limit: Int): List<Long>
+
+    @Query("SELECT startMs FROM site_visit WHERE site LIKE :like ESCAPE '\\' OR title LIKE :like ESCAPE '\\' ORDER BY startMs DESC LIMIT :limit")
+    suspend fun siteStartsLike(like: String, limit: Int): List<Long>
 }
 
 /**
