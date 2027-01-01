@@ -64,6 +64,7 @@ MIRRORED = [(f"{KOTLIN}/data/{n}", f"{s}/{PKG}/data/{n}") for n, s in {
     "DayFile.kt": "desktopMain",
     "DayStore.kt": "desktopMain",
     "DayOutbox.kt": "desktopMain",
+    "SharedSettings.kt": "desktopMain",
     "FocusSessions.kt": "desktopMain",
     "streak/StreakModels.kt": "desktopMain",
     "streak/StreakParser.kt": "desktopMain",

@@ -430,7 +430,7 @@ private fun PcSyncCard(folder: String?, onChooseFolder: () -> Unit) {
                 if (it) sync()
             },
             hint = "When you open the app and when you leave it. Choose the same folder in Kairos on the PC. " +
-                "Each also gets what the other recorded: apps, places, calls and sleep from here; programs, websites and focus sessions from the PC. " +
+                "Each also gets what the other recorded: apps, places, calls and sleep from here; programs, websites and focus sessions from the PC. Water, fasting, weight goal and money settings are shared. " +
                 "Habits and notes are switched on in Habits settings, \"Send your changes to Streak\".",
             first = true,
         )

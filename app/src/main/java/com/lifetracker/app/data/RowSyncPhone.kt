@@ -142,6 +142,15 @@ object RowSyncPhone {
             " The recorded Timeline was not exchanged: ${e.message ?: "something went wrong"}"
         }
 
+        val settings = try {
+            settings(context, dir, memory.device)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.e("PcSync", "Could not exchange settings", e)
+            " Settings were not exchanged."
+        }
+
         val r = run.result
         return buildString {
             append(
@@ -154,7 +163,46 @@ object RowSyncPhone {
             if (r.skipped > 0) append(" Left out ${r.skipped} rows that could not be read; update Kairos on both.")
             if (unreadable > 0) append(" Could not read $unreadable file(s).")
             days?.let { append(it) }
+            settings?.let { append(it) }
         }
+    }
+
+    /** The few settings both apps share: the newer change to each wins. */
+    private fun settings(context: Context, dir: DocumentFile, device: String): String? {
+        val money = MoneySettings(context)
+        val current = mapOf(
+            SharedSettings.WATER to SharedSettings.water(FoodSettings.waterGoalMl(context), FoodSettings.glassMl(context)),
+            SharedSettings.WEIGHT_GOAL to SharedSettings.decimal(FoodSettings.weightGoalKg(context)),
+            SharedSettings.FAST to SharedSettings.fast(FoodSettings.fastStartMs(context), FoodSettings.fastGoalHours(context)),
+            SharedSettings.CURRENCY to money.currency,
+            SharedSettings.MONEY_START to SharedSettings.decimal(money.startingBalance),
+            SharedSettings.MONTH_DAY to money.monthStartDay.toString(),
+            SharedSettings.MAIN_BOOK to money.mainLedgerName,
+        )
+        val files = dir.listFiles().filter { it.isFile }.mapNotNull { f -> f.name?.let { it to f } }.toMap()
+        val others = SettingsSync.newestOfOthers(files.keys.toList(), device).mapNotNull { name ->
+            val file = files.getValue(name)
+            if (file.length() > SettingsSync.MAX_BYTES) null
+            else context.contentResolver.openInputStream(file.uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+        }
+        val own = files.filterKeys { SettingsSync.deviceOf(it) == device }
+        val sync = SettingsSync(File(context.applicationContext.filesDir, "sync-settings.json"), phone = true)
+        val run = sync.run(current, others, device, again = own.isEmpty())
+        for ((key, value) in run.apply) when (key) {
+            SharedSettings.WATER -> SharedSettings.pair(value)?.let { FoodSettings.setWater(context, it.first.toInt(), it.second.toInt()) }
+            SharedSettings.WEIGHT_GOAL -> value.toDoubleOrNull()?.let { FoodSettings.setWeightGoal(context, it) }
+            SharedSettings.FAST -> SharedSettings.pair(value)?.let { FoodSettings.setFast(context, it.first, it.second.toInt()) }
+            SharedSettings.CURRENCY -> money.currency = value
+            SharedSettings.MONEY_START -> value.toDoubleOrNull()?.let { money.startingBalance = it }
+            SharedSettings.MONTH_DAY -> value.toIntOrNull()?.let { money.monthStartDay = it }
+            SharedSettings.MAIN_BOOK -> money.mainLedgerName = value
+        }
+        run.text?.let { text ->
+            write(context, dir, SettingsSync.fileName(LocalDateTime.now().format(STAMP), device), text)
+            own.values.forEach { runCatching { it.delete() } }
+        }
+        sync.done(run)
+        return if (run.apply.isEmpty()) null else " Took ${run.apply.size} setting(s) from the PC."
     }
 
     /** Written whole under a name nobody reads, then renamed, so half a file is never taken in. */

@@ -10,6 +10,7 @@ import com.lifetracker.app.sync.PhoneBackup
 import com.lifetracker.app.sync.RowFolderSync
 import com.lifetracker.app.sync.PcDays
 import com.lifetracker.app.sync.PcDaysSend
+import com.lifetracker.app.sync.PcSettings
 import com.lifetracker.app.data.DayFiles
 import com.lifetracker.app.data.DayStore
 import androidx.compose.runtime.LaunchedEffect
@@ -146,6 +147,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     val rowSync = remember { RowFolderSync(kairosDb, AppDirs.base()) }
     val phoneDayStore = remember { DayStore(File(AppDirs.base(), "phone-days.json"), DayFiles.PHONE) }
     val pcDaysSend = remember { PcDaysSend(AppDirs.base()) }
+    val pcSettings = remember { PcSettings(AppDirs.base()) }
     val phoneDays by phoneDayStore.days.collectAsState()
     val phoneBackup = remember { PhoneBackup(kairosDb, AppDirs.base(), habitSync, rowSync) }
     var syncStatus by remember { mutableStateOf<String?>(null) }
@@ -166,6 +168,8 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
                 // The bigger tables are read whole, so they are looked at less often than habits.
                 if (round++ % 4 == 0) rows = withContext(Dispatchers.IO) { rowSync.sync(File(prefs.syncFolder)) }.describe()
                 val unread = withContext(Dispatchers.IO) { phoneDayStore.take(File(prefs.syncFolder)) }
+                // Runs on this thread: what arrives is laid straight over the settings as they are.
+                pcSettings.exchange(File(prefs.syncFolder), prefs) { change -> prefs = change(prefs) }
                 phoneLine = if (unread.isEmpty()) "" else "Could not read ${unread.joinToString()}."
                 // This computer's days go to the phone every ten minutes; today changes all the time.
                 if (sending++ % 20 == 0) {
