@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
@@ -43,6 +44,8 @@ import com.lifetracker.app.timeline.CategoryRules
 import com.lifetracker.app.timeline.DayEdit
 import com.lifetracker.app.timeline.Segment
 import com.lifetracker.app.search.Found
+import com.lifetracker.app.ask.AskPart
+import kotlinx.coroutines.CoroutineScope
 import com.lifetracker.app.browser.Pages
 import com.lifetracker.app.tracking.Block
 import com.lifetracker.app.tracking.TrackerService
@@ -93,7 +96,11 @@ fun App(
     nav: Nav = remember { Nav() },
     search: (suspend (String) -> Found)? = null,
     history: (suspend (LocalDate) -> Pages)? = null,
+    ask: AskDesk? = null,
 ) {
+    // Outside the pages, so neither the words nor an answer on its way is lost by looking at another tab.
+    val askState = remember { AskState() }
+    val askScope = rememberCoroutineScope()
     CompositionLocalProvider(
         LocalDayPlan provides plan, LocalPhoneDays provides phoneDays,
         LocalPageHistory provides history.takeIf { Parts.isOn(prefs, Part.Websites) },
@@ -114,7 +121,7 @@ fun App(
                         SearchPage(search!!, onOpen = { nav.show(it, today()) }, Modifier.widthIn(max = 760.dp).fillMaxWidth())
                     }
                 } else {
-                Page(shown, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase, focus, focusActions, habits, food, money, syncStatus, onSyncNow, backup, onForgetCategory, nav.day)
+                Page(shown, prefs, onPrefs, trayAvailable, tracker, browser, onRenewCode, extensionFolder, onOpenExtensionFolder, autostart, onAutostart, loadDay, today, rules, onCategory, edits, onEdit, onUndo, dataFolder, onErase, focus, focusActions, habits, food, money, syncStatus, onSyncNow, backup, onForgetCategory, nav.day, ask, askState, askScope)
                 }
             }
         }
@@ -194,6 +201,9 @@ private fun Page(
     backup: PhoneBackup?,
     onForgetCategory: (String) -> Unit,
     timelineDay: MutableState<LocalDate?>,
+    ask: AskDesk?,
+    askState: AskState,
+    askScope: CoroutineScope,
 ) {
     val p = LocalPaper.current
     Column(
@@ -256,7 +266,19 @@ private fun Page(
                 },
             )
         }
-        val built = (tab == Tab.Habits && habits != null) || (tab == Tab.Food && food != null) || (tab == Tab.Money && money != null)
+        if (tab == Tab.Ask && ask != null) {
+            val allowed = AskPart.entries.filter {
+                when (it) {
+                    AskPart.Food -> Parts.isOn(prefs, Part.Food)
+                    AskPart.Habits -> Parts.isOn(prefs, Part.Habits)
+                    AskPart.Money -> Parts.isOn(prefs, Part.Money)
+                    else -> true
+                }
+            }
+            AskPage(askState, ask, allowed, askScope, Modifier.widthIn(max = 760.dp).fillMaxWidth())
+        }
+        val built = (tab == Tab.Habits && habits != null) || (tab == Tab.Food && food != null) || (tab == Tab.Money && money != null) ||
+            (tab == Tab.Ask && ask != null)
         if (tab != Tab.Timeline && tab != Tab.Stats && tab != Tab.Focus && tab != Tab.Settings && !built) {
             PaperCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
                 PaperChip("Not built yet")

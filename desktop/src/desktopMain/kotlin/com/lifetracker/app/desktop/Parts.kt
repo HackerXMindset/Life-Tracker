@@ -12,7 +12,7 @@ enum class Part(val id: String, val title: String, val hint: String, val tab: Ta
     Money("money", "Money", "Hides the tab. Monthly items are not added by themselves.", Tab.Money),
     Stats("stats", "Stats", "Hides the tab.", Tab.Stats),
     Websites("websites", "Websites from Brave", "Kairos stops listening to the extension, so no website is recorded."),
-    Ai("ai", "AI food reader", "No \"Describe or photo\" on the Food page, so nothing is sent to an AI."),
+    Ai("ai", "AI (food reader and Ask)", "Hides the Ask tab and \"Describe or photo\" on the Food page, so nothing is sent to an AI.", Tab.Ask),
 }
 
 /** The small rules around the switches, apart from the screens so they can be tested. */

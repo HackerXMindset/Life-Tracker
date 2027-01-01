@@ -194,7 +194,7 @@ The Android app is actively developed. The database is currently at **version 43
 
 ### Windows (early builds)
 
-Kairos for Windows records which programs you use (and, with the Brave extension, which websites) and has the phone app's Timeline log, to-dos, notes, Food, Habits, Money, Stats and a focus timer. It has not been tried much on real PCs, so expect rough edges. The AI helper is not in it yet.
+Kairos for Windows records which programs you use (and, with the Brave extension, which websites) and has the phone app's Timeline log, to-dos, notes, Food, Habits, Money, Stats and a focus timer. It has not been tried much on real PCs, so expect rough edges. An **Ask** tab answers questions about your own records with your own AI key; unlike the phone's helper it only reads.
 
 **Install**
 
@@ -215,7 +215,7 @@ Kairos starts with Windows and stays in the tray. Settings can pause tracking, n
 
 The two catch up when both are on and can reach each other.
 
-**Keys:** Ctrl+F searches everything, Ctrl+1 to 7 open the tabs, Alt+Left and Alt+Right move a day on the Timeline.
+**Keys:** Ctrl+F searches everything, Ctrl+1 to 8 open the tabs, Alt+Left and Alt+Right move a day on the Timeline.
 
 Your records stay in `%APPDATA%\Kairos`. A [ten step test sheet](docs/windows-test.md) says what to check.
 

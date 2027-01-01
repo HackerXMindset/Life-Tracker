@@ -58,6 +58,25 @@ class FoodAiTest {
 
     private fun ai(store: AiKeyStore, send: (Request) -> Pair<Int, String>) = FoodAi(store, send) { 1_000_000L }
 
+    @Test
+    fun aQuestionIsAnsweredInWordsAndFallsBackToTheNextKey() = runBlocking {
+        val store = testStore(dir)
+        store.save(setup("first-key", "second-key"))
+        val bodies = mutableListOf<String>()
+        val part = JSONObject().put("text", " You studied 3 hours. ")
+        val answer = JSONObject().put("candidates", JSONArray().put(JSONObject().put("content", JSONObject().put("parts", JSONArray().put(part))))).toString()
+        val asked = ai(store) { request ->
+            val buffer = okio.Buffer()
+            request.body!!.writeTo(buffer)
+            bodies.add(buffer.readUtf8())
+            if (request.key() == "first-key") 429 to "{}" else 200 to answer
+        }.ask("how long?")
+        assertEquals("You studied 3 hours.", asked.text)
+        assertEquals(2, bodies.size)
+        // Words are wanted, not the JSON a meal is answered in.
+        assertFalse("responseMimeType" in bodies.last())
+    }
+
     private suspend fun FoodAi.describe(words: String = "2 rotis", jpeg: ByteArray? = null) =
         read(words, jpeg, label = false, strong = false, library = FoodAssets.library)
 

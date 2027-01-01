@@ -25,6 +25,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 /** What came back, and who said it. */
 class AiReading(val food: PhotoFood, val provider: AiProvider, val model: String)
 
+class AiAnswer(val text: String, val provider: AiProvider, val model: String)
+
 /**
  * Reads a described or photographed meal with your own key. The words asked, the reading of the answer and the food-database match
  * are the phone's own files: the AI says what and how much, the calories come from the database wherever the food is in it.
@@ -56,10 +58,43 @@ class FoodAi(
     ): AiReading = withContext(Dispatchers.IO) {
         if (words.isBlank() && jpeg == null) throw PhotoAiException("Say what you ate, or choose a photo.")
         val setup = store.load()
+        val attempts = attempts(setup, photo = jpeg != null, strong = strong)
+
+        val labelled = label && jpeg != null
+        val database = FoodGrounding.promptBlock(words, library, FoodGrounding.habitList(recent, library, FoodGrounding.mealAt(LocalTime.now().hour)))
+        val prompt = when {
+            labelled -> FoodAiText.labelPrompt(words)
+            jpeg != null -> FoodAiText.prompt(words, database = database)
+            else -> FoodAiText.textPrompt(words, "", database = database)
+        }
+
+        tryEach(attempts, strong, setup) { a ->
+            val answer = answer(a, jpeg, prompt)
+            val food = if (labelled) FoodAiText.parseLabel(answer) else FoodGrounding.ground(FoodAiText.parse(answer), library)
+            AiReading(food, a.provider, a.model)
+        }
+    }
+
+    /** A question in words, answered in words, with the same keys and the same falling back. */
+    suspend fun ask(prompt: String, strong: Boolean = false): AiAnswer = withContext(Dispatchers.IO) {
+        val setup = store.load()
+        tryEach(attempts(setup, photo = false, strong = strong), strong, setup) { a ->
+            AiAnswer(answer(a, null, prompt, plain = true).trim(), a.provider, a.model)
+        }
+    }
+
+    /** Who a question would go to now: the first provider with a key, or null. */
+    fun firstProvider(): AiProvider? {
+        val setup = store.load()
+        return (listOf(setup.provider) + AiProvider.entries).firstOrNull { setup.keysOf(it).isNotEmpty() && setup.base(it).isNotBlank() }
+    }
+
+    /** Every key and model worth a try, the chosen provider first. */
+    private fun attempts(setup: AiSetup, photo: Boolean, strong: Boolean): List<Attempt> {
         val providers = (listOf(setup.provider) + AiProvider.entries.filter { it != setup.provider })
             .filter { setup.keysOf(it).isNotEmpty() && setup.base(it).isNotBlank() }
         if (providers.isEmpty()) throw PhotoAiException("Add your ${setup.provider.label} key first.")
-        val able = providers.filter { jpeg == null || it.photos }
+        val able = providers.filter { !photo || it.photos }
         if (able.isEmpty()) throw PhotoAiException("${setup.provider.label} cannot read photos. Choose a provider that can, or add its key.")
         val attempts = able.flatMap { p ->
             setup.models(p, strong).flatMap { model -> setup.keysOf(p).map { key -> Attempt(p, setup.base(p), key, model) } }
@@ -71,23 +106,16 @@ class FoodAi(
             val whenBack = back.minOrNull()?.let { " The first is back " + AiHealth.inText(it - now()) + "." }.orEmpty()
             throw PhotoAiException("Every key is resting (used up, or refused).$whenBack", busy = true)
         }
+        return attempts
+    }
 
-        val labelled = label && jpeg != null
-        val database = FoodGrounding.promptBlock(words, library, FoodGrounding.habitList(recent, library, FoodGrounding.mealAt(LocalTime.now().hour)))
-        val prompt = when {
-            labelled -> FoodAiText.labelPrompt(words)
-            jpeg != null -> FoodAiText.prompt(words, database = database)
-            else -> FoodAiText.textPrompt(words, "", database = database)
-        }
-
+    private fun <T> tryEach(attempts: List<Attempt>, strong: Boolean, setup: AiSetup, one: (Attempt) -> T): T {
         var last: PhotoAiException? = null
         for (a in attempts) {
             // A rest set by an earlier try in this very loop counts too.
             if (AiHealth.resting(a.provider, a.key, a.model, now())) continue
             try {
-                val answer = answer(a, jpeg, prompt)
-                val food = if (labelled) FoodAiText.parseLabel(answer) else FoodGrounding.ground(FoodAiText.parse(answer), library)
-                return@withContext AiReading(food, a.provider, a.model)
+                return one(a)
             } catch (e: PhotoAiException) {
                 if (e.keyProblem) AiHealth.restKey(a.provider, a.key, now())
                 else if (e.busy) AiHealth.restModel(a.provider, a.key, a.model, now() + (if (e.coolMs > 0) e.coolMs else 90_000L))
@@ -123,10 +151,12 @@ class FoodAi(
         if (lines.isEmpty()) KeyCheck(false, "Type a model name first.") else KeyCheck(allOk, lines.joinToString("\n"))
     }
 
-    private fun post(a: Attempt, jpeg: ByteArray?, prompt: String): Pair<Int, String> {
+    private fun post(a: Attempt, jpeg: ByteArray?, prompt: String, plain: Boolean = false): Pair<Int, String> {
         val request = try {
             if (a.provider.style == AiStyle.GEMINI) {
                 val payload = if (jpeg != null) FoodAiText.requestBody(jpeg, prompt, a.model) else FoodAiText.requestBodyText(prompt, a.model)
+                // A meal is answered as JSON; a question is answered in ordinary words.
+                if (plain) payload.getJSONObject("generationConfig").remove("responseMimeType")
                 Request.Builder()
                     .url("${a.base}/models/${a.model}:generateContent")
                     .addHeader("x-goog-api-key", a.key)
@@ -149,8 +179,8 @@ class FoodAi(
     }
 
     /** The model's text, or an error that says whether another key or model is worth a try. */
-    private fun answer(a: Attempt, jpeg: ByteArray?, prompt: String): String {
-        val (code, body) = post(a, jpeg, prompt)
+    private fun answer(a: Attempt, jpeg: ByteArray?, prompt: String, plain: Boolean = false): String {
+        val (code, body) = post(a, jpeg, prompt, plain)
         if (code in 200..299) return FoodAiText.answerText(a.provider, body)
         val failed = FoodAiText.failure(a.provider, code, body, a.model)
         val message = failed.message.orEmpty()
