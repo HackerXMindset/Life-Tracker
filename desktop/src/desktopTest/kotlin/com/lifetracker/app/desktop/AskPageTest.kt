@@ -33,12 +33,12 @@ class AskPageTest {
         onNodeWithTag("page-title").assertTextEquals("Ask")
         onNodeWithTag("ask-box").performTextInput("how long did I study?")
         onNodeWithTag("ask-preview").performScrollTo().performClick()
-        waitUntil(5_000) { onAllNodesWithTag("ask-records").fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithTag("ask-records").fetchSemanticsNodes().isNotEmpty() }
         assertTrue(sent.isEmpty())
         assertTrue(AskPart.Money !in gathered.single())
 
         onNodeWithTag("ask-send").performScrollTo().performClick()
-        waitUntil(5_000) { onAllNodesWithTag("ask-answer-0").fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithTag("ask-answer-0").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag("ask-answer-0").assertTextEquals("Three hours.")
         assertEquals(1, sent.size)
         assertTrue("how long did I study?" in sent.single())
