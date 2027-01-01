@@ -26,7 +26,7 @@ object Shortcuts {
         Key.NumPad1, Key.NumPad2, Key.NumPad3, Key.NumPad4, Key.NumPad5, Key.NumPad6, Key.NumPad7, Key.NumPad8, Key.NumPad9,
     )
 
-    const val HELP = "Ctrl+F searches everything. Ctrl+1 to 7 open the tabs and Ctrl+comma opens Settings. " +
+    const val HELP = "Ctrl+F searches everything. Ctrl+1 to 8 open the tabs and Ctrl+comma opens Settings. " +
         "On the Timeline, Alt+Left and Alt+Right move a day and Alt+Home is today. Esc closes the search."
 
     /** Null when the keys mean nothing here. Ctrl with Alt is AltGr, which types characters, so it is left alone. */

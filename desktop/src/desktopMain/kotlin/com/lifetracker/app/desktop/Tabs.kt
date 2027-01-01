@@ -8,5 +8,6 @@ enum class Tab(val label: String, val coming: String) {
     Habits("Habits", "Your habits, streaks and reminders, the Classic cards. Phase 5."),
     Money("Money", "Income and spending."),
     Stats("Stats", "Totals by day or range: top programs, top sites, time per category."),
+    Ask("Ask", "A question about your own records, answered with your own AI key."),
     Settings("Settings", "Every switch and goal."),
 }

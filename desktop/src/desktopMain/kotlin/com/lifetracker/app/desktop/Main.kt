@@ -12,6 +12,9 @@ import com.lifetracker.app.sync.PcDays
 import com.lifetracker.app.sync.PcDaysSend
 import com.lifetracker.app.sync.PcSettings
 import com.lifetracker.app.search.HitKind
+import com.lifetracker.app.ask.AskData
+import com.lifetracker.app.food.AiKeyStore
+import com.lifetracker.app.food.FoodAi
 import com.lifetracker.app.search.Searcher
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
@@ -166,6 +169,20 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     val phoneBackup = remember { PhoneBackup(kairosDb, AppDirs.base(), habitSync, rowSync) }
     var syncStatus by remember { mutableStateOf<String?>(null) }
     var syncAsked by remember { mutableStateOf(0) }
+    val askDesk = remember {
+        val records = AskData(kairosDb.entryDao(), kairosDb.planDao(), kairosDb.foodDao(), kairosDb.moneyDao(), kairosDb.habitDao(), days,
+            activityTypes = kairosDb.activityDao())
+        val ai = FoodAi(AiKeyStore(File(AppDirs.base(), "ai-keys.bin")))
+        AskDesk(
+            gather = { parts, count ->
+                withContext(Dispatchers.IO) {
+                    records.write(parts, LocalDate.now(), count, rules, edits, phoneDays, prefs.moneyCurrency)
+                }
+            },
+            send = { ai.ask(it) },
+            company = { withContext(Dispatchers.IO) { ai.firstProvider()?.company } },
+        )
+    }
     val habitsOn = Parts.isOn(prefs, Part.Habits)
     LaunchedEffect(prefs.syncFolder, syncAsked, habitsOn) {
         if (prefs.syncFolder.isBlank()) {
@@ -331,6 +348,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
         LaunchedEffect(asked) { if (asked > 0) window.toFront() }
         App(prefs = prefs, onPrefs = { prefs = it }, trayAvailable = trayOk, tracker = trackerState,
             nav = nav,
+            ask = askDesk,
             history = { date -> withContext(Dispatchers.IO) { PageHistory.forDay(date) } },
             // Switched-off parts are not searched either.
             search = { query ->
