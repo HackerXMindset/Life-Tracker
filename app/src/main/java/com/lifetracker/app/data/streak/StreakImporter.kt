@@ -164,6 +164,8 @@ object StreakImporter {
         val fromKairos = data.writer == StreakBackupWriter.KAIROS
         val takeHabits = importHabits || fromKairos
 
+        val dayMarks = if (fromKairos) sync.loadDays() else null
+
         db.withTransaction {
             if (takeHabits) {
                 // A Kairos file only adds categories that are missing; the ones here stay as they are.
@@ -178,15 +180,26 @@ object StreakImporter {
             // A habit hidden or cleared here keeps that when Streak's copy is read again.
             val localHabits = habitDao.allHabits().associateBy { it.id }
             val completions = ArrayList<CompletionEntity>()
+            val unticked = ArrayList<Pair<String, String>>()
+            dayMarks?.notice(existing.values.toList()) { sync.dayTime(it) }
+            val mineDays = existing.values.groupBy { it.habitId }.mapValues { (_, list) -> list.associateBy { it.date } }
             val habits = (if (takeHabits) data.habits else emptyList()).map { h ->
                 val first = h.completions.minOfOrNull { it.date }
                 val startedOn = listOfNotNull(h.createdOn, first).minOrNull() ?: LocalDate.now()
-                for (c in h.completions) {
-                    val key = h.id to c.date.toString()
-                    val old = existing[key]
-                    val day = StreakMerge.day(old, h.id, c) ?: continue
-                    if (old == null) completionsAdded++
-                    completions += day
+                if (dayMarks != null) {
+                    // From Kairos on your PC the newer change to a day wins, so un-ticking arrives too.
+                    val changes = dayMarks.merge(h.id, h.completions, data.dayTimes[h.id].orEmpty(), mineDays[h.id].orEmpty())
+                    completionsAdded += changes.write.count { (it.habitId to it.date) !in existing }
+                    completions += changes.write
+                    unticked += changes.remove
+                } else {
+                    for (c in h.completions) {
+                        val key = h.id to c.date.toString()
+                        val old = existing[key]
+                        val day = StreakMerge.day(old, h.id, c) ?: continue
+                        if (old == null) completionsAdded++
+                        completions += day
+                    }
                 }
                 HabitEntity(
                     id = h.id,
@@ -217,6 +230,7 @@ object StreakImporter {
             habitDao.upsertHabits(taken)
             if (fromKairos) taken.forEach { sync.learnEdit(it, data.edited[it.id] ?: StreakMerge.BASELINE) }
             habitDao.upsertCompletions(completions)
+            for ((habitId, date) in unticked) habitDao.deleteCompletion(habitId, date)
 
             // To-dos: Streak's details win, but a to-do you ticked here stays ticked.
             planDao.upsertTodoTags(data.todoTags.map { TodoTagEntity(it.id, it.name, it.color, it.kind, it.order) })
@@ -319,6 +333,9 @@ object StreakImporter {
                 },
             )
         }
+
+        // Only now that the database holds what the marks say.
+        dayMarks?.let(sync::saveDays)
 
         return ImportResult(
             fileName = fileName,

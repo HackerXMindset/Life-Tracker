@@ -115,6 +115,7 @@ object BackupManager {
         saveSafetyCopy(context)
         replaceAll(db, data)
         val settings = if (data.version >= 33) SettingsBackup.apply(context, data.settings) else 0
+        runCatching { HabitSyncState(context).forgetDays() }
         runCatching { RowSyncPhone.restored(context) }.onFailure { AppLog.e("Backup", "PC sync did not note the restore", it) }
         AppLog.w("Backup", "Restored everything from $label ($settings settings)")
         // Let the next open import the newest Streak backup again, to catch up on anything newer.

@@ -94,7 +94,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
     val activityDb = remember { ActivityDb.open(File(AppDirs.base(), "activity.db")) }
     // What you write yourself: the log, to-dos and notes.
     val kairosDb = remember { KairosDb.open(File(AppDirs.base(), "kairos.db")) }
-    val dayPlan = remember { DayPlan(kairosDb.entryDao(), kairosDb.planDao()) }
+    val dayPlan = remember { DayPlan(kairosDb.entryDao(), kairosDb.planDao(), activities = kairosDb.activityDao()) }
     val habitBoard = remember { HabitBoard(kairosDb.habitDao(), kairosDb.planDao()) }
     val reminderClock = remember { ReminderClock(kairosDb.habitDao()) }
     val foodBoard = remember { FoodBoard(kairosDb.foodDao(), kairosDb.foodExtrasDao()) }

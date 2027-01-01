@@ -20,6 +20,7 @@ MIRRORED = [(f"{KOTLIN}/data/{n}", f"{s}/{PKG}/data/{n}") for n, s in {
     "Entries.kt": "commonMain",
     "FoodTables.kt": "commonMain",
     "Nutrients.kt": "commonMain",
+    "ActivityTable.kt": "desktopMain",
     "FoodExtras.kt": "desktopMain",
     "SavedMealItems.kt": "desktopMain",
     "HabitNotes.kt": "desktopMain",
@@ -68,6 +69,7 @@ MIRRORED = [(f"{KOTLIN}/data/{n}", f"{s}/{PKG}/data/{n}") for n, s in {
     "streak/StreakParser.kt": "desktopMain",
     "streak/StreakBackupWriter.kt": "desktopMain",
     "streak/StreakMerge.kt": "desktopMain",
+    "streak/StreakDays.kt": "desktopMain",
 }.items()] + [(f"{KOTLIN}/ui/theme/{n}", f"desktopMain/{PKG}/ui/theme/{n}") for n in (
     "PaperColors.kt",
     "ThemeMode.kt",

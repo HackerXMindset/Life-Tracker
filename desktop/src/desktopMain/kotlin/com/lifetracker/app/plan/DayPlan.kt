@@ -1,5 +1,6 @@
 package com.lifetracker.app.plan
 
+import com.lifetracker.app.data.ActivityTypeDao
 import com.lifetracker.app.data.EntryDao
 import com.lifetracker.app.data.EntryEntity
 import com.lifetracker.app.data.HabitNotes
@@ -25,6 +26,8 @@ data class PlannedDay(
     val notes: List<NoteEntity>,
     val leftOver: List<TodoEntity> = emptyList(),
     val comingUp: List<TodoEntity> = emptyList(),
+    /** What time can be logged under, archived ones included so that old entries keep their look. */
+    val activities: List<Activity> = Activities.ALL,
 )
 
 /** The manual Timeline log, to-dos and notes of the PC, kept the way the phone keeps them. */
@@ -33,11 +36,12 @@ class DayPlan(
     private val plan: PlanDao,
     private val now: () -> LocalDateTime = LocalDateTime::now,
     private val newId: () -> String = { UUID.randomUUID().toString() },
+    private val activities: ActivityTypeDao? = null,
 ) {
     /** The day, again after every change. */
     fun watch(date: LocalDate): Flow<PlannedDay> {
         val day = date.toString()
-        return combine(entries.forDate(day), plan.todosOn(day), plan.notesOn(day)) { e, t, n ->
+        val days = combine(entries.forDate(day), plan.todosOn(day), plan.notesOn(day)) { e, t, n ->
             if (date != now().toLocalDate()) {
                 PlannedDay(date, e, t, n)
             } else {
@@ -45,6 +49,7 @@ class DayPlan(
                 PlannedDay(date, e, t, n, leftOver = open.filter { it.date!! < day }, comingUp = open.filter { it.date!! > day })
             }
         }
+        return if (activities == null) days else combine(days, activities.observeAll()) { d, rows -> d.copy(activities = Activities.from(rows)) }
     }
 
     /** Adds an entry, or changes [editing]. Returns what is wrong with the draft, or null when it was saved. */

@@ -2,6 +2,8 @@ package com.lifetracker.app.data
 
 import android.content.Context
 import androidx.core.content.edit
+import java.io.File
+import com.lifetracker.app.data.streak.HabitDayMarks
 import com.lifetracker.app.data.streak.StreakBackupWriter
 import com.lifetracker.app.data.streak.StreakMerge
 import org.json.JSONObject
@@ -151,6 +153,27 @@ class HabitSyncState(context: Context) {
             saveEdits(marks, edited)
         }
     }
+
+    private val daysFile get() = File(appContext.filesDir, "habit-day-marks.json")
+
+    /** When each habit day was last ticked or un-ticked here. Save it with [saveDays] once the database agrees. */
+    fun loadDays(): HabitDayMarks = synchronized(LOCK) { HabitDayMarks.parse(runCatching { daysFile.readText() }.getOrNull()) }
+
+    fun saveDays(marks: HabitDayMarks) = synchronized(LOCK) {
+        val part = File(appContext.filesDir, "habit-day-marks.json.part")
+        part.writeText(marks.toText())
+        part.renameTo(daysFile)
+        Unit
+    }
+
+    /** A backup was restored: the days it lacks were not un-ticked, so start again. */
+    fun forgetDays() = synchronized(LOCK) {
+        daysFile.delete()
+        Unit
+    }
+
+    /** A day's change is as old as the habit's last change here. */
+    fun dayTime(habitId: String, now: Long = System.currentTimeMillis()): Long = changes[habitId] ?: now
 
     private fun words(key: String): LinkedHashMap<String, String> {
         val o = runCatching { JSONObject(prefs.getString(key, null) ?: "{}") }.getOrDefault(JSONObject())

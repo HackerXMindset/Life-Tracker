@@ -33,6 +33,9 @@ object SyncTables {
     /** These go through the Streak files already, which have their own rules for deleting. */
     val inStreakFiles = setOf("habits", "completions", "categories", "notes")
 
+    /** The PC cannot change or delete these, so a row missing there says nothing: it was never received. */
+    val phoneOnlyEdits = setOf("activityTypes")
+
     val all: List<SyncTable<*>> = listOf(
         SyncTable("entries", "entries", emptyList(), BackupRows::entryJson, BackupRows::entry, { it.entryDao().all() },
             // The number is this database's own, so a new one is given.
@@ -67,6 +70,7 @@ object SyncTables {
         SyncTable("moneyAccounts", "money_accounts", listOf("id"), BackupRows::moneyAccountJson, BackupRows::moneyAccount, { it.moneyDao().allAccounts() }, { db, r -> db.moneyDao().upsertAccounts(r) }),
         SyncTable("moneyTags", "money_tags", listOf("name"), BackupRows::moneyTagJson, BackupRows::moneyTag, { it.moneyDao().allTags() }, { db, r -> db.moneyDao().upsertTags(r) }),
         SyncTable("moneyBudgets", "money_budgets", listOf("id"), BackupRows::moneyBudgetJson, BackupRows::moneyBudget, { it.moneyDao().allBudgets() }, { db, r -> db.moneyDao().upsertBudgets(r) }),
+        SyncTable("activityTypes", "activity_types", listOf("id"), BackupRows::activityJson, BackupRows::activity, { it.activityDao().all() }, { db, r -> db.activityDao().upsertAll(r) }),
         SyncTable("moneyLedgers", "money_ledgers", listOf("id"), BackupRows::moneyLedgerJson, BackupRows::moneyLedger, { it.moneyDao().allLedgers() }, { db, r -> db.moneyDao().upsertLedgers(r) }),
     )
 }

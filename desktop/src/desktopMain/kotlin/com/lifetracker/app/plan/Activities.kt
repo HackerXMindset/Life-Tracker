@@ -1,7 +1,9 @@
 package com.lifetracker.app.plan
 
+import com.lifetracker.app.data.ActivityTypeEntity
+
 /** An activity you can log time under. */
-data class Activity(val id: String, val name: String, val argb: Long)
+data class Activity(val id: String, val name: String, val argb: Long, val archived: Boolean = false)
 
 /** The phone's built-in activities, with the same ids, so entries mean the same on both. ActivitiesTest fails if they drift apart. */
 object Activities {
@@ -36,6 +38,11 @@ object Activities {
         Activity("Money", "Money", 0xFF2E7D5BL),
     )
 
-    /** An activity you made on the phone is not known here yet, so it shows under its id. */
-    fun byId(id: String): Activity = ALL.firstOrNull { it.id == id } ?: Activity(id, id, 0xFF9A8F80L)
+    /** An activity that has not arrived from the phone yet shows under its id. */
+    fun byId(id: String, known: List<Activity> = ALL): Activity =
+        known.firstOrNull { it.id == id } ?: ALL.firstOrNull { it.id == id } ?: Activity(id, id, 0xFF9A8F80L)
+
+    /** The phone's own list once it has arrived through sync or a backup; the built-in one until then. */
+    fun from(rows: List<ActivityTypeEntity>): List<Activity> =
+        if (rows.isEmpty()) ALL else rows.sortedWith(compareBy({ it.sortOrder }, { it.name })).map { Activity(it.id, it.name, it.color, it.archived) }
 }

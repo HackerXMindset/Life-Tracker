@@ -1,5 +1,6 @@
 package com.lifetracker.app.sync
 
+import com.lifetracker.app.data.streak.HabitDayMarks
 import com.lifetracker.app.data.streak.StreakBackupWriter
 import java.io.File
 import java.nio.file.Files
@@ -26,6 +27,8 @@ class SyncMemory(private val file: File) {
     /** The last file read from each other device. */
     val read = LinkedHashMap<String, String>()
     var sent: String = ""
+    /** When each habit day was last ticked or un-ticked. */
+    var days: HabitDayMarks = HabitDayMarks()
 
     init {
         val o = runCatching { JSONObject(file.readText()) }.getOrNull()
@@ -33,6 +36,7 @@ class SyncMemory(private val file: File) {
             device = o.optString("device")
             started = o.optBoolean("started")
             sent = o.optString("sent")
+            days = HabitDayMarks.parse(o.optString("days").ifEmpty { null })
             times(o, "changes", changes)
             times(o, "deleted", deleted)
             times(o, "seen", seen)
@@ -55,7 +59,7 @@ class SyncMemory(private val file: File) {
     }
 
     fun save() {
-        val o = JSONObject().put("device", device).put("started", started).put("sent", sent)
+        val o = JSONObject().put("device", device).put("started", started).put("sent", sent).put("days", days.toText())
         listOf("changes" to changes, "deleted" to deleted, "seen" to seen, "edited" to edited, "editMarks" to editMarks, "marks" to marks, "read" to read).forEach { (key, map) ->
             o.put(key, JSONObject().also { m -> map.forEach { (id, v) -> m.put(id, v) } })
         }

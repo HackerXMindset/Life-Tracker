@@ -106,7 +106,7 @@ object BackupCodec {
             .put("meals", array(data.meals, BackupRows::mealJson))
             .put("foodGoals", array(data.foodGoals, BackupRows::goalJson))
             .put("water", array(data.water, BackupRows::waterJson))
-            .put("activityTypes", array(data.activityTypes, ::activityJson))
+            .put("activityTypes", array(data.activityTypes, BackupRows::activityJson))
             .put("moneyCategories", array(data.moneyCategories, BackupRows::moneyCategoryJson))
             .put("moneyItems", array(data.moneyItems, BackupRows::moneyItemJson))
             .put("moneyEntries", array(data.moneyEntries, BackupRows::moneyEntryJson))
@@ -178,7 +178,7 @@ object BackupCodec {
                 meals = list(root, "meals", required = false, BackupRows::meal),
                 foodGoals = list(root, "foodGoals", required = false, BackupRows::goal),
                 water = list(root, "water", required = false, BackupRows::waterRow),
-                activityTypes = list(root, "activityTypes", required = false, ::activity),
+                activityTypes = list(root, "activityTypes", required = false, BackupRows::activity),
                 moneyCategories = list(root, "moneyCategories", required = false, BackupRows::moneyCategory),
                 moneyItems = list(root, "moneyItems", required = false, BackupRows::moneyItem),
                 moneyEntries = list(root, "moneyEntries", required = false, BackupRows::moneyEntry),
@@ -252,21 +252,6 @@ object BackupCodec {
         source = o.getString("source"),
         sourceId = o.getString("sourceId"),
         entryId = o.getLong("entryId"),
-    )
-
-    private fun activityJson(a: ActivityTypeEntity) = JSONObject()
-        .put("id", a.id).put("name", a.name).put("color", a.color).put("goalMinutes", a.goalMinutes)
-        .put("goalKind", a.goalKind).put("archived", a.archived).put("sortOrder", a.sortOrder).put("icon", a.icon)
-
-    private fun activity(o: JSONObject) = ActivityTypeEntity(
-        id = o.getString("id"),
-        name = o.getString("name"),
-        color = o.getLong("color"),
-        goalMinutes = o.getInt("goalMinutes"),
-        goalKind = o.getInt("goalKind"),
-        archived = o.getBoolean("archived"),
-        sortOrder = o.getInt("sortOrder"),
-        icon = o.optString("icon", ""),
     )
 
     // Sessions are the biggest part of a backup, so each is one short list: [app, start, end].

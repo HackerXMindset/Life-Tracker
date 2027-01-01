@@ -133,7 +133,9 @@ class PhoneBackup(
         suspend fun merge() {
             for (table in SyncTables.all) {
                 val rows = table.rows(theirs) ?: continue
-                val (a, c, r) = table.merge(db, rows, before?.let { table.rows(it) }, newer)
+                // What the PC cannot delete is not "deleted here" when it is missing.
+                val last = before?.takeIf { table.name !in SyncTables.phoneOnlyEdits }?.let { table.rows(it) }
+                val (a, c, r) = table.merge(db, rows, last, newer)
                 added += a
                 changed += c
                 removed += r
@@ -178,6 +180,10 @@ class PhoneBackup(
                 val known = table.byKey(old.orEmpty().map(table::clean))
                 var next = old.orEmpty().maxOfOrNull { it.optLong("id") } ?: 0L
                 rows = table.byKey(rows).map { (key, row) -> JSONObject(row.toString()).put("id", known[key]?.getLong("id") ?: ++next) }
+            }
+            // The phone replaces all its activities with what the file says, so none it had may be left out.
+            if (table.name in SyncTables.phoneOnlyEdits) {
+                rows = (table.byKey(old.orEmpty().map(table::clean)) + table.byKey(rows)).values.toList()
             }
             root.put(table.name, JSONArray(rows))
         }

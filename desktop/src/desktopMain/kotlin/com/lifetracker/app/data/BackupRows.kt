@@ -425,6 +425,21 @@ object BackupRows {
         paidBy = o.optString("paidBy", ""),
     )
 
+    fun activityJson(a: ActivityTypeEntity) = JSONObject()
+        .put("id", a.id).put("name", a.name).put("color", a.color).put("goalMinutes", a.goalMinutes)
+        .put("goalKind", a.goalKind).put("archived", a.archived).put("sortOrder", a.sortOrder).put("icon", a.icon)
+
+    fun activity(o: JSONObject) = ActivityTypeEntity(
+        id = o.getString("id"),
+        name = o.getString("name"),
+        color = o.getLong("color"),
+        goalMinutes = o.getInt("goalMinutes"),
+        goalKind = o.getInt("goalKind"),
+        archived = o.getBoolean("archived"),
+        sortOrder = o.getInt("sortOrder"),
+        icon = o.optString("icon", ""),
+    )
+
     fun moneyEntryJson(e: MoneyEntryEntity) = JSONObject()
         .put("id", e.id).put("date", e.date).put("kind", e.kind).put("categoryId", e.categoryId)
         .put("name", e.name).put("amount", e.amount).put("note", e.note).put("itemId", e.itemId)

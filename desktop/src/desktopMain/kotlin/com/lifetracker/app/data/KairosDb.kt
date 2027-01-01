@@ -14,8 +14,19 @@ object KairosDb {
         return Room.databaseBuilder<KairosDatabase>(name = file.absolutePath)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
-            .addMigrations(FOOD_TABLES, FOOD_EXTRA_TABLES, MONEY_TABLES)
+            .addMigrations(FOOD_TABLES, FOOD_EXTRA_TABLES, MONEY_TABLES, ACTIVITY_TABLE)
             .build()
+    }
+
+    /** Version 5: the phone's activities, so the ones made there are known here. */
+    private val ACTIVITY_TABLE = object : Migration(4, 5) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL(
+                "CREATE TABLE IF NOT EXISTS `activity_types` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `color` INTEGER NOT NULL, " +
+                    "`goalMinutes` INTEGER NOT NULL, `goalKind` INTEGER NOT NULL, `archived` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, " +
+                    "`icon` TEXT NOT NULL, PRIMARY KEY(`id`))",
+            )
+        }
     }
 
     /** Version 4: the phone's money tables. */
