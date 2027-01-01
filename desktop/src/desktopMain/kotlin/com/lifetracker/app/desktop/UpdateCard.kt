@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
+import com.lifetracker.app.ui.theme.PaperToggle
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +39,8 @@ fun UpdateCard(
     open: (String) -> Boolean = ::openInBrowser,
     install: (UpdateCheck.Setup) -> Unit = Updater::install,
     io: CoroutineDispatcher = Dispatchers.IO,
+    daily: Boolean = true,
+    onDaily: (Boolean) -> Unit = {},
 ) {
     val p = LocalPaper.current
     val scope = rememberCoroutineScope()
@@ -47,8 +52,13 @@ fun UpdateCard(
     PaperCard(modifier) {
         Text("Updates", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
         Spacer(Modifier.height(4.dp))
-        Text("You have ${AppInfo.VERSION}. Looking asks GitHub once and sends nothing about you. Nothing installs until you press Install now.", fontSize = 13.sp, color = p.ink2)
-        Spacer(Modifier.height(12.dp))
+        Text("You have ${AppInfo.VERSION}. Looking asks GitHub which version is newest and sends nothing about you. Nothing installs until you press Install now.", fontSize = 13.sp, color = p.ink2)
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Look once a day and tell me", fontSize = 14.sp, color = p.ink, modifier = Modifier.weight(1f))
+            PaperToggle(daily, onDaily, Modifier.testTag("toggle-updates"))
+        }
+        Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PaperButton(
                 if (busy) "Looking…" else "Check for a new version",

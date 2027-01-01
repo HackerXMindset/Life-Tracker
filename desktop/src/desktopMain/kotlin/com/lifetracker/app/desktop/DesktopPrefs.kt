@@ -62,6 +62,9 @@ data class DesktopPrefs(
     val syncFolder: String = "",
     /** Ids of the parts switched off ([Part]). */
     val offParts: Set<String> = emptySet(),
+    /** Look for a new version once a day and say so, and the version last said. */
+    val lookForUpdates: Boolean = true,
+    val updateSeen: String = "",
 ) {
     fun toJson(): String = JSONObject().apply {
         x?.let { put("x", it) }
@@ -96,6 +99,8 @@ data class DesktopPrefs(
         put("moneyPeople", org.json.JSONArray(moneyPeople))
         put("syncFolder", syncFolder)
         put("offParts", org.json.JSONArray(offParts.sorted()))
+        put("lookForUpdates", lookForUpdates)
+        put("updateSeen", updateSeen)
     }.toString(2)
 
     /** The same prefs with the window's place updated. A maximized window keeps the size it had before it was maximized. */
@@ -145,6 +150,8 @@ data class DesktopPrefs(
                 moneyMainName = json.optString("moneyMainName", "Main").trim().take(24).ifEmpty { "Main" },
                 moneyStartDay = json.optInt("moneyStartDay", 1).coerceIn(1, 28),
                 syncFolder = json.optString("syncFolder", ""),
+                lookForUpdates = json.optBoolean("lookForUpdates", true),
+                updateSeen = json.optString("updateSeen", ""),
                 offParts = json.optJSONArray("offParts")?.let { a ->
                     (0 until a.length()).map { a.optString(it, "") }.filter { id -> Part.entries.any { it.id == id } }.toSet()
                 } ?: emptySet(),
