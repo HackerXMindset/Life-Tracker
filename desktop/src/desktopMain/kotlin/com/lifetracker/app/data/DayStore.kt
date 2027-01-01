@@ -114,7 +114,7 @@ class DayStore(
     private fun allowed(day: DeviceDay): DeviceDay {
         val cut = erased[day.date] ?: return day
         // The day's totals cannot be split, so a deleted day has none.
-        return day.copy(steps = 0, activeMinutes = 0, rows = day.rows.filter { it.startMs >= cut })
+        return day.copy(steps = 0, activeMinutes = 0, byActivity = emptyMap(), rows = day.rows.filter { it.startMs >= cut })
     }
 
     private fun save() {

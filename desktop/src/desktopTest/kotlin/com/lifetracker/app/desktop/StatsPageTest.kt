@@ -3,6 +3,8 @@ package com.lifetracker.app.desktop
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
+import com.lifetracker.app.data.DeviceDay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -82,5 +84,22 @@ class StatsPageTest {
         onNodeWithTag("stats-to").performTextReplacement("soon")
         click("stats-show")
         onNodeWithTag("stats-wrong").assertExists()
+    }
+
+    @Test
+    fun thePhonesTimeIsAddedWhenItHasSentSome() = runComposeUiTest {
+        val phone = mapOf(today.toString() to DeviceDay(today.toString(), 0, 90, emptyList()))
+        setContent {
+            KairosTheme(ThemeMode.Light) {
+                CompositionLocalProvider(LocalPhoneDays provides phone) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        StatsPage(loadDay = { d, _ -> load(d) }, now = null, today = { today }, zone = ZoneOffset.UTC)
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        onNodeWithTag("stats-both-phone").assertTextContains("1 h 30 min")
+        onNodeWithTag("stats-both").assertTextContains("5 h 30 min")
     }
 }

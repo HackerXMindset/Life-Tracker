@@ -114,6 +114,7 @@ fun StatsPage(
         if (days == null) return@Column
         days.error?.let { Text("Could not read these days: $it", fontSize = 13.sp, color = p.bad) }
         val stats = StatsMath.build(days.now.map { (d, list) -> d to DayEdits.apply(list, edits) }, rules)
+        WithPhoneCard(StatsMath.dates(from, to), stats.totalMs)
         if (stats.totalMs == 0L) {
             PaperCard(Modifier.fillMaxWidth(), shadow = false) {
                 Text("Nothing was recorded in these days.", fontSize = 13.sp, color = p.ink2, modifier = Modifier.testTag("stats-empty"))
@@ -126,6 +127,29 @@ fun StatsPage(
         CategoriesCard(stats.categories, stats.totalMs)
         TopCard("Programs", stats.programs, stats.totalMs, "stats-program")
         if (stats.sites.isNotEmpty()) TopCard("Websites", stats.sites, stats.totalMs, "stats-site")
+    }
+}
+
+/** Time on the phone in the same days, and the two added. Left out until the phone has sent something for them. */
+@Composable
+private fun WithPhoneCard(dates: List<LocalDate>, computerMs: Long) {
+    val phone = LocalPhoneDays.current ?: return
+    val minutes = dates.map { phone[it.toString()]?.activeMinutes ?: 0 }
+    val phoneMs = minutes.sum() * 60_000L
+    if (phoneMs == 0L) return
+    val p = LocalPaper.current
+    PaperCard(Modifier.fillMaxWidth()) {
+        Text("With your phone", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Figure("On the computer", TrackingText.duration(computerMs), "stats-both-computer")
+            Figure("On the phone", TrackingText.duration(phoneMs), "stats-both-phone")
+            Figure("Together", TrackingText.duration(computerMs + phoneMs), "stats-both")
+        }
+        if (dates.size > 1) {
+            Spacer(Modifier.height(6.dp))
+            Text("The phone sent time for ${minutes.count { it > 0 }} of these ${dates.size} days.", fontSize = 11.sp, color = p.ink2)
+        }
     }
 }
 

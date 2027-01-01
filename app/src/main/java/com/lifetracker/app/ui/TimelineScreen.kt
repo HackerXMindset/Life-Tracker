@@ -523,6 +523,9 @@ fun TimelineScreen(
     val pcContext = LocalContext.current
     val pcDays by remember { PhoneDaysSync.pcDays(pcContext) }.collectAsState()
     val pcDay = pcDays[date.toString()]?.takeIf { !it.isEmpty }
+    val shownCells = TimelineStats.shown(statCells, hasPc = pcDays.isNotEmpty())
+    // Study done on the PC counts too.
+    val studyWithPc = studyMinutes + (pcDay?.byActivity?.get(STUDY_ID) ?: 0)
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -544,13 +547,14 @@ fun TimelineScreen(
             item(key = "view-switch") {
                 PaperSegmented(listOf("Timeline", "Pie"), if (pie) 1 else 0, { pie = it == 1 })
             }
-            if (statCells.isNotEmpty()) item(key = "day-numbers") {
+            if (shownCells.isNotEmpty()) item(key = "day-numbers") {
                 PaperStats(
-                    statCells.map { cell ->
+                    shownCells.map { cell ->
                         cell.label to when (cell) {
                             TimelineStats.Cell.STEPS -> if (stepCount > 0) StepStats.text(stepCount) else "–"
                             TimelineStats.Cell.PHONE -> if (phoneMinutes > 0) formatDuration(phoneMinutes) else "–"
-                            TimelineStats.Cell.STUDIED -> if (studyMinutes > 0) formatDuration(studyMinutes) else "–"
+                            TimelineStats.Cell.STUDIED -> if (studyWithPc > 0) formatDuration(studyWithPc) else "–"
+                            TimelineStats.Cell.COMPUTER -> pcDay?.activeMinutes?.takeIf { it > 0 }?.let { formatDuration(it) } ?: "–"
                             TimelineStats.Cell.SLEEP -> sleepShown?.let { formatDuration(((it.endMs - it.startMs) / 60_000L).toInt()) } ?: "–"
                             TimelineStats.Cell.CALLS -> if (shownCalls.isNotEmpty()) shownCalls.size.toString() else "–"
                             TimelineStats.Cell.FOOD -> mealsEff.sumOf { it.kcal }.let { if (it > 0) Math.round(it).toString() + " kcal" else "–" }

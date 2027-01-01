@@ -7,7 +7,15 @@ import org.junit.Test
 class TimelineStatsTest {
     @Test
     fun neverChosenGivesTheOriginalThree() {
-        assertEquals(listOf(TimelineStats.Cell.STEPS, TimelineStats.Cell.PHONE, TimelineStats.Cell.STUDIED), TimelineStats.parse(null))
+        assertEquals(
+            listOf(TimelineStats.Cell.STEPS, TimelineStats.Cell.PHONE, TimelineStats.Cell.COMPUTER, TimelineStats.Cell.STUDIED),
+            TimelineStats.parse(null),
+        )
+        // Without a PC there is nothing to show for it.
+        assertEquals(
+            listOf(TimelineStats.Cell.STEPS, TimelineStats.Cell.PHONE, TimelineStats.Cell.STUDIED),
+            TimelineStats.shown(TimelineStats.parse(null), hasPc = false),
+        )
     }
 
     @Test
