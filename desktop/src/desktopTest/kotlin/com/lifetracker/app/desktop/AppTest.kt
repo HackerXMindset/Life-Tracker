@@ -321,8 +321,8 @@ class AppTest {
     fun theTimelineShowsWhatThePhoneRecorded() = runComposeUiTest {
         val today = java.time.LocalDate.now()
         val at = System.currentTimeMillis()
-        val rows = (1..10).map { com.lifetracker.app.data.PhoneRow(at, at + 60_000L, "app", "App $it") }
-        setContent { App(phoneDays = mapOf(today.toString() to com.lifetracker.app.data.PhoneDay(today.toString(), 4321, 90, rows))) }
+        val rows = (1..10).map { com.lifetracker.app.data.DayRow(at, at + 60_000L, "app", "App $it") }
+        setContent { App(phoneDays = mapOf(today.toString() to com.lifetracker.app.data.DeviceDay(today.toString(), 4321, 90, rows))) }
         onNodeWithTag("phone-totals").assertTextContains("4321 steps", substring = true)
         onNodeWithText("App 8").assertExists()
         onNodeWithText("App 9").assertDoesNotExist()
