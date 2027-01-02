@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.runComposeUiTest
 import com.lifetracker.app.data.HabitForm
+import com.lifetracker.app.data.KairosDatabase
 import com.lifetracker.app.data.KairosDb
 import com.lifetracker.app.habits.HabitBoard
 import com.lifetracker.app.plan.DayPlan
@@ -49,7 +50,7 @@ class MenusAndDragTest {
         assertEquals(5, landing(heights, 5, 500f))
     }
 
-    private fun board(file: File): Pair<KairosDb, HabitBoard> {
+    private fun board(file: File): Pair<KairosDatabase, HabitBoard> {
         val db = KairosDb.open(file)
         var ids = 0
         val board = HabitBoard(db.habitDao(), db.planDao(), now = { LocalDateTime.of(2027, 1, 2, 10, 0) }, newId = { "h${++ids}" })
