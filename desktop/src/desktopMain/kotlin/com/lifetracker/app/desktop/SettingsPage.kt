@@ -91,6 +91,7 @@ internal fun SettingsPage(
             if (food != null && Parts.isOn(prefs, Part.Food)) FoodGoalsCard(food, prefs, onPrefs, card)
             if (Parts.isOn(prefs, Part.Money)) MoneyRulesCard(prefs, onPrefs, card)
             if (Parts.isOn(prefs, Part.Habits)) HabitRulesCard(prefs, onPrefs, card)
+            OwnNotesCard(prefs, onPrefs, card)
             CategoryRulesCard(rules, onForgetCategory, card)
         }
         SettingsSection.Sync -> {
@@ -244,6 +245,18 @@ private fun HabitRulesCard(prefs: DesktopPrefs, onPrefs: (DesktopPrefs) -> Unit,
         ToggleRow("Habit reminders", prefs.habitReminders, "set-habit-reminders") { onPrefs(prefs.copy(habitReminders = it)) }
         Spacer(Modifier.height(8.dp))
         ToggleRow("Weigh today's bar by difficulty", prefs.weighByDifficulty, "set-habit-weigh") { onPrefs(prefs.copy(weighByDifficulty = it)) }
+    }
+}
+
+@Composable
+private fun OwnNotesCard(prefs: DesktopPrefs, onPrefs: (DesktopPrefs) -> Unit, modifier: Modifier) {
+    PaperCard(modifier) {
+        Title("Notes from Kairos")
+        Note("Windows notifications, worked out on this computer with no AI. They come only while Kairos is running.")
+        Spacer(Modifier.height(10.dp))
+        ToggleRow("Budget warnings (80% and over)", prefs.budgetNotes, "set-notes-budget") { onPrefs(prefs.copy(budgetNotes = it)) }
+        Spacer(Modifier.height(8.dp))
+        ToggleRow("At 9 pm, what is still missing today", prefs.eveningNote, "set-notes-evening") { onPrefs(prefs.copy(eveningNote = it)) }
     }
 }
 

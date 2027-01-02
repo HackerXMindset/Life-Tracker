@@ -71,8 +71,11 @@ class PcActions(
     /** The food reader: what was said, as a meal with its numbers (from the food database where it can). */
     private val readFood: suspend (String) -> PhotoFood,
     private val today: () -> LocalDate = LocalDate::now,
+    private val about: AboutStore? = null,
 ) {
     suspend fun prepare(action: Proposed, scope: ActionScope): Step {
+        if (action.tool == "about_add") return aboutAdd(action.args)
+        if (action.tool == "about_forget") return aboutForget(action.args, scope)
         val part = Helper.TOOLS.entries.firstOrNull { e -> e.value.any { it.first == action.tool } }?.key
             ?: throw Refused("The AI asked for something Kairos cannot do here (${action.tool.take(40)}).")
         if (part !in scope.parts) throw Refused("\"${part.label}\" is not ticked, so nothing of it can be changed.")
@@ -98,6 +101,31 @@ class PcActions(
             "money_delete" -> moneyDelete(a, scope)
             "money_category_add" -> categoryAdd(a, scope)
             else -> budgetSet(a, scope)
+        }
+    }
+
+    // ---- what is remembered about you ----
+
+    private fun store(): AboutStore = about ?: throw Refused("Nothing can be remembered here.")
+
+    private fun aboutAdd(a: JSONObject): Step {
+        val store = store()
+        val text = store.check(a.text("fact"))
+        return Step("Remember about you: “$text”", false) {
+            val fact = store.add(text)
+            val undo: Undo = { store.remove(fact.id) }
+            undo
+        }
+    }
+
+    private fun aboutForget(a: JSONObject, scope: ActionScope): Step {
+        val store = store()
+        val id = scope.refs.id(a.text("ref"), 'a')
+        val fact = store.all().firstOrNull { it.id == id } ?: throw Refused("That is not in what is remembered.")
+        return Step("Forget: “${fact.text}”", true) {
+            store.remove(fact.id)
+            val undo: Undo = { store.restore(fact) }
+            undo
         }
     }
 

@@ -34,7 +34,7 @@ class PcActionsTest {
         micro = emptyMap(), dbShare = 1.0,
     )
 
-    private class World(val db: KairosDatabase, val actions: PcActions, val habits: HabitBoard, val data: AskData)
+    private class World(val db: KairosDatabase, val actions: PcActions, val habits: HabitBoard, val data: AskData, val about: AboutStore)
 
     private fun withWorld(block: suspend World.() -> Unit) {
         val dir = File.createTempFile("acts", "").apply { delete(); mkdirs() }
@@ -43,15 +43,16 @@ class PcActionsTest {
         try {
             val plan = DayPlan(db.entryDao(), db.planDao(), now = clock, activities = db.activityDao())
             val habits = HabitBoard(db.habitDao(), db.planDao(), now = clock)
+            val about = AboutStore(File(dir, "about-you.json"))
             val actions = PcActions(
                 db, plan, habits, FoodBoard(db.foodDao(), db.foodExtrasDao(), now = clock), MoneyBoard(db.moneyDao()) { today },
-                readFood = { read }, today = { today },
+                readFood = { read }, today = { today }, about = about,
             )
             val data = AskData(db.entryDao(), db.planDao(), db.foodDao(), db.moneyDao(), db.habitDao(),
                 DayLoader(activityDb.activityDao(), ZoneId.of("Asia/Kolkata")), db.activityDao())
             runBlocking {
                 MoneyBoard(db.moneyDao()) { today }.start()
-                World(db, actions, habits, data).block()
+                World(db, actions, habits, data, about).block()
             }
         } finally {
             activityDb.close()
@@ -225,4 +226,20 @@ class PcActionsTest {
         assertContains(checked[1].refusal.orEmpty(), "cannot do here")
         assertContains(checked[2].refusal.orEmpty(), "not found")
     }
+
+    @Test
+    fun aFactIsRememberedOnlyWhenSavedAndCanBeForgotten() = withWorld {
+        val add = actions.prepare(ask("about_add", """{"fact":"Nanu is my grandfather"}"""), scope(parts = setOf(AskPart.Log)))
+        assertTrue(about.all().isEmpty())
+        add.apply()
+        val refs = Refs()
+        assertContains(data.write(setOf(AskPart.Log), today, 7, refs = refs, about = about.all()), "Nanu is my grandfather #a1")
+        val forget = actions.prepare(ask("about_forget", """{"ref":"#a1"}"""), scope(refs))
+        assertTrue(forget.destructive)
+        val undo = forget.apply()
+        assertTrue(about.all().isEmpty())
+        undo()
+        assertEquals(1, about.all().size)
+    }
 }
+

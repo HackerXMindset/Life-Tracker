@@ -12,11 +12,14 @@ import com.lifetracker.app.sync.PcDays
 import com.lifetracker.app.sync.PcDaysSend
 import com.lifetracker.app.sync.PcSettings
 import com.lifetracker.app.search.HitKind
+import com.lifetracker.app.ask.AboutStore
 import com.lifetracker.app.ask.ActionScope
 import com.lifetracker.app.ask.AskData
 import com.lifetracker.app.ask.PcActions
 import com.lifetracker.app.ask.Refs
 import com.lifetracker.app.ask.prepareAll
+import com.lifetracker.app.notes.NotesWanted
+import com.lifetracker.app.notes.PcNotes
 import com.lifetracker.app.food.FoodAssets
 import com.lifetracker.app.food.AiKeyStore
 import com.lifetracker.app.food.FoodAi
@@ -180,18 +183,20 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
         val records = AskData(kairosDb.entryDao(), kairosDb.planDao(), kairosDb.foodDao(), kairosDb.moneyDao(), kairosDb.habitDao(), days,
             activityTypes = kairosDb.activityDao())
         val ai = FoodAi(AiKeyStore(File(AppDirs.base(), "ai-keys.bin")))
+        val about = AboutStore(File(AppDirs.base(), "about-you.json"))
         val actions = PcActions(
             kairosDb, dayPlan, habitBoard, foodBoard, moneyBoard,
             readFood = { words ->
                 val library = withContext(Dispatchers.IO) { FoodAssets.library }
                 ai.read(words, null, label = false, strong = false, library = library, recent = foodBoard.recentMeals()).food
             },
+            about = about,
         )
         AskDesk(
             gather = { parts, count ->
                 withContext(Dispatchers.IO) {
                     val refs = Refs()
-                    Gathered(records.write(parts, LocalDate.now(), count, rules, edits, phoneDays, prefs.moneyCurrency, refs), refs)
+                    Gathered(records.write(parts, LocalDate.now(), count, rules, edits, phoneDays, prefs.moneyCurrency, refs, about.all()), refs)
                 }
             },
             send = { ai.ask(it, json = true) },
@@ -199,6 +204,7 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
             check = { proposed, parts, refs ->
                 withContext(Dispatchers.IO) { actions.prepareAll(proposed, ActionScope(parts, refs, prefs.moneyLedger, prefs.moneyCurrency)) }
             },
+            about = about,
         )
     }
     val habitsOn = Parts.isOn(prefs, Part.Habits)
@@ -303,6 +309,24 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
                 prefs = prefs.copy(updateSeen = version)
             }
             delay(UpdateWatch.EVERY_MS)
+        }
+    }
+    // Budget warnings and the evening note, for whoever switched them on.
+    val notes = remember {
+        PcNotes(kairosDb.moneyDao(), kairosDb.habitDao(), kairosDb.foodDao(), kairosDb.entryDao(), File(AppDirs.base(), "notes.json"))
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            if (prefs.budgetNotes || prefs.eveningNote) {
+                val wanted = NotesWanted(
+                    budget = prefs.budgetNotes, evening = prefs.eveningNote,
+                    habits = Parts.isOn(prefs, Part.Habits), food = Parts.isOn(prefs, Part.Food), money = Parts.isOn(prefs, Part.Money),
+                    ledger = prefs.moneyLedger, startDay = prefs.moneyStartDay, currency = prefs.moneyCurrency,
+                )
+                val said = withContext(Dispatchers.IO) { runCatching { notes.due(wanted) }.getOrDefault(emptyList()) }
+                said.forEach { trayState.sendNotification(Notification(it.title, it.text, Notification.Type.Info)) }
+            }
+            delay(120_000)
         }
     }
     // Habit reminders, also with the window hidden in the tray. A failed look is tried again at the next one.
