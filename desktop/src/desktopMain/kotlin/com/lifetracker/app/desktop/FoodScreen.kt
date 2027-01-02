@@ -489,16 +489,20 @@ private fun Meals(meals: List<MealEntity>, board: FoodBoard, act: (suspend () ->
             }
             these.forEach { meal ->
                 Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(meal.name, fontSize = 14.sp, color = p.ink, modifier = Modifier.testTag("meal-${meal.name}"))
-                        Text("${amount(meal.grams)} g  ·  ${whole(meal.kcal)} kcal  ·  protein ${whole(meal.protein)} g", fontSize = 12.sp, color = p.ink2)
+                RightClickMenu({
+                    listOf(MenuChoice("Change this food") { changing = meal.id }, MenuChoice("Delete this food") { delete(meal) })
+                }) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(meal.name, fontSize = 14.sp, color = p.ink, modifier = Modifier.testTag("meal-${meal.name}"))
+                            Text("${amount(meal.grams)} g  ·  ${whole(meal.kcal)} kcal  ·  protein ${whole(meal.protein)} g", fontSize = 12.sp, color = p.ink2)
+                        }
+                        PaperButton(
+                            "Change", { changing = if (changing == meal.id) null else meal.id },
+                            Modifier.testTag("meal-change-${meal.name}"), style = PaperButtonStyle.Ghost, small = true,
+                        )
+                        PaperButton("Delete", { delete(meal) }, Modifier.testTag("meal-delete-${meal.name}"), style = PaperButtonStyle.Ghost, small = true)
                     }
-                    PaperButton(
-                        "Change", { changing = if (changing == meal.id) null else meal.id },
-                        Modifier.testTag("meal-change-${meal.name}"), style = PaperButtonStyle.Ghost, small = true,
-                    )
-                    PaperButton("Delete", { delete(meal) }, Modifier.testTag("meal-delete-${meal.name}"), style = PaperButtonStyle.Ghost, small = true)
                 }
                 if (changing == meal.id) {
                     var grams by remember(meal.id) { mutableStateOf(amount(meal.grams)) }
