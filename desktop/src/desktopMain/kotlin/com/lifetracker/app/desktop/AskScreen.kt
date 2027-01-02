@@ -29,6 +29,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifetracker.app.ask.AskPart
+import com.lifetracker.app.ask.Checked
+import com.lifetracker.app.ask.Helper
+import com.lifetracker.app.ask.Proposed
+import com.lifetracker.app.ask.Refs
+import com.lifetracker.app.ask.Said
+import com.lifetracker.app.ask.Step
+import com.lifetracker.app.ask.Undo
 import com.lifetracker.app.food.AiAnswer
 import com.lifetracker.app.ui.theme.LocalPaper
 import com.lifetracker.app.ui.theme.PaperButton
@@ -37,20 +44,44 @@ import com.lifetracker.app.ui.theme.PaperCard
 import com.lifetracker.app.ui.theme.PaperSegmented
 import com.lifetracker.app.ui.theme.PaperToggle
 import com.lifetracker.app.ui.theme.Wobble
-import java.time.LocalDate
+import java.time.LocalDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** What the Ask page needs from the app: the records as text, who would answer, and the asking itself. */
+/** The records of one question as text, and what the refs in it stand for. */
+class Gathered(val text: String, val refs: Refs = Refs())
+
+/** What the Ask page needs from the app: the records as text, who would answer, the asking, and the checking of changes. */
 class AskDesk(
-    val gather: suspend (Set<AskPart>, Int) -> String,
+    val gather: suspend (Set<AskPart>, Int) -> Gathered,
     val send: suspend (String) -> AiAnswer,
     val company: suspend () -> String?,
-    val today: () -> LocalDate = LocalDate::now,
+    val check: suspend (List<Proposed>, Set<AskPart>, Refs) -> List<Checked> = { _, _, _ -> emptyList() },
+    val now: () -> LocalDateTime = LocalDateTime::now,
 )
 
-class Asked(val question: String, val answer: String, val by: String)
+enum class ChangeState { Waiting, Saved, Skipped, Undone }
+
+/** One offered change on the page and what became of it. */
+class ChangeCard(val step: Step?, val refusal: String? = null) {
+    var state by mutableStateOf(ChangeState.Waiting)
+    var problem by mutableStateOf<String?>(null)
+    var undo: Undo? = null
+
+    /** What the AI is told about this change when you follow up. */
+    fun told(): String = when {
+        step == null -> "[not offered: ${refusal.orEmpty()}]"
+        else -> when (state) {
+            ChangeState.Waiting -> "[not saved yet] "
+            ChangeState.Saved -> "[saved] "
+            ChangeState.Skipped -> "[the person skipped this] "
+            ChangeState.Undone -> "[saved, then undone] "
+        } + step.summary
+    }
+}
+
+class Asked(val question: String, val answer: String, val by: String, val parts: Set<AskPart>, val changes: List<ChangeCard>)
 
 /** What is typed, ticked and answered. Kept while the app runs, so looking at another tab loses nothing. Never saved. */
 class AskState {
@@ -66,8 +97,8 @@ class AskState {
 private val RANGES = listOf(7, 30, 90)
 
 /**
- * A question about your own records, answered with your own AI key. It reads only, and sends only when Ask is pressed.
- * [scope] outlives the page, so an answer still arrives after looking at another tab.
+ * A question about your own records, answered with your own AI key, which may also offer to add or change something. It sends only
+ * when Ask is pressed and saves only when Save is pressed. [scope] outlives the page, so an answer still arrives after looking at another tab.
  */
 @Composable
 fun AskPage(state: AskState, desk: AskDesk, allowed: List<AskPart>, scope: CoroutineScope, modifier: Modifier = Modifier) {
@@ -94,6 +125,41 @@ fun AskPage(state: AskState, desk: AskDesk, allowed: List<AskPart>, scope: Corou
             } finally {
                 state.busy = false
             }
+        }
+    }
+
+    suspend fun save(card: ChangeCard) {
+        val step = card.step ?: return
+        if (card.state != ChangeState.Waiting) return
+        card.problem = null
+        try {
+            card.undo = step.apply()
+            card.state = ChangeState.Saved
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            card.problem = e.message ?: e.javaClass.simpleName
+        }
+    }
+
+    fun ask() {
+        val question = state.question.trim()
+        val chosen = parts
+        val days = state.days
+        // Earlier turns go along only if everything they could have used is still ticked.
+        val earlier = state.answers.asReversed().filter { chosen.containsAll(it.parts) }
+            .map { asked -> Said(asked.question, asked.answer, asked.changes.map { it.told() }) }
+        start {
+            val records = desk.gather(chosen, days)
+            val prompt = Helper.prompt(question, records.text, desk.now(), chosen, earlier, allowed.filter { it !in chosen })
+            val answer = desk.send(prompt)
+            val reply = Helper.read(answer.text)
+            val checked = if (reply.actions.isEmpty()) emptyList() else desk.check(reply.actions, chosen, records.refs)
+            var words = reply.text.ifEmpty { if (checked.isEmpty()) "No answer came back. Ask again." else "Here is what I would save." }
+            if (reply.more > 0) words += "\nOnly the first ${Helper.MAX_ACTIONS} changes are shown. Ask again for the rest."
+            val asked = Asked(question, words, "${answer.provider.company}, ${answer.model}", chosen, checked.map { ChangeCard(it.step, it.refusal) })
+            state.answers = listOf(asked) + state.answers
+            state.question = ""
         }
     }
 
@@ -132,8 +198,9 @@ fun AskPage(state: AskState, desk: AskDesk, allowed: List<AskPart>, scope: Corou
             val who = company
             Text(
                 if (who != null) {
-                    "Your question and the ticked records are sent to $who with your key (or to another provider you added a key for, if " +
-                        "that one is used up). Window and page titles are never sent. Nothing is sent until you press Ask."
+                    "Your question, the ticked records and this chat so far are sent to $who with your key (or to another provider you added " +
+                        "a key for, if that one is used up). Window and page titles are never sent. Nothing is sent until you press Ask. " +
+                        "It can also add to or change what is ticked, but only after you press Save."
                 } else if (looked) {
                     "Add an AI key first: on the Food page, choose Describe or photo, then the AI keys."
                 } else {
@@ -145,17 +212,7 @@ fun AskPage(state: AskState, desk: AskDesk, allowed: List<AskPart>, scope: Corou
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PaperButton(
                     if (state.busy) "Working…" else "Ask",
-                    onClick = {
-                        val question = state.question.trim()
-                        val chosen = parts
-                        val days = state.days
-                        start {
-                            val records = desk.gather(chosen, days)
-                            val answer = desk.send(com.lifetracker.app.ask.AskData.prompt(question, records, desk.today()))
-                            state.answers = listOf(Asked(question, answer.text, "${answer.provider.company}, ${answer.model}")) + state.answers
-                            state.question = ""
-                        }
-                    },
+                    onClick = { ask() },
                     small = true, enabled = who != null && !state.busy && state.question.isNotBlank() && parts.isNotEmpty(),
                     modifier = Modifier.testTag("ask-send"),
                 )
@@ -167,11 +224,17 @@ fun AskPage(state: AskState, desk: AskDesk, allowed: List<AskPart>, scope: Corou
                         } else {
                             val chosen = parts
                             val days = state.days
-                            start { state.preview = desk.gather(chosen, days).ifBlank { "Nothing is recorded for these days." } }
+                            start { state.preview = desk.gather(chosen, days).text.ifBlank { "Nothing is recorded for these days." } }
                         }
                     },
                     style = PaperButtonStyle.Ghost, small = true, modifier = Modifier.testTag("ask-preview"),
                 )
+                if (state.answers.isNotEmpty()) {
+                    PaperButton(
+                        "Start over", onClick = { state.answers = emptyList() },
+                        style = PaperButtonStyle.Ghost, small = true, modifier = Modifier.testTag("ask-clear"),
+                    )
+                }
             }
             state.error?.let {
                 Spacer(Modifier.height(8.dp))
@@ -187,9 +250,67 @@ fun AskPage(state: AskState, desk: AskDesk, allowed: List<AskPart>, scope: Corou
                 Text(asked.question, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = p.ink)
                 Spacer(Modifier.height(6.dp))
                 SelectionContainer { Text(asked.answer, fontSize = 14.sp, color = p.ink, modifier = Modifier.testTag("ask-answer-$i")) }
+                asked.changes.forEachIndexed { n, card ->
+                    Spacer(Modifier.height(8.dp))
+                    ChangeRow(card, "$i-$n", state.busy, save = { start { save(card) } }, undo = {
+                        start {
+                            val back = card.undo ?: return@start
+                            back()
+                            card.state = ChangeState.Undone
+                        }
+                    })
+                }
+                // Deletions are never part of "save all": each is pressed on its own.
+                val safe = asked.changes.filter { it.step?.destructive == false && it.state == ChangeState.Waiting }
+                if (safe.size > 1) {
+                    Spacer(Modifier.height(8.dp))
+                    PaperButton(
+                        "Save all ${safe.size}", onClick = { start { safe.forEach { save(it) } } },
+                        small = true, enabled = !state.busy, modifier = Modifier.testTag("ask-save-all-$i"),
+                    )
+                }
                 Spacer(Modifier.height(6.dp))
-                Text("From ${asked.by}. It can be wrong; each question is answered on its own.", fontSize = 11.sp, color = p.ink2)
+                Text("From ${asked.by}. It can be wrong.", fontSize = 11.sp, color = p.ink2)
             }
+        }
+    }
+}
+
+@Composable
+private fun ChangeRow(card: ChangeCard, tag: String, busy: Boolean, save: () -> Unit, undo: () -> Unit) {
+    val p = LocalPaper.current
+    val step = card.step
+    if (step == null) {
+        Text("Not offered: ${card.refusal.orEmpty()}", fontSize = 13.sp, color = p.ink2, modifier = Modifier.testTag("ask-refused-$tag"))
+        return
+    }
+    Column(Modifier.fillMaxWidth().border(1.5.dp, if (step.destructive) p.bad else p.pen, Wobble.Small).padding(10.dp)) {
+        SelectionContainer { Text(step.summary, fontSize = 14.sp, color = p.ink, modifier = Modifier.testTag("ask-change-$tag")) }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            when (card.state) {
+                ChangeState.Waiting -> {
+                    PaperButton(
+                        if (step.destructive) "Delete" else "Save", onClick = save,
+                        style = if (step.destructive) PaperButtonStyle.Danger else PaperButtonStyle.Dark,
+                        small = true, enabled = !busy, modifier = Modifier.testTag("ask-save-$tag"),
+                    )
+                    PaperButton(
+                        "Skip", onClick = { card.state = ChangeState.Skipped },
+                        style = PaperButtonStyle.Ghost, small = true, enabled = !busy, modifier = Modifier.testTag("ask-skip-$tag"),
+                    )
+                }
+                ChangeState.Saved -> {
+                    Text(if (step.destructive) "Deleted." else "Saved.", fontSize = 13.sp, color = p.ink, modifier = Modifier.testTag("ask-done-$tag"))
+                    PaperButton("Undo", onClick = undo, style = PaperButtonStyle.Ghost, small = true, enabled = !busy, modifier = Modifier.testTag("ask-undo-$tag"))
+                }
+                ChangeState.Skipped -> Text("Skipped.", fontSize = 13.sp, color = p.ink2, modifier = Modifier.testTag("ask-done-$tag"))
+                ChangeState.Undone -> Text("Undone.", fontSize = 13.sp, color = p.ink2, modifier = Modifier.testTag("ask-done-$tag"))
+            }
+        }
+        card.problem?.let {
+            Spacer(Modifier.height(6.dp))
+            Text(it, fontSize = 13.sp, color = p.bad, modifier = Modifier.testTag("ask-problem-$tag"))
         }
     }
 }

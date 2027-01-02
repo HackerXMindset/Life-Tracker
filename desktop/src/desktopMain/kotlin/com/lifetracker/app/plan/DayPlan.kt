@@ -52,22 +52,34 @@ class DayPlan(
         return if (activities == null) days else combine(days, activities.observeAll()) { d, rows -> d.copy(activities = Activities.from(rows)) }
     }
 
+    /** The entry a draft stands for, or what is wrong with it. */
+    class Checked(val entry: EntryEntity?, val problem: String?)
+
+    fun check(date: LocalDate, draft: EntryDraft, editing: EntryEntity? = null): Checked {
+        fun problem(text: String) = Checked(null, text)
+        val start = ClockText.parse(draft.from) ?: return problem("Write the start time, such as 9:30 or 21:00.")
+        val end = if (draft.to.isBlank()) null else ClockText.parse(draft.to) ?: return problem("The end time is not a time. Leave it empty for a single moment.")
+        if (draft.category.isEmpty()) return problem("Pick an activity first.")
+        if (draft.title.isBlank()) return problem("Give it a short name.")
+        if (end != null && end <= start) return problem("End time must be after the start time. Over midnight, add one on each day.")
+        return Checked(
+            EntryEntity(
+                id = editing?.id ?: 0,
+                date = editing?.date ?: date.toString(),
+                startMinute = start,
+                endMinute = end,
+                category = draft.category,
+                title = draft.title.trim(),
+                note = draft.note.trim(),
+            ),
+            null,
+        )
+    }
+
     /** Adds an entry, or changes [editing]. Returns what is wrong with the draft, or null when it was saved. */
     suspend fun saveEntry(date: LocalDate, draft: EntryDraft, editing: EntryEntity? = null): String? {
-        val start = ClockText.parse(draft.from) ?: return "Write the start time, such as 9:30 or 21:00."
-        val end = if (draft.to.isBlank()) null else ClockText.parse(draft.to) ?: return "The end time is not a time. Leave it empty for a single moment."
-        if (draft.category.isEmpty()) return "Pick an activity first."
-        if (draft.title.isBlank()) return "Give it a short name."
-        if (end != null && end <= start) return "End time must be after the start time. Over midnight, add one on each day."
-        val entry = EntryEntity(
-            id = editing?.id ?: 0,
-            date = editing?.date ?: date.toString(),
-            startMinute = start,
-            endMinute = end,
-            category = draft.category,
-            title = draft.title.trim(),
-            note = draft.note.trim(),
-        )
+        val checked = check(date, draft, editing)
+        val entry = checked.entry ?: return checked.problem
         if (editing == null) entries.insert(entry) else entries.update(entry)
         return null
     }
@@ -82,16 +94,14 @@ class DayPlan(
     suspend fun addTodo(date: LocalDate, text: String, at: String = ""): String? {
         if (text.isBlank()) return "Write what there is to do."
         val minutes = if (at.isBlank()) null else ClockText.parse(at) ?: return "That is not a time. Leave it empty if there is none."
-        plan.upsertTodos(
-            listOf(
-                TodoEntity(
-                    id = newId(), text = text.trim(), done = false, date = date.toString(), minutes = minutes, estimate = null,
-                    priority = 0, project = "", createdAt = stamp(), doneAt = null, raw = "{}",
-                ),
-            ),
-        )
+        plan.upsertTodos(listOf(newTodo(date, text, minutes)))
         return null
     }
+
+    fun newTodo(date: LocalDate, text: String, minutes: Int?): TodoEntity = TodoEntity(
+        id = newId(), text = text.trim(), done = false, date = date.toString(), minutes = minutes, estimate = null,
+        priority = 0, project = "", createdAt = stamp(), doneAt = null, raw = "{}",
+    )
 
     suspend fun tick(todo: TodoEntity) = plan.setTodoDone(todo.id, !todo.done, if (todo.done) null else stamp())
 
@@ -102,10 +112,13 @@ class DayPlan(
     suspend fun restoreTodo(todo: TodoEntity) = plan.upsertTodos(listOf(todo))
 
     /** Returns false when there was nothing to add. */
-    suspend fun addNote(date: LocalDate, text: String): Boolean {
-        val note = HabitNotes.create(newId(), "", date, text, now()) ?: return false
+    suspend fun addNote(date: LocalDate, text: String): Boolean = writeNote(date, text) != null
+
+    /** The note that was saved, or null when there was nothing to save. */
+    suspend fun writeNote(date: LocalDate, text: String): NoteEntity? {
+        val note = HabitNotes.create(newId(), "", date, text, now()) ?: return null
         plan.upsertNote(note)
-        return true
+        return note
     }
 
     /** Hidden, not destroyed, as on the phone, so it can come back. */

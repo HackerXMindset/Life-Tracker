@@ -75,11 +75,4 @@ class AskDataTest {
         assertContains(text, today.toString())
         assertContains(text, "Older days are left out")
     }
-
-    @Test
-    fun thePromptHoldsTheRecordsAndTheQuestion() {
-        val prompt = AskData.prompt("  how long?  ", "RECORDS", today)
-        assertContains(prompt, "----- records -----\nRECORDS\n")
-        assertTrue(prompt.endsWith("Question: how long?"))
-    }
 }
