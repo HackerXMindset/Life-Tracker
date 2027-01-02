@@ -20,6 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -28,20 +30,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import com.lifetracker.app.data.HabitCalendar
 import com.lifetracker.app.data.HabitEditor
 import com.lifetracker.app.data.HabitEntity
 import com.lifetracker.app.data.HabitForm
 import com.lifetracker.app.data.HabitMode
 import com.lifetracker.app.data.HabitNotes
+import com.lifetracker.app.data.HabitPauses
 import com.lifetracker.app.data.HabitPlan
 import com.lifetracker.app.data.HabitStats
-import com.lifetracker.app.data.HabitCalendar
 import com.lifetracker.app.habits.Board
 import com.lifetracker.app.habits.HabitBoard
 import com.lifetracker.app.habits.HabitCard
@@ -86,6 +93,10 @@ fun HabitsScreen(
     // The card whose More part is open, and the day picked there.
     var opened by remember { mutableStateOf<String?>(null) }
     var picked by remember { mutableStateOf<LocalDate?>(null) }
+    // The card being dragged, how far it has gone, and every card's height to know where it lands.
+    var dragging by remember { mutableStateOf<String?>(null) }
+    var dragBy by remember { mutableFloatStateOf(0f) }
+    val heights = remember { HashMap<String, Int>() }
     val notes by remember(board) { board.watchNotes() }.collectAsState(emptyList())
 
     fun act(work: suspend () -> Unit) {
@@ -108,6 +119,25 @@ fun HabitsScreen(
     val flow = remember(board) { board.watch() }
     val state by flow.collectAsState(null)
     val shown: Board = state ?: return
+    val gap = with(LocalDensity.current) { 14.dp.roundToPx() }
+
+    fun place(habit: HabitEntity, to: Int) = act {
+        val was = board.place(habit, to)
+        if (was != null) {
+            said = null
+            takeBack = TakeBack("Moved ${habit.name}.") { board.place(habit, was) }
+        }
+    }
+
+    fun archive(habit: HabitEntity) = act {
+        board.setArchived(habit, true)
+        takeBack = TakeBack("Archived ${habit.name}.") { board.setArchived(habit, false) }
+    }
+
+    fun delete(habit: HabitEntity) = act {
+        val at = board.delete(habit)
+        takeBack = TakeBack("Deleted ${habit.name}.") { board.restore(habit, at) }
+    }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         PaperCard(Modifier.fillMaxWidth()) {
@@ -162,17 +192,11 @@ fun HabitsScreen(
                 cancel = { editing = null },
                 archive = { habit ->
                     editing = null
-                    act {
-                        board.setArchived(habit, true)
-                        takeBack = TakeBack("Archived ${habit.name}.") { board.setArchived(habit, false) }
-                    }
+                    archive(habit)
                 },
                 delete = { habit ->
                     editing = null
-                    act {
-                        val at = board.delete(habit)
-                        takeBack = TakeBack("Deleted ${habit.name}.") { board.restore(habit, at) }
-                    }
+                    delete(habit)
                 },
             )
         }
@@ -181,7 +205,7 @@ fun HabitsScreen(
                 Text("No habits yet. Press New habit.", fontSize = 13.sp, color = p.ink2, modifier = Modifier.testTag("habits-empty"))
             }
         }
-        shown.cards.forEach { card ->
+        shown.cards.forEachIndexed { index, card -> key(card.habit.id) {
             val habit = card.habit
             val open = opened == habit.id
             val day = picked?.takeIf { open && !it.isAfter(shown.today) } ?: shown.today
@@ -191,8 +215,50 @@ fun HabitsScreen(
                 said = null
                 takeBack = TakeBack(words) { board.undoRecord(habit.id, key, before) }
             }
+            val held = dragging == habit.id
+            val menu = {
+                val paused = HabitPauses.isPaused(habit.raw)
+                val tick = when {
+                    habit.kind == HabitStats.KIND_RELAPSE -> "Log a relapse today"
+                    habit.kind == HabitStats.KIND_COUNTED || card.rules.tracking -> "Add to today"
+                    card.doneToday -> "Untick today"
+                    else -> "Tick today"
+                }
+                listOfNotNull(
+                    MenuChoice(tick) { act { tapped(habit, board.tap(habit, shown.today)) } },
+                    MenuChoice(if (open) "Close details" else "Open details") { opened = if (open) null else habit.id; picked = null },
+                    MenuChoice("Edit habit") { editing = Editing(habit, HabitEditor.formFrom(habit)); said = null },
+                    MenuChoice("Move up") { place(habit, index - 1) }.takeIf { index > 0 },
+                    MenuChoice("Move down") { place(habit, index + 1) }.takeIf { index < shown.cards.lastIndex },
+                    MenuChoice("Move to top") { place(habit, 0) }.takeIf { index > 1 },
+                    MenuChoice("Move to bottom") { place(habit, shown.cards.lastIndex) }.takeIf { index < shown.cards.lastIndex - 1 },
+                    MenuChoice(if (paused) "Resume habit" else "Pause habit") {
+                        change(if (paused) "Resumed ${habit.name}." else "Paused ${habit.name}.", "vacations") { board.setPaused(habit, !paused) }
+                    },
+                    MenuChoice("Archive habit") { archive(habit) },
+                    MenuChoice("Delete habit") { delete(habit) },
+                )
+            }
+            val grip: (@Composable () -> Unit)? = if (shown.cards.size < 2) null else {
+                {
+                    DragHandle(
+                        "habit-drag-${habit.name}",
+                        onStart = { dragging = habit.id; dragBy = 0f },
+                        onDrag = { dragBy += it },
+                        onDrop = {
+                            val to = landing(shown.cards.map { heights[it.habit.id] ?: 0 }, index, dragBy, gap)
+                            dragging = null
+                            if (to != index) place(habit, to)
+                        },
+                        onCancel = { dragging = null },
+                    )
+                }
+            }
             Card(
                 card, shown.today, mode, open,
+                modifier = Modifier.onSizeChanged { heights[habit.id] = it.height }.zIndex(if (held) 1f else 0f)
+                    .graphicsLayer { translationY = if (held) dragBy else 0f; alpha = if (held) 0.9f else 1f },
+                menu = menu, grip = grip,
                 onDay = { d -> act { tapped(habit, board.tap(habit, d)) } },
                 onPick = { d -> opened = habit.id; picked = d },
                 onStep = { step -> act { tapped(habit, board.tapStep(habit, step)) } },
@@ -221,7 +287,7 @@ fun HabitsScreen(
                     ),
                 )
             }
-        }
+        } }
         if (shown.archived.isNotEmpty()) {
             PaperButton(
                 if (showArchived) "Hide archived" else "Archived (${shown.archived.size})",
@@ -272,6 +338,9 @@ private fun Card(
     today: LocalDate,
     mode: HabitMode,
     open: Boolean,
+    modifier: Modifier,
+    menu: () -> List<MenuChoice>,
+    grip: (@Composable () -> Unit)?,
     onDay: (LocalDate) -> Unit,
     onPick: (LocalDate) -> Unit,
     onStep: (String) -> Unit,
@@ -282,39 +351,46 @@ private fun Card(
     val p = LocalPaper.current
     val habit = card.habit
     val accent = Color(habit.color.toInt())
-    PaperCard(Modifier.fillMaxWidth(), shadow = false) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Glyph(habit, accent, 46.dp)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(habit.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(metaLine(card), fontSize = 13.sp, color = p.ink2, modifier = Modifier.testTag("habit-meta-${habit.name}"))
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Bar(card.consistency / 100f, accent, Modifier.weight(1f))
-                    Spacer(Modifier.width(8.dp))
-                    Text("${card.consistency}%", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p.ink2)
+    PaperCard(modifier.fillMaxWidth(), shadow = false) {
+        // Only the top line has the menu: a right click on a day below picks that day.
+        RightClickMenu(menu) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (grip != null) {
+                    grip()
+                    Spacer(Modifier.width(6.dp))
                 }
+                Glyph(habit, accent, 46.dp)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(habit.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(metaLine(card), fontSize = 13.sp, color = p.ink2, modifier = Modifier.testTag("habit-meta-${habit.name}"))
+                    Spacer(Modifier.height(6.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Bar(card.consistency / 100f, accent, Modifier.weight(1f))
+                        Spacer(Modifier.width(8.dp))
+                        Text("${card.consistency}%", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p.ink2)
+                    }
+                }
+                Spacer(Modifier.width(14.dp))
+                PaperButton(if (open) "Less" else "More", onMore, Modifier.testTag("habit-more-${habit.name}"), style = PaperButtonStyle.Ghost, small = true)
+                Spacer(Modifier.width(8.dp))
+                PaperButton("Edit", onEdit, Modifier.testTag("habit-edit-${habit.name}"), style = PaperButtonStyle.Ghost, small = true)
+                Spacer(Modifier.width(8.dp))
+                val relapse = habit.kind == HabitStats.KIND_RELAPSE
+                val counted = habit.kind == HabitStats.KIND_COUNTED
+                PaperButton(
+                    when {
+                        relapse -> "Log relapse"
+                        card.doneToday -> "✓"
+                        counted || card.rules.tracking -> "+"
+                        else -> "○"
+                    },
+                    { onDay(today) },
+                    Modifier.testTag("habit-tick-${habit.name}"),
+                    style = if (card.doneToday && !relapse) PaperButtonStyle.Dark else PaperButtonStyle.Ghost,
+                    small = true,
+                )
             }
-            Spacer(Modifier.width(14.dp))
-            PaperButton(if (open) "Less" else "More", onMore, Modifier.testTag("habit-more-${habit.name}"), style = PaperButtonStyle.Ghost, small = true)
-            Spacer(Modifier.width(8.dp))
-            PaperButton("Edit", onEdit, Modifier.testTag("habit-edit-${habit.name}"), style = PaperButtonStyle.Ghost, small = true)
-            Spacer(Modifier.width(8.dp))
-            val relapse = habit.kind == HabitStats.KIND_RELAPSE
-            val counted = habit.kind == HabitStats.KIND_COUNTED
-            PaperButton(
-                when {
-                    relapse -> "Log relapse"
-                    card.doneToday -> "✓"
-                    counted || card.rules.tracking -> "+"
-                    else -> "○"
-                },
-                { onDay(today) },
-                Modifier.testTag("habit-tick-${habit.name}"),
-                style = if (card.doneToday && !relapse) PaperButtonStyle.Dark else PaperButtonStyle.Ghost,
-                small = true,
-            )
         }
         if (card.steps.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))

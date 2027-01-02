@@ -306,30 +306,34 @@ private fun Entries(
                 Text("Spent ${money(day.spent)}  ·  In ${money(day.income)}", fontSize = 12.sp, color = p.ink2)
             }
             list.forEach { e ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(e.name, fontSize = 14.sp, color = p.ink, modifier = Modifier.testTag("money-entry-${e.name}"))
-                        val about = listOfNotNull(
-                            if (e.kind == KIND_TRANSFER) {
-                                "${book.account(e.accountId)?.name ?: "?"} → ${book.account(e.toAccountId)?.name ?: "?"}"
-                            } else {
-                                book.category(e.categoryId)?.name
-                            },
-                            book.account(e.accountId)?.name.takeIf { e.kind != KIND_TRANSFER },
-                            e.person.takeIf { it.isNotBlank() },
-                            MoneyStats.sourceNote(e.source, e.paidBy),
-                            e.tags.takeIf { it.isNotBlank() }?.split(",")?.joinToString(" ") { "#$it" },
-                            e.note.takeIf { it.isNotBlank() },
-                        ).joinToString("  ·  ")
-                        Text(about, fontSize = 12.sp, color = p.ink2)
+                RightClickMenu({
+                    listOf(MenuChoice("Change this entry") { changing = e.id }, MenuChoice("Delete this entry") { delete(e) })
+                }) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(e.name, fontSize = 14.sp, color = p.ink, modifier = Modifier.testTag("money-entry-${e.name}"))
+                            val about = listOfNotNull(
+                                if (e.kind == KIND_TRANSFER) {
+                                    "${book.account(e.accountId)?.name ?: "?"} → ${book.account(e.toAccountId)?.name ?: "?"}"
+                                } else {
+                                    book.category(e.categoryId)?.name
+                                },
+                                book.account(e.accountId)?.name.takeIf { e.kind != KIND_TRANSFER },
+                                e.person.takeIf { it.isNotBlank() },
+                                MoneyStats.sourceNote(e.source, e.paidBy),
+                                e.tags.takeIf { it.isNotBlank() }?.split(",")?.joinToString(" ") { "#$it" },
+                                e.note.takeIf { it.isNotBlank() },
+                            ).joinToString("  ·  ")
+                            Text(about, fontSize = 12.sp, color = p.ink2)
+                        }
+                        val sign = if (e.kind == KIND_INCOME) "+" else if (e.kind == KIND_EXPENSE) "−" else ""
+                        Text(sign + money(e.amount), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (e.kind == KIND_INCOME) p.accent else p.ink)
+                        PaperButton(
+                            if (changing == e.id) "Close" else "Change", { changing = if (changing == e.id) null else e.id },
+                            Modifier.testTag("money-change-${e.name}"), style = PaperButtonStyle.Ghost, small = true,
+                        )
+                        PaperButton("Delete", { delete(e) }, Modifier.testTag("money-delete-${e.name}"), style = PaperButtonStyle.Ghost, small = true)
                     }
-                    val sign = if (e.kind == KIND_INCOME) "+" else if (e.kind == KIND_EXPENSE) "−" else ""
-                    Text(sign + money(e.amount), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (e.kind == KIND_INCOME) p.accent else p.ink)
-                    PaperButton(
-                        if (changing == e.id) "Close" else "Change", { changing = if (changing == e.id) null else e.id },
-                        Modifier.testTag("money-change-${e.name}"), style = PaperButtonStyle.Ghost, small = true,
-                    )
-                    PaperButton("Delete", { delete(e) }, Modifier.testTag("money-delete-${e.name}"), style = PaperButtonStyle.Ghost, small = true)
                 }
                 if (changing == e.id) {
                     EntryForm(e, book, today, currency, "edit", save = { changing = null; save(it) }, cancel = { changing = null })

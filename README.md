@@ -215,7 +215,7 @@ Kairos starts with Windows and stays in the tray. Settings can pause tracking, n
 
 The two catch up when both are on and can reach each other.
 
-**Keys:** Ctrl+F searches everything, Ctrl+1 to 8 open the tabs, Alt+Left and Alt+Right move a day on the Timeline.
+**Keys:** Ctrl+F searches everything, Ctrl+1 to 8 open the tabs, Alt+Left and Alt+Right move a day on the Timeline. **Mouse:** right-click a habit, log entry, to-do, note, food or money entry for its actions; drag a habit by ≡ to reorder.
 
 Your records stay in `%APPDATA%\Kairos`. A [ten step test sheet](docs/windows-test.md) says what to check.
 

@@ -3,6 +3,7 @@ package com.lifetracker.app.habits
 import com.lifetracker.app.data.FocusSessionData
 import com.lifetracker.app.data.FocusTimer
 import com.lifetracker.app.data.HabitNotes
+import com.lifetracker.app.data.HabitOrder
 import com.lifetracker.app.data.HabitPauses
 import com.lifetracker.app.data.NoteEntity
 import org.json.JSONObject
@@ -25,6 +26,7 @@ import com.lifetracker.app.data.TodayProgress
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -260,6 +262,27 @@ class HabitBoard(
 
     suspend fun setArchived(habit: HabitEntity, archived: Boolean) =
         dao.upsertHabit(HabitEditor.withArchived(dao.habit(habit.id) ?: habit, archived, now()))
+
+    /**
+     * Puts a habit at place [to] (0 is the top) among the habits shown; archived ones keep theirs. The order is the
+     * habits' own, as on the phone, so it syncs. Returns the place it had, for taking back, or null when nothing moved.
+     */
+    suspend fun place(habit: HabitEntity, to: Int): Int? {
+        val live = dao.allHabits().filter { it.deletedAt == 0L }.sortedWith(compareBy({ it.sortOrder }, { it.name }))
+        val hidden = live.filter { it.archived }.map { it.id }.toSet()
+        var ids = live.map { it.id }
+        val shown = ids.filter { it !in hidden }
+        val from = shown.indexOf(habit.id)
+        if (from < 0) return null
+        val want = to.coerceIn(0, shown.lastIndex)
+        if (want == from) return null
+        repeat(abs(want - from)) { ids = HabitOrder.move(ids, habit.id, want - from, hidden) }
+        val byId = live.associateBy { it.id }
+        dao.upsertHabits(
+            ids.mapIndexedNotNull { index, id -> byId.getValue(id).takeIf { it.sortOrder != index }?.let { HabitOrder.withOrder(it, index) } },
+        )
+        return from
+    }
 
     /** Hidden with its notes, never erased, as on the phone. Returns the time of the deletion, for [restore]. */
     suspend fun delete(habit: HabitEntity): Long {

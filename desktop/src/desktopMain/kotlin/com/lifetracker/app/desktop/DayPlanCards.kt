@@ -125,33 +125,31 @@ private fun LogCard(plan: DayPlan, day: PlannedDay, act: (suspend () -> Unit) ->
         Text("What you did, on the computer or away from it.", fontSize = 12.sp, color = p.ink2)
         Spacer(Modifier.height(8.dp))
         day.entries.forEach { e ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.width(10.dp).height(10.dp).background(Color(Activities.byId(e.category, day.activities).argb)))
-                Column(Modifier.weight(1f)) {
-                    val time = ClockText.format(e.startMinute) + (e.endMinute?.let { " to ${ClockText.format(it)}" } ?: "")
-                    Text("$time  ${e.title}", fontSize = 13.sp, color = p.ink, modifier = Modifier.testTag("entry-${e.title}"))
-                    val under = listOf(Activities.byId(e.category, day.activities).name, e.note).filter { it.isNotEmpty() }.joinToString(" · ")
-                    Text(under, fontSize = 11.sp, color = p.ink2)
+            fun change() {
+                editing = e
+                set(EntryDraft(ClockText.format(e.startMinute), e.endMinute?.let(ClockText::format).orEmpty(), e.category, e.title, e.note))
+            }
+            fun remove() {
+                if (editing?.id == e.id) {
+                    editing = null
+                    set(EntryDraft())
                 }
-                PaperButton(
-                    "Edit",
-                    {
-                        editing = e
-                        set(EntryDraft(ClockText.format(e.startMinute), e.endMinute?.let(ClockText::format).orEmpty(), e.category, e.title, e.note))
-                    },
-                    Modifier.testTag("entry-edit-${e.title}"), style = PaperButtonStyle.Ghost, small = true,
-                )
-                PaperButton(
-                    "Delete",
-                    {
-                        if (editing?.id == e.id) {
-                            editing = null
-                            set(EntryDraft())
-                        }
-                        onDelete(e)
-                    },
-                    Modifier.testTag("entry-delete-${e.title}"), style = PaperButtonStyle.Ghost, small = true,
-                )
+                onDelete(e)
+            }
+            RightClickMenu({
+                listOf(MenuChoice("Edit this entry", ::change), MenuChoice("Delete this entry", ::remove))
+            }) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.width(10.dp).height(10.dp).background(Color(Activities.byId(e.category, day.activities).argb)))
+                    Column(Modifier.weight(1f)) {
+                        val time = ClockText.format(e.startMinute) + (e.endMinute?.let { " to ${ClockText.format(it)}" } ?: "")
+                        Text("$time  ${e.title}", fontSize = 13.sp, color = p.ink, modifier = Modifier.testTag("entry-${e.title}"))
+                        val under = listOf(Activities.byId(e.category, day.activities).name, e.note).filter { it.isNotEmpty() }.joinToString(" · ")
+                        Text(under, fontSize = 11.sp, color = p.ink2)
+                    }
+                    PaperButton("Edit", ::change, Modifier.testTag("entry-edit-${e.title}"), style = PaperButtonStyle.Ghost, small = true)
+                    PaperButton("Delete", ::remove, Modifier.testTag("entry-delete-${e.title}"), style = PaperButtonStyle.Ghost, small = true)
+                }
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -257,19 +255,27 @@ private fun TodoCard(plan: DayPlan, day: PlannedDay, today: LocalDate, act: (sus
 @Composable
 private fun TodoRow(todo: TodoEntity, on: String?, tick: () -> Unit, move: (() -> Unit)? = null, onDelete: () -> Unit) {
     val p = LocalPaper.current
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PaperButton(
-            if (todo.done) "✓" else "○", tick, Modifier.testTag("todo-tick-${todo.text}"),
-            style = if (todo.done) PaperButtonStyle.Dark else PaperButtonStyle.Ghost, small = true,
+    RightClickMenu({
+        listOfNotNull(
+            MenuChoice(if (todo.done) "Mark as not done" else "Mark as done", tick),
+            move?.let { MenuChoice("Move it to today", it) },
+            MenuChoice("Delete this to-do", onDelete),
         )
-        val words = listOfNotNull(on, todo.minutes?.let(ClockText::format), todo.text).joinToString("  ")
-        Text(
-            words, fontSize = 13.sp, color = if (todo.done) p.ink2 else p.ink,
-            textDecoration = if (todo.done) TextDecoration.LineThrough else null,
-            modifier = Modifier.weight(1f).testTag("todo-${todo.text}"),
-        )
-        if (move != null) PaperButton("Move to today", move, Modifier.testTag("todo-move-${todo.text}"), style = PaperButtonStyle.Ghost, small = true)
-        PaperButton("Delete", onDelete, Modifier.testTag("todo-delete-${todo.text}"), style = PaperButtonStyle.Ghost, small = true)
+    }) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PaperButton(
+                if (todo.done) "✓" else "○", tick, Modifier.testTag("todo-tick-${todo.text}"),
+                style = if (todo.done) PaperButtonStyle.Dark else PaperButtonStyle.Ghost, small = true,
+            )
+            val words = listOfNotNull(on, todo.minutes?.let(ClockText::format), todo.text).joinToString("  ")
+            Text(
+                words, fontSize = 13.sp, color = if (todo.done) p.ink2 else p.ink,
+                textDecoration = if (todo.done) TextDecoration.LineThrough else null,
+                modifier = Modifier.weight(1f).testTag("todo-${todo.text}"),
+            )
+            if (move != null) PaperButton("Move to today", move, Modifier.testTag("todo-move-${todo.text}"), style = PaperButtonStyle.Ghost, small = true)
+            PaperButton("Delete", onDelete, Modifier.testTag("todo-delete-${todo.text}"), style = PaperButtonStyle.Ghost, small = true)
+        }
     }
 }
 
@@ -281,18 +287,17 @@ private fun NotesCard(plan: DayPlan, day: PlannedDay, act: (suspend () -> Unit) 
         Text("Notes", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
         Spacer(Modifier.height(8.dp))
         day.notes.forEach { n ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(n.text, fontSize = 13.sp, color = p.ink, modifier = Modifier.weight(1f).testTag("note-${n.id}"))
-                PaperButton(
-                    "Delete",
-                    {
-                        act {
-                            plan.removeNote(n)
-                            deleted("Deleted a note.") { plan.restoreNote(n) }
-                        }
-                    },
-                    Modifier.testTag("note-delete-${n.id}"), style = PaperButtonStyle.Ghost, small = true,
-                )
+            fun remove() = act {
+                plan.removeNote(n)
+                deleted("Deleted a note.") { plan.restoreNote(n) }
+            }
+            RightClickMenu({
+                listOf(MenuChoice("Delete this note") { remove() })
+            }) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(n.text, fontSize = 13.sp, color = p.ink, modifier = Modifier.weight(1f).testTag("note-${n.id}"))
+                    PaperButton("Delete", { remove() }, Modifier.testTag("note-delete-${n.id}"), style = PaperButtonStyle.Ghost, small = true)
+                }
             }
         }
         Spacer(Modifier.height(6.dp))
