@@ -12,7 +12,12 @@ import com.lifetracker.app.sync.PcDays
 import com.lifetracker.app.sync.PcDaysSend
 import com.lifetracker.app.sync.PcSettings
 import com.lifetracker.app.search.HitKind
+import com.lifetracker.app.ask.ActionScope
 import com.lifetracker.app.ask.AskData
+import com.lifetracker.app.ask.PcActions
+import com.lifetracker.app.ask.Refs
+import com.lifetracker.app.ask.prepareAll
+import com.lifetracker.app.food.FoodAssets
 import com.lifetracker.app.food.AiKeyStore
 import com.lifetracker.app.food.FoodAi
 import com.lifetracker.app.search.Searcher
@@ -175,14 +180,25 @@ private fun runKairos(args: Array<String>, instance: SingleInstance?) = applicat
         val records = AskData(kairosDb.entryDao(), kairosDb.planDao(), kairosDb.foodDao(), kairosDb.moneyDao(), kairosDb.habitDao(), days,
             activityTypes = kairosDb.activityDao())
         val ai = FoodAi(AiKeyStore(File(AppDirs.base(), "ai-keys.bin")))
+        val actions = PcActions(
+            kairosDb, dayPlan, habitBoard, foodBoard, moneyBoard,
+            readFood = { words ->
+                val library = withContext(Dispatchers.IO) { FoodAssets.library }
+                ai.read(words, null, label = false, strong = false, library = library, recent = foodBoard.recentMeals()).food
+            },
+        )
         AskDesk(
             gather = { parts, count ->
                 withContext(Dispatchers.IO) {
-                    records.write(parts, LocalDate.now(), count, rules, edits, phoneDays, prefs.moneyCurrency)
+                    val refs = Refs()
+                    Gathered(records.write(parts, LocalDate.now(), count, rules, edits, phoneDays, prefs.moneyCurrency, refs), refs)
                 }
             },
-            send = { ai.ask(it) },
+            send = { ai.ask(it, json = true) },
             company = { withContext(Dispatchers.IO) { ai.firstProvider()?.company } },
+            check = { proposed, parts, refs ->
+                withContext(Dispatchers.IO) { actions.prepareAll(proposed, ActionScope(parts, refs, prefs.moneyLedger, prefs.moneyCurrency)) }
+            },
         )
     }
     val habitsOn = Parts.isOn(prefs, Part.Habits)

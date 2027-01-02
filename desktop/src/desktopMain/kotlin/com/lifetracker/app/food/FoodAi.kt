@@ -75,11 +75,11 @@ class FoodAi(
         }
     }
 
-    /** A question in words, answered in words, with the same keys and the same falling back. */
-    suspend fun ask(prompt: String, strong: Boolean = false): AiAnswer = withContext(Dispatchers.IO) {
+    /** A question in words, answered in words (or, with [json], as JSON), with the same keys and the same falling back. */
+    suspend fun ask(prompt: String, strong: Boolean = false, json: Boolean = false): AiAnswer = withContext(Dispatchers.IO) {
         val setup = store.load()
         tryEach(attempts(setup, photo = false, strong = strong), strong, setup) { a ->
-            AiAnswer(answer(a, null, prompt, plain = true).trim(), a.provider, a.model)
+            AiAnswer(answer(a, null, prompt, plain = !json).trim(), a.provider, a.model)
         }
     }
 
