@@ -194,7 +194,7 @@ The Android app is actively developed. The database is currently at **version 43
 
 ### Windows (early builds)
 
-Kairos for Windows records which programs you use (and, with the Brave extension, which websites) and has the phone app's Timeline log, to-dos, notes, Food, Habits, Money, Stats and a focus timer. It has not been tried much on real PCs, so expect rough edges. An **Ask** tab answers questions about your own records with your own AI key; unlike the phone's helper it only reads.
+Kairos for Windows records which programs you use (and, with the Brave extension, which websites) and has the phone app's Timeline log, to-dos, notes, Food, Habits, Money, Stats and a focus timer. It has not been tried much on real PCs, so expect rough edges. An **Ask** tab answers questions about your own records with your own AI key, and can add or change things after you press Save on each; it has fewer tools than the phone's helper.
 
 **Install**
 
