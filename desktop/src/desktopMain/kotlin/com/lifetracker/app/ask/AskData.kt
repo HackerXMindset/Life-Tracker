@@ -34,7 +34,7 @@ enum class AskPart(val label: String, val onAtFirst: Boolean) {
 
 /**
  * The short names ("#t1") given to records in what is sent, so that a change can say which one it means. They are made fresh for
- * each question and mean nothing afterwards. The letter is the kind: t log entry, d to-do, m money entry, f meal.
+ * each question and mean nothing afterwards. The letter is the kind: t log entry, d to-do, m money entry, f meal, a remembered fact.
  */
 class Refs {
     private val ids = HashMap<String, String>()
@@ -72,6 +72,7 @@ class AskData(
         phone: Map<String, DeviceDay> = emptyMap(),
         currency: String = "",
         refs: Refs = Refs(),
+        about: List<Fact> = emptyList(),
     ): String {
         val from = today.minusDays(count - 1L)
         val dates = (0L until count).map { today.minusDays(it) }
@@ -138,6 +139,10 @@ class AskData(
 
         // The names a change may use come first, so they are never the part that is cut.
         val out = StringBuilder()
+        if (about.isNotEmpty()) {
+            out.appendLine("About the person (told or approved by them):")
+            about.forEach { out.appendLine("- ${one(it.text)} ${refs.of('a', it.id)}") }
+        }
         if (AskPart.Log in parts) {
             out.appendLine("Activities: " + known.filter { !it.archived }.joinToString { one(it.name) })
             upcoming.forEach { out.appendLine(it) }

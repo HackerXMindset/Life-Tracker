@@ -28,6 +28,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lifetracker.app.ask.AboutStore
 import com.lifetracker.app.ask.AskPart
 import com.lifetracker.app.ask.Checked
 import com.lifetracker.app.ask.Helper
@@ -59,6 +60,7 @@ class AskDesk(
     val company: suspend () -> String?,
     val check: suspend (List<Proposed>, Set<AskPart>, Refs) -> List<Checked> = { _, _, _ -> emptyList() },
     val now: () -> LocalDateTime = LocalDateTime::now,
+    val about: AboutStore? = null,
 )
 
 enum class ChangeState { Waiting, Saved, Skipped, Undone }
@@ -92,6 +94,8 @@ class AskState {
     var preview by mutableStateOf<String?>(null)
     var busy by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
+    /** Goes up when what is remembered may have changed, so the list is read again. */
+    var remembered by mutableStateOf(0)
 }
 
 private val RANGES = listOf(7, 30, 90)
@@ -135,6 +139,7 @@ fun AskPage(state: AskState, desk: AskDesk, allowed: List<AskPart>, scope: Corou
         try {
             card.undo = step.apply()
             card.state = ChangeState.Saved
+            state.remembered++
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -198,7 +203,7 @@ fun AskPage(state: AskState, desk: AskDesk, allowed: List<AskPart>, scope: Corou
             val who = company
             Text(
                 if (who != null) {
-                    "Your question, the ticked records and this chat so far are sent to $who with your key (or to another provider you added " +
+                    "Your question, the ticked records, what is remembered about you and this chat so far are sent to $who with your key (or to another provider you added " +
                         "a key for, if that one is used up). Window and page titles are never sent. Nothing is sent until you press Ask. " +
                         "It can also add to or change what is ticked, but only after you press Save."
                 } else if (looked) {
@@ -245,6 +250,7 @@ fun AskPage(state: AskState, desk: AskDesk, allowed: List<AskPart>, scope: Corou
                 SelectionContainer { Text(it, fontSize = 12.sp, color = p.ink2, modifier = Modifier.testTag("ask-records")) }
             }
         }
+        desk.about?.let { AboutCard(it, state) }
         state.answers.forEachIndexed { i, asked ->
             PaperCard(Modifier.fillMaxWidth()) {
                 Text(asked.question, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = p.ink)
@@ -257,6 +263,7 @@ fun AskPage(state: AskState, desk: AskDesk, allowed: List<AskPart>, scope: Corou
                             val back = card.undo ?: return@start
                             back()
                             card.state = ChangeState.Undone
+                            state.remembered++
                         }
                     })
                 }
@@ -311,6 +318,62 @@ private fun ChangeRow(card: ChangeCard, tag: String, busy: Boolean, save: () -> 
         card.problem?.let {
             Spacer(Modifier.height(6.dp))
             Text(it, fontSize = 13.sp, color = p.bad, modifier = Modifier.testTag("ask-problem-$tag"))
+        }
+    }
+}
+
+/** Everything remembered about you, each line removable, and a place to add one yourself. */
+@Composable
+private fun AboutCard(store: AboutStore, state: AskState) {
+    val p = LocalPaper.current
+    val facts = remember(state.remembered) { store.all() }
+    var typed by remember { mutableStateOf("") }
+    var problem by remember { mutableStateOf<String?>(null) }
+    PaperCard(Modifier.fillMaxWidth()) {
+        Text("What it remembers about you", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
+        Spacer(Modifier.height(6.dp))
+        if (facts.isEmpty()) Text("Nothing yet. It is sent with every question, so keep only what helps.", fontSize = 13.sp, color = p.ink2)
+        facts.forEachIndexed { i, fact ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(fact.text, fontSize = 14.sp, color = p.ink, modifier = Modifier.weight(1f).testTag("ask-fact-$i"))
+                PaperButton(
+                    "Forget",
+                    onClick = {
+                        runCatching { store.remove(fact.id) }.onFailure { problem = "Could not save that." }
+                        state.remembered++
+                    },
+                    style = PaperButtonStyle.Ghost, small = true, modifier = Modifier.testTag("ask-forget-$i"),
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f).background(p.bg, Wobble.Small).border(1.5.dp, p.pen, Wobble.Small).padding(10.dp)) {
+                if (typed.isEmpty()) Text("Such as: my usual tea costs 15", fontSize = 14.sp, color = p.ink2)
+                BasicTextField(
+                    typed, { typed = it.take(AboutStore.MAX_LENGTH); problem = null }, singleLine = true,
+                    textStyle = TextStyle(color = p.ink, fontSize = 14.sp), cursorBrush = SolidColor(p.ink),
+                    modifier = Modifier.fillMaxWidth().testTag("ask-fact-box"),
+                )
+            }
+            PaperButton(
+                "Remember",
+                onClick = {
+                    try {
+                        store.add(typed)
+                        typed = ""
+                        problem = null
+                        state.remembered++
+                    } catch (e: Exception) {
+                        problem = e.message ?: "Could not save that."
+                    }
+                },
+                small = true, enabled = typed.isNotBlank(), modifier = Modifier.testTag("ask-remember"),
+            )
+        }
+        problem?.let {
+            Spacer(Modifier.height(6.dp))
+            Text(it, fontSize = 13.sp, color = p.bad, modifier = Modifier.testTag("ask-fact-problem"))
         }
     }
 }

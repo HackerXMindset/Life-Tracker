@@ -64,6 +64,9 @@ data class DesktopPrefs(
     val offParts: Set<String> = emptySet(),
     /** Look for a new version once a day and say so, and the version last said. */
     val lookForUpdates: Boolean = true,
+    /** Notes Kairos brings up by itself. Off until switched on. */
+    val budgetNotes: Boolean = false,
+    val eveningNote: Boolean = false,
     val updateSeen: String = "",
 ) {
     fun toJson(): String = JSONObject().apply {
@@ -100,6 +103,8 @@ data class DesktopPrefs(
         put("syncFolder", syncFolder)
         put("offParts", org.json.JSONArray(offParts.sorted()))
         put("lookForUpdates", lookForUpdates)
+        put("budgetNotes", budgetNotes)
+        put("eveningNote", eveningNote)
         put("updateSeen", updateSeen)
     }.toString(2)
 
@@ -151,6 +156,8 @@ data class DesktopPrefs(
                 moneyStartDay = json.optInt("moneyStartDay", 1).coerceIn(1, 28),
                 syncFolder = json.optString("syncFolder", ""),
                 lookForUpdates = json.optBoolean("lookForUpdates", true),
+                budgetNotes = json.optBoolean("budgetNotes", false),
+                eveningNote = json.optBoolean("eveningNote", false),
                 updateSeen = json.optString("updateSeen", ""),
                 offParts = json.optJSONArray("offParts")?.let { a ->
                     (0 until a.length()).map { a.optString(it, "") }.filter { id -> Part.entries.any { it.id == id } }.toSet()
