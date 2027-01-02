@@ -24,13 +24,13 @@ internal fun landing(heights: List<Int>, from: Int, by: Float, gap: Int = 0): In
     if (from !in heights.indices) return from
     var to = from
     var left = by
-    while (left > 0 && to < heights.lastIndex) {
+    while (by > 0 && to < heights.lastIndex) {
         val step = heights[to + 1] + gap
         if (left <= step / 2f) break
         left -= step
         to++
     }
-    while (left < 0 && to > 0) {
+    while (by < 0 && to > 0) {
         val step = heights[to - 1] + gap
         if (-left <= step / 2f) break
         left += step
